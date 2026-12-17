@@ -40,6 +40,9 @@ public final class WifiJournal implements Application.ActivityLifecycleCallbacks
         try{return new JSONArray(prefs.getString("items","[]"));}catch(JSONException bad){return new JSONArray();}
     }
     void remember(String name,String band,long time){
+        record(name,band,time,false);
+    }
+    void record(String name,String band,long time,boolean lost){
         if(!enabled())return;
         String label=WifiState.safeName(name);
         JSONArray old=entries(),updated=new JSONArray();
@@ -47,9 +50,11 @@ public final class WifiJournal implements Application.ActivityLifecycleCallbacks
             if(old.length()>0){
                 JSONObject recent=old.getJSONObject(0);
                 long delta=time-recent.getLong("at");
-                if(delta>=0&&delta<60000&&label.equals(recent.getString("name"))&&band.equals(recent.getString("band")))return;
+                if(lost==recent.optBoolean("lost")&&delta>=0&&delta<60000&&label.equals(recent.getString("name"))&&band.equals(recent.getString("band")))return;
             }
-            updated.put(new JSONObject().put("at",time).put("name",label).put("band",band));
+            JSONObject entry=new JSONObject().put("at",time).put("name",label).put("band",band);
+            if(lost)entry.put("lost",true);
+            updated.put(entry);
             for(int i=0;i<old.length()&&updated.length()<MAX;i++)updated.put(old.get(i));
             prefs.edit().putString("items",updated.toString()).apply();
         }catch(JSONException ignored){}
@@ -68,7 +73,9 @@ public final class WifiJournal implements Application.ActivityLifecycleCallbacks
                 if(!s.wifi||s.vpn||s.mobile||!s.active)return;
                 last=network;remember(s.ssid,s.band(),System.currentTimeMillis());
             }
-            @Override public void onLost(Network network){if(listener==this&&network.equals(last))last=null;}
+            @Override public void onLost(Network network){if(listener==this&&network.equals(last)){
+                last=null;record("","",System.currentTimeMillis(),true);
+            }}
         };
         try{cm.registerDefaultNetworkCallback(listener,handler);}
         catch(RuntimeException failure){listener=null;prefs.edit().putBoolean("enabled",false).apply();}

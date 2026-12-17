@@ -33,7 +33,7 @@ public final class Peer extends Activity {
     private ImageView picture;
     private LinearLayout root;
     private Spinner rate;
-    private CheckBox media;
+    private CheckBox media,sound,resume;
     private final ArrayBlockingQueue<Integer> commands=new ArrayBlockingQueue<>(4);
     private int dp(int d){return (int)(d*getResources().getDisplayMetrics().density);}
     void button(String name,Runnable click){
@@ -59,8 +59,11 @@ public final class Peer extends Activity {
         scroll.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
         button("‹  Центр устройств",this::finish);
         root.addView(ru.tools.Fields.heading(this,"Два телефона • Wi-Fi"));
-        root.addView(ru.tools.Fields.note(this,"Подключите оба телефона к одной сети. На первом покажите QR, на втором отсканируйте его. Передача начнётся после подтверждения Android. Защищённые окна скрыты, звук не передаётся."));
+        root.addView(ru.tools.Fields.note(this,"Подключите оба телефона к одной сети. На первом покажите QR, на втором отсканируйте его. Передача начнётся после подтверждения Android. Защищённые окна скрыты. Для передачи звука оба телефона должны использовать 0.24. Микрофон не передаётся."));
         media=new CheckBox(ru.tools.Fields.light(this));media.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff1564ce));media.setMinHeight(dp(48));media.setText("Разрешить пульт музыки и громкости");media.setTextColor(0xff214465);root.addView(media);
+        sound=permissionBox("Звук приложений и игр • Android 10+");
+        sound.setEnabled(Build.VERSION.SDK_INT>=29);
+        resume=permissionBox("Восстановить связь с тем же телефоном в течение 20 с");
         rate=ru.tools.Fields.spinner(this,new String[]{"Экономно","Обычно","Детально"},
             new String[]{"480 px · 5 кадров/с","720 px · 10 кадров/с","960 px · 15 кадров/с"});
         rate.setTag("cast-quality");rate.setPrompt("Качество трансляции");
@@ -104,9 +107,16 @@ public final class Peer extends Activity {
                 for(LinkAddress a:lp.getLinkAddresses())if(a.getAddress() instanceof Inet4Address&&a.getAddress().isSiteLocalAddress())return a.getAddress();
         }throw new IOException("Нет локального IPv4 Wi-Fi");
     }
+    private CheckBox permissionBox(String label){
+        CheckBox b=new CheckBox(ru.tools.Fields.light(this));b.setMinHeight(dp(48));
+        b.setText(label);b.setTextColor(0xff214465);root.addView(b);return b;
+    }
     private void host(){
         cancel();
         if(CastService.running){state.setText("Сначала завершите текущую трансляцию");return;}
+        if(sound.isChecked()&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},62);return;
+        }
         final int id=epoch;state.setText("Создаём разовое приглашение…");
         worker.execute(()->{
             try{
@@ -134,19 +144,21 @@ public final class Peer extends Activity {
                 SSLContext ssl=SSLContext.getInstance("TLS");ssl.init(new KeyManager[]{only},null,null);
                 byte[] random=new byte[24];new SecureRandom().nextBytes(random);
                 String token=hex(random);
-                try(SSLServerSocket ss=(SSLServerSocket)ssl.getServerSocketFactory().createServerSocket(0,1,ip)){
-                    if(id!=epoch)return;
-                    listener=ss;ss.setSoTimeout(120000);
-                    Bitmap bitmap=qr("ATLAS15|"+ip.getHostAddress()+"|"+ss.getLocalPort()+"|"+fingerprint((X509Certificate)ks.getCertificate(alias))+"|"+token);
+                SSLServerSocket ss=(SSLServerSocket)ssl.getServerSocketFactory().createServerSocket(0,1,ip);
+                if(id!=epoch){close(ss);return;}
+                {
+                    listener=ss;
+                    if(id!=epoch){close(ss);return;}ss.setSoTimeout(120000);
+                    Bitmap bitmap=qr("ATLAS24|"+ip.getHostAddress()+"|"+ss.getLocalPort()+"|"+fingerprint((X509Certificate)ks.getCertificate(alias))+"|"+token);
                     runOnUiThread(()->{if(id==epoch){picture.setImageBitmap(bitmap);state.setText("Ожидаем второй телефон • 2 минуты");}});
                     SSLSocket peer=(SSLSocket)ss.accept();socket=peer;peer.setSoTimeout(10000);
-                    if(id!=epoch){peer.close();return;}
+                    if(id!=epoch){peer.close();close(ss);return;}
                     String reply=new DataInputStream(peer.getInputStream()).readUTF();
                     if(!token.equals(reply))throw new IOException();
                     runOnUiThread(()->{if(id!=epoch)return;
                         picture.setImageDrawable(null);
                         state.setText("Подключение ожидает вашего согласия");
-                        new ru.tools.FieldDialog(this).setTitle("Показать экран?").setMessage("Второй телефон "+peer.getInetAddress().getHostAddress()+" увидит экран. Закройте приложения с личными данными. Пульт музыки "+(media.isChecked()?"разрешён.":"отключён."))
+                        new ru.tools.FieldDialog(this).setTitle("Показать экран?").setMessage("Второй телефон "+peer.getInetAddress().getHostAddress()+" увидит экран. Закройте приложения с личными данными. Звук приложений "+(sound.isChecked()?"включён. ":"выключен. ")+(resume.isChecked()?"Повторное подключение до 20 с. ":"")+"Пульт музыки "+(media.isChecked()?"разрешён.":"отключён."))
                             .setPositiveButton("Продолжить",(dlg,k)->{if(id==epoch)startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(),59);})
                             .setNegativeButton("Отмена",(dlg,k)->cancel()).setOnCancelListener(dlg->cancel()).show();
                     });
@@ -158,20 +170,24 @@ public final class Peer extends Activity {
         super.onActivityResult(r,result,data);
         if(r!=59)return;
         if(result!=RESULT_OK||data==null||socket==null){cancel();state.setText("Показ отменён");return;}
+        if(resume.isChecked())CastService.invited=listener;
+        else close(listener);
+        listener=null;
         CastService.waiting=socket;socket=null;
-        try{startForegroundService(new Intent(this,CastService.class).putExtra("grant",data).putExtra("mode",rate.getSelectedItemPosition()).putExtra("media",media.isChecked()));
+        try{startForegroundService(new Intent(this,CastService.class).putExtra("grant",data).putExtra("sound",sound.isChecked()).putExtra("mode",rate.getSelectedItemPosition()).putExtra("media",media.isChecked()));
             state.setText("Для показа откройте другой экран. Остановить можно через уведомление или здесь.");}
-        catch(RuntimeException ex){close(CastService.waiting);CastService.waiting=null;state.setText("Система не разрешила показ");}
+        catch(RuntimeException ex){close(CastService.invited);CastService.invited=null;close(CastService.waiting);CastService.waiting=null;state.setText("Система не разрешила показ");}
     }
     private void scan(){
         cancel();
         if(checkSelfPermission(android.Manifest.permission.CAMERA)!=0){requestPermissions(new String[]{android.Manifest.permission.CAMERA},61);return;}
         scanner=new WifiScanner(this,"QR второго телефона",this::receive);scanner.show();
     }
-    public void onRequestPermissionsResult(int r,String[] a,int[] b){super.onRequestPermissionsResult(r,a,b);if(r==61&&b.length>0&&b[0]==0)scan();}
+    public void onRequestPermissionsResult(int r,String[] a,int[] b){super.onRequestPermissionsResult(r,a,b);if(r==61&&b.length>0&&b[0]==0)scan();
+        if(r==62){if(b.length>0&&b[0]==0)host();else{sound.setChecked(false);state.setText("Разрешение не получено. Можно показать экран без звука.");}}}
     static String[] invite(String raw)throws Exception{
         String[] x=raw.split("[|]",-1);
-        if(x.length!=5||!x[0].equals("ATLAS15")||!x[1].matches("[0-9]{1,3}([.][0-9]{1,3}){3}")||
+        if(x.length!=5||(!x[0].equals("ATLAS15")&&!x[0].equals("ATLAS24"))||!x[1].matches("[0-9]{1,3}([.][0-9]{1,3}){3}")||
             !x[2].matches("[0-9]{1,5}")||Integer.parseInt(x[2])>65535||Integer.parseInt(x[2])<1||
             !x[3].matches("[0-9a-f]{64}")||!x[4].matches("[0-9a-f]{48}"))throw new IOException();
         for(String v:x[1].split("[.]"))if(Integer.parseInt(v)>255)throw new IOException();
@@ -192,30 +208,68 @@ public final class Peer extends Activity {
                     }
                 };
                 SSLContext ssl=SSLContext.getInstance("TLS");ssl.init(null,new TrustManager[]{pin},null);
-                try(SSLSocket s=(SSLSocket)ssl.getSocketFactory().createSocket()){
-                    if(id!=epoch)return;
-                    socket=s;s.connect(new InetSocketAddress(args[1],Integer.parseInt(args[2])),8000);
-                    s.setSoTimeout(90000);s.startHandshake();DataInputStream in=new DataInputStream(s.getInputStream());
-                    DataOutputStream out=new DataOutputStream(s.getOutputStream());out.writeUTF(args[4]);out.flush();
-                    boolean controls=in.readBoolean();s.setSoTimeout(12000);showing=true;
-                    runOnUiThread(()->{if(id==epoch){remote.setVisibility(controls?View.VISIBLE:View.GONE);state.setText(controls?"Эфир • пульт музыки доступен":"Эфир • только просмотр");}});
-                    while(id==epoch){
-                        int len=in.readInt();if(len<0||len>4000000)throw new IOException();
-                        if(len>0){
-                            byte[] data=new byte[len];in.readFully(data);
-                            BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
-                            BitmapFactory.decodeByteArray(data,0,len,opts);
-                            if(opts.outHeight<=0||opts.outWidth<=0||opts.outWidth>1200||opts.outHeight>1200)throw new IOException();
-                            Bitmap frame=BitmapFactory.decodeByteArray(data,0,len);
-                            CountDownLatch ui=new CountDownLatch(1);
-                            runOnUiThread(()->{if(id==epoch)picture.setImageBitmap(frame);ui.countDown();});
-                            if(!ui.await(3,TimeUnit.SECONDS))break;
-                        }
-                        Integer cmd=commands.poll();out.writeByte(cmd==null||!controls?0:cmd);out.flush();
+                boolean current=args[0].equals("ATLAS24");
+                String ticket=args[4];
+                long deadline=0;
+                while(id==epoch){
+                    if(deadline!=0 && SystemClock.elapsedRealtime()>=deadline)break;
+                    try(SSLSocket s=(SSLSocket)ssl.getSocketFactory().createSocket()){
+                        socket=s;
+                        if(id!=epoch)return;
+                        s.connect(new InetSocketAddress(args[1],Integer.parseInt(args[2])),4000);
+                        s.setSoTimeout(deadline==0?90000:4000);s.startHandshake();
+                        DataInputStream in=new DataInputStream(new BufferedInputStream(s.getInputStream()));
+                        DataOutputStream out=new DataOutputStream(s.getOutputStream());out.writeUTF(ticket);out.flush();
+                        boolean controls=in.readBoolean(),soundOn=current&&in.readBoolean();
+                        ticket=current?in.readUTF():"";
+                        if(ticket.length()!=0&&!ticket.matches("[0-9a-f]{48}"))throw new IOException();
+                        deadline=0;s.setSoTimeout(10000);
+                        play(id,controls,soundOn,in,out);
+                        return;
+                    }catch(IOException lost){
+                        if(id!=epoch)return;
+                        if(ticket.equals(args[4])||ticket.isEmpty())throw lost;
+                        if(deadline==0)deadline=SystemClock.elapsedRealtime()+20000;
+                        runOnUiThread(()->{if(id==epoch){picture.setImageDrawable(null);state.setText("Восстанавливаем связь…");}});
+                        commands.clear();Thread.sleep(1100);
                     }
                 }
+                stopWaiting(id,"Связь прервана. Нужен новый QR.");
             }catch(Exception e){stopWaiting(id,"Показ завершён или соединение недоступно. Для нового сеанса нужен новый QR.");}
         });
+    }
+    private void play(int id,boolean controls,boolean soundOn,DataInputStream in,DataOutputStream out)throws Exception{
+        android.media.AudioTrack audio=soundOn?PlaybackPipe.player():null;
+        byte[] buffer=new byte[PlaybackPipe.MAX];
+        byte[] jpeg=new byte[65536];
+        showing=true;
+        runOnUiThread(()->{if(id==epoch){
+            remote.setVisibility(controls?View.VISIBLE:View.GONE);
+            state.setText((controls?"Эфир • пульт музыки":"Эфир")+(audio!=null?" • со звуком":" • без звука"));
+        }});
+        try{
+            while(id==epoch){
+                if(soundOn){
+                    int n=PlaybackPipe.read(in,buffer);
+                    if(n>0&&audio!=null)audio.write(buffer,0,n,android.media.AudioTrack.WRITE_NON_BLOCKING);
+                }
+                int len=in.readInt();
+                if(len<0||len>4000000)throw new IOException();
+                if(len>0){
+                    if(jpeg.length<len)jpeg=new byte[len];
+                    in.readFully(jpeg,0,len);
+                    BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
+                    BitmapFactory.decodeByteArray(jpeg,0,len,opts);
+                    if(opts.outHeight<=0||opts.outWidth<=0||opts.outWidth>1200||opts.outHeight>1200)throw new IOException();
+                    Bitmap frame=BitmapFactory.decodeByteArray(jpeg,0,len);
+                    if(frame==null)throw new IOException();
+                    CountDownLatch ui=new CountDownLatch(1);
+                    runOnUiThread(()->{if(id==epoch)picture.setImageBitmap(frame);ui.countDown();});
+                    if(!ui.await(3,TimeUnit.SECONDS))throw new IOException();
+                }
+                Integer cmd=commands.poll();out.writeByte(cmd==null||!controls?0:cmd);out.flush();
+            }
+        }finally{showing=false;if(audio!=null)audio.release();}
     }
     static void close(Closeable c){try{if(c!=null)c.close();}catch(IOException ignored){}}
     void cancel(){if(remote!=null)remote.setVisibility(View.GONE);epoch++;showing=false;commands.clear();close(listener);close(socket);listener=null;socket=null;picture.setImageDrawable(null);}

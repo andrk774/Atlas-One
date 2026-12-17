@@ -32,6 +32,39 @@ public final class WifiActivity extends Activity {
     private WifiScanner scanner;
     private AlertDialog sensitive;
     private WifiJournal journal;
+    private SignalGraph signalGraph;
+    private final class SignalGraph extends View {
+        private final int[] history=new int[45];
+        private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int count;
+        private long last=-8000;
+        SignalGraph(){
+            super(WifiActivity.this);ink.setStrokeCap(Paint.Cap.ROUND);
+            setContentDescription("Уровень сигнала Wi-Fi за текущий сеанс");
+        }
+        void append(WifiState s){
+            long now=SystemClock.elapsedRealtime();
+            if(now-last<7500)return;
+            if(now-last>16000)count=0;
+            last=now;count=Math.min(history.length,count+1);
+            System.arraycopy(history,1,history,0,history.length-1);
+            history[history.length-1]=s.wifi?s.rssi:0;
+            setContentDescription("Уровень Wi-Fi • "+(s.rssi==0?"нет данных":s.rssi+" дБм"));
+            invalidate();
+        }
+        @Override protected void onDraw(Canvas c){
+            float dx=getWidth()/(float)history.length,base=getHeight()-dp(6);
+            ink.setStrokeWidth(Math.max(1,dx*.55f));
+            for(int i=0;i<history.length;i++){
+                int rssi=history[i];
+                float x=dx*(i+.5f);
+                boolean valid=i>=history.length-count && rssi<0;
+                ink.setColor(!valid?0xff636f88:rssi<-75?0xffffaa78:0xff73e0c5);
+                float ratio=valid?Math.max(.1f,Math.min(1f,(100+rssi)/65f)):0;
+                c.drawLine(x,base,x,base-(base-dp(4))*ratio,ink);
+            }
+        }
+    }
     private WifiState state=new WifiState();
     private TextView title,subtitle,signal,frequency,rate,detailsTitle,ipValue,frequencyValue,gatewayValue,dnsValue,showName,
         diagnosticSub,speedSub,historySub,route;
@@ -140,6 +173,10 @@ public final class WifiActivity extends Activity {
         dnsValue=ru.tools.Fields.detail(details,"DNS","");
         showName=label("Показать имя сети",15,ru.tools.Fields.BLUE,true);
         press(showName,"permission",0,this::namePrompt);details.addView(showName,FILL,AUTO);column.addView(details,FILL,AUTO);
+        gap(column,10);
+        column.addView(label("Сигнал • последние 6 минут",15,INK,true));
+        signalGraph=new SignalGraph();column.addView(signalGraph,FILL,dp(58));
+        column.addView(label("Каждые 8 секунд • серый цвет означает отсутствие замера",13,MUTED,false));
         gap(column,10);historySub=action(R.drawable.wifi_history,LILAC,"История подключений","Выключена","history",this::historyDialog);
         gap(column,15);
         column.addView(label("Скорость канала Wi-Fi показывает связь с точкой доступа. Для оценки интернета запустите отдельный замер.",13,MUTED,false));
@@ -156,6 +193,7 @@ public final class WifiActivity extends Activity {
     private String val(String s){return s.isEmpty()?"Нет данных":s;}
     void render(WifiState s){
         state=s;
+        if(signalGraph!=null)signalGraph.append(s);
         title.setText(s.wifi?(s.ssid.isEmpty()?"Wi-Fi подключён":s.ssid):!s.known?"Wi-Fi":s.on?"Нет подключения Wi-Fi":"Wi-Fi выключен");
         subtitle.setText((s.wifi&&!s.mobile&&!s.vpn?"":s.route()+"  ·  ")+s.status());
         subtitle.setTextColor(s.online?TEAL:AMBER);
@@ -206,6 +244,10 @@ public final class WifiActivity extends Activity {
         DateFormat time=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT);
         for(int i=0;i<items.length();i++){
             JSONObject row=items.optJSONObject(i);if(row==null)continue;
+            if(row.optBoolean("lost")){
+                text.append("\nWi-Fi перестал быть основной сетью\n").append(time.format(new Date(row.optLong("at")))).append("\n");
+                continue;
+            }
             String name=row.optString("name","");
             text.append("\n").append(name.isEmpty()?"Wi-Fi":name).append("   ·   ").append(row.optString("band","—"))
                 .append("\n").append(time.format(new Date(row.optLong("at")))).append("\n");

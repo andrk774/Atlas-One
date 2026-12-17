@@ -115,8 +115,16 @@ public class Capture extends Service {
             if(mic&&!internal)encoder.setAudioSource(MediaRecorder.AudioSource.MIC);
             encoder.setVideoSource(MediaRecorder.VideoSource.SURFACE);encoder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             int w=i.getIntExtra("width",720),h=i.getIntExtra("height",1280);
+            int fps=i.getIntExtra("fps",30);
+            if(getSharedPreferences("capture",0).getBoolean("autoQuality",false)){
+                int[] profile=RecordingCheck.supported(w,h,fps,i.getIntExtra("bits",4000000),
+                    videoCodec()==MediaRecorder.VideoEncoder.HEVC);
+                if(w!=profile[0]||h!=profile[1]||fps!=profile[2])
+                    toast("Качество • "+profile[0]+" × "+profile[1]+" • "+profile[2]+" кадр/с");
+                w=profile[0];h=profile[1];fps=profile[2];
+            }
             encoder.setVideoSize(w,h);encoder.setVideoEncoder(videoCodec());
-            encoder.setVideoFrameRate(i.getIntExtra("fps",30));encoder.setVideoEncodingBitRate(i.getIntExtra("bits",4000000));
+            encoder.setVideoFrameRate(fps);encoder.setVideoEncodingBitRate(i.getIntExtra("bits",4000000));
             if(mic&&!internal){encoder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);encoder.setAudioSamplingRate(44100);encoder.setAudioEncodingBitRate(128000);}
             encoder.setOutputFile(temp.getPath());
             encoder.setOnErrorListener((r,a,b)->finish("Ошибка кодирования"));
@@ -186,21 +194,36 @@ public class Capture extends Service {
         if(surface!=null)try{surface.release();}catch(RuntimeException ignored){}
         if(projection!=null)try{projection.stop();}catch(Exception ignored){}
         valid=valid&&temp!=null&&temp.length()>0;
-        if(mix!=null&&valid){
-            started=false;state="Сведение звука";
+        if(valid){
+            started=false;state=mix==null?"Проверка записи":"Сведение и проверка";
             try{update();}catch(RuntimeException ignored){}
             new Thread(()->{
                 File next=new File(result.getParent(),"mix-"+result.getName()+".tmp.mp4");
-                try{mix.merge(temp,next);if(next.length()==0||!next.renameTo(result))throw new IOException();temp.delete();state=saveMessage(error,true,true);}
-                catch(Exception|LinkageError e){state=saveMessage(error,temp.renameTo(result),false);}
-                finally{mix.pcm.delete();next.delete();}
-                if(test&&result.exists())trial=result;handler.post(()->{running=paused=false;changed();toast(state);stopForeground(true);stopSelf();});
-            }).start();return;
+                boolean available=false;
+                try{
+                    if(mix!=null){
+                        mix.merge(temp,next);
+                        if(RecordingCheck.videoDuration(next)<=0)throw new IOException();
+                        available=next.renameTo(result);
+                        if(available)temp.delete();
+                    }
+                }catch(Exception | LinkageError failed){ /* Retain the original video. */ }
+                finally{if(mix!=null)mix.pcm.delete();next.delete();}
+                if(!available)available=temp.renameTo(result);
+                final boolean saved=available;
+                String issue=saved?RecordingCheck.inspect(result,mic||internal):"";
+                final String message=saveMessage(error,saved,true)+(issue.isEmpty()?"":" • "+issue);
+                handler.post(()->{
+                    if(saved&&test)trial=result;
+                    state=message;running=paused=false;changed();toast(state);
+                    stopForeground(true);stopSelf();
+                });
+            },"Kadr-verify").start();
+            return;
         }
         if(mix!=null)mix.pcm.delete();
-        boolean saved=valid&&temp!=null&&temp.length()>0&&temp.renameTo(result);
-        if(saved&&test)trial=result;if(!saved&&temp!=null&&!valid)temp.delete();
-        state=live!=null&&error==null?"Эфир завершён":saved?(error==null?"Запись сохранена":error+" • сохранена часть записи"):error!=null?error:started?"Слишком короткая запись или сбой":"Запись отменена";
+        if(temp!=null)temp.delete();
+        state=live!=null&&error==null?"Эфир завершён":error!=null?error:started?"Слишком короткая запись или сбой":"Запись отменена";
         started=paused=running=false;changed();toast(state);stopForeground(true);stopSelf();
     }
     public void onDestroy(){if(!stopping)finish(null);super.onDestroy();}

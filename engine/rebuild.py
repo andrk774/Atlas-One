@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     '-out:AtlasEngine.dll',root/'Engine.cs',root/'Signatures.cs'],cwd=work,check=True)
     shutil.copy(work/'AtlasEngine.dll',root)
     pack('common',[work/'ICSharpCode.Decompiler.dll',work/'AtlasEngine.dll']+
-         sorted((base/'android/runtimes/android-arm64/lib/net8.0').glob('*.dll')))
+         sorted((base/'android/runtimes/android-arm64/lib/net10.0').glob('*.dll')))
     for folder,rid,abi,triple in [('x86','x86','x86','i686-linux-android'),('android','arm64','arm64-v8a','aarch64-linux-android'),
                                  ('x64','x64','x86_64','x86_64-linux-android'),('arm','arm','armeabi-v7a','armv7a-linux-androideabi')]:
         native=base/folder/'runtimes'/('android-'+rid)/'native'

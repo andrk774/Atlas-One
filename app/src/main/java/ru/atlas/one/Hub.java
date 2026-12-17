@@ -76,6 +76,22 @@ public final class Hub extends Activity {
         row("Настроить главный экран","Темы, плитки, два окна и виджеты",()->{
             startActivity(new Intent(this,Dashboard.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("customize",true));finish();
         });
+        if(state==null&&getIntent().hasExtra("action")){
+            String name=getIntent().getStringExtra("action");
+            for(QuickAction a:QuickAction.values())if(a.name().equals(name)){
+                switch(a){
+                    case MAP:workbench.map();break;
+                    case HOME:home.connect();break;
+                    case WIFI:network();break;
+                    case TRAFFIC:traffic();break;
+                    case CAMERA:vision();break;
+                    case USB:ports();break;
+                    case RIGHTS:packages();break;
+                    case PEER:open(Peer.class);finish();break;
+                    case LIMITS:open(LimitsActivity.class);finish();break;
+                }
+            }
+        }
         if(state==null&&getIntent().getBooleanExtra("home",false))home.connect();
         if(state==null&&getIntent().getBooleanExtra("map",false))workbench.map();
     }

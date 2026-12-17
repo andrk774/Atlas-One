@@ -53,8 +53,9 @@ public class Main extends Desk {
                 }
             }
         };body.addView(map,-1,dp(300));
-        key("Импорт GeoJSON • просмотр",()->pick("*/*",2));
-        key("Экспорт GeoJSON",this::selectExport);
+        key("Импорт GPX или GeoJSON • просмотр",()->pick("*/*",2));
+        key("Экспорт GeoJSON",()->selectExport(false));
+        key("Экспорт трека GPX",()->selectExport(true));
         key("Начать новый маршрут",()->confirm("Сохранить маршрут в резерве и начать новый? Это заменит предыдущий резерв.",()->{
             finishNote();if(stops.length()==0)return;
             prefs.edit().putString("previous",stops.toString()).putString("route","[]").apply();stops=new JSONArray();map.invalidate();
@@ -119,7 +120,7 @@ public class Main extends Desk {
                 });
             });return;
         }
-        if(c!=1||export==null)return;
+        if((c!=1&&c!=3)||export==null)return;
         String snapshot=export;export=null;
         work(()->{
             JSONArray stops=new JSONArray(snapshot);
@@ -128,7 +129,7 @@ public class Main extends Desk {
                 JSONArray x=stops.getJSONArray(i);
                 features.put(new JSONObject().put("type","Feature").put("properties",new JSONObject().put("name",x.getString(0))).put("geometry",new JSONObject().put("type","Point").put("coordinates",new JSONArray().put(x.getDouble(2)).put(x.getDouble(1)))));
             }
-            byte[] payload=new JSONObject().put("type","FeatureCollection").put("features",features).toString().getBytes("UTF-8");
+            byte[] payload=c==3?Gpx.track(stops):new JSONObject().put("type","FeatureCollection").put("features",features).toString().getBytes("UTF-8");
             try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
                 if(out==null)throw new IOException("Файл недоступен");
                 out.write(payload);
@@ -137,7 +138,7 @@ public class Main extends Desk {
         },ok->say("Сохранено"));
     }
     String export;
-    void selectExport(){
+    void selectExport(boolean gpx){
         int n=stops.length();if(n==0){say("Нет остановок");return;}
         String[] names=new String[n];boolean[] chosen=new boolean[n];
         for(int i=0;i<n;i++)names[i]=stops.optJSONArray(i).optString(0);
@@ -150,7 +151,7 @@ public class Main extends Desk {
                     list.put(new JSONArray().put(opt==0?"Точка "+(list.length()+1):names[i]).put(r.optString(1)).put(r.optString(2)));
                 }
                 if(list.length()==0){say("Выберите точки");return;}
-                export=list.toString();save("route.geojson","application/geo+json",1);
+                export=list.toString();if(gpx)save("route.gpx","application/gpx+xml",3);else save("route.geojson","application/geo+json",1);
             })).show();
     }
     static class Preview{
@@ -159,7 +160,7 @@ public class Main extends Desk {
     }
     static String point(double lat,double lon){return (lat+0.0)+","+(lon+0.0);}
     static Preview preview(String raw,String previous)throws Exception{
-        JSONObject doc=new JSONObject(raw);
+        JSONObject doc=new JSONObject(Gpx.toGeo(raw));
         if(!"FeatureCollection".equals(doc.optString("type")))throw new IOException("Нужен GeoJSON FeatureCollection");
         JSONArray items=doc.getJSONArray("features"),old=new JSONArray(previous);
         if(items.length()>500)throw new IOException("Разделите маршрут на части по 500 точек");

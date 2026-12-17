@@ -33,6 +33,10 @@ public class ExportTest {
         RuntimeEnvironment.setQualifiers("w392dp-h800dp-port-mdpi");
         owner=Robolectric.buildActivity(TextureActivity.class).setup();
         a=owner.get();root=a.findViewById(android.R.id.content);
+        // Exercise the offline fallback. Robolectric otherwise connects a dummy
+        // binder without an IMessenger. OnDevice tests the real ILSpy service.
+        Shadows.shadowOf(a.getApplication()).declareComponentUnbindable(
+            new ComponentName(a,ManagedService.class));
         zip=new File(a.getCacheDir(),"test.zip");
         try(InputStream in=getClass().getResourceAsStream("/Export-Demo.zip")){Files.copy(in,zip.toPath());}
     }

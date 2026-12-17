@@ -16,7 +16,7 @@ final class AtlasBridge {
             else if(abi.startsWith("arm"))abi="armeabi-v7a";
             else if(Process.is64Bit())abi="x86_64";
             else abi="x86";
-            File dir=new File(context.getCodeCacheDir(),"cs20");
+            File dir=new File(context.getCodeCacheDir(),"cs24");
             if(!dir.isDirectory()&&!dir.mkdir())throw new IOException("Нет места для ILSpy");
             unpack(context,dir,"common");unpack(context,dir,abi);
             System.loadLibrary("System.Security.Cryptography.Native.Android");

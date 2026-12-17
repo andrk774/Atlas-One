@@ -1,0 +1,47 @@
+SHA-256 bf74aad63e39fe6f889acd82fcaa2eb99b641b5184d43abd46893e1c80cb573b
+Bytes 200907110
+APK signatures v2, v3 and zipalign OK
+Single launcher OK ru.atlas.one.Dashboard
+ILSpy, managed bridge, runtime, crypto, native type reader and all ABI packs OK
+Dropdown and Unity export components, setup packets and model present
+Local detector, four native libraries and 0.24 feature classes OK
+Unity viewer, XZ decoder, packaged JNI binaries and license OK
+Shared dialog PaketMenu and 13 dropdown graphics OK
+Java, DX, Smali, manifest editing engine and notices present
+JADX, DEX plugin, classpath, editing and signing classes OK
+Bundled Device Center assets OK
+ZIP CRC OK. Native libraries {'armeabi-v7a': 32, 'x86_64': 24, 'arm64-v8a': 24, 'x86': 24}
+Distinct DEX classes 20460
+Manifest + DEX OK ru.atlas.FilesActivity
+Manifest + DEX OK ru.atlas.one.Dashboard
+Manifest + DEX OK ru.atlas.one.DeviceCenter
+Manifest + DEX OK ru.atlas.one.EditorLimitProvider
+Manifest + DEX OK ru.atlas.one.LimitsActivity
+Manifest + DEX OK ru.atlas.one.WifiActivity
+Manifest + DEX OK ru.drive.DriveActivity
+Manifest + DEX OK ru.fraza.Main
+Manifest + DEX OK ru.kadr.Capture
+Manifest + DEX OK ru.kadr.Main
+Manifest + DEX OK ru.lab.LabActivity
+Manifest + DEX OK ru.lab.ParseService
+Manifest + DEX OK ru.lumen.Main
+Manifest + DEX OK ru.marshrut.Main
+Manifest + DEX OK ru.marshrut.StopsService
+Manifest + DEX OK ru.most.Main
+Manifest + DEX OK ru.nositel.Main
+Manifest + DEX OK ru.paket.ApkViewer
+Manifest + DEX OK ru.paket.Main
+Manifest + DEX OK ru.reader.Main
+Manifest + DEX OK ru.reliz.Main
+Manifest + DEX OK ru.tools.Guard
+Manifest + DEX OK ru.torrent.Automation
+Manifest + DEX OK ru.torrent.Torrents
+Manifest + DEX OK ru.torrent.Transfer
+Manifest + DEX OK ru.torrent.Watch
+Manifest + DEX OK ru.unity.ManagedService
+Manifest + DEX OK ru.unity.TextureActivity
+Manifest + DEX OK ru.volna.Car
+Manifest + DEX OK ru.volna.Home
+Manifest + DEX OK ru.volna.LightActivity
+Manifest + DEX OK ru.volna.LightJob
+17 entry points, 4 private content authorities, automotive services OK

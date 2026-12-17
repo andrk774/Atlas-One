@@ -19,10 +19,48 @@ public final class OnDevice extends Instrumentation {
         }
     }
     private void want(boolean condition,String message){if(!condition)throw new AssertionError(message);}
+    // Run with the optional test-only video fixtures from tests/device/fixtures24.sh.
+    private void release24(Bundle result,File dir)throws Exception{
+        if(Arrays.asList(getContext().getAssets().list("")).contains("kadr-sound.mp4")){
+            java.lang.reflect.Method check=Class.forName("ru.kadr.RecordingCheck")
+                .getDeclaredMethod("inspect",File.class,boolean.class);
+            check.setAccessible(true);
+            File clip=File.createTempFile("trial-",".mp4",dir);
+            try{
+                for(String key:new String[]{"sound","silent","short","broken"}){
+                    byte[] input=key.equals("broken")?new byte[]{1,2,3}:fixture("kadr-"+key+".mp4");
+                    Files.write(clip.toPath(),input);
+                    String warning=(String)check.invoke(null,clip,true);
+                    result.putString("MP4-"+key,warning.isEmpty()?"OK":warning);
+                    if(key.equals("sound"))want(warning.isEmpty(),"valid video "+warning);
+                    if(key.equals("silent")){
+                        want(warning.contains("Нет звуковой"),"absent audio");
+                        want("".equals(check.invoke(null,clip,false)),"silent mode");
+                    }
+                    if(key.equals("short"))want(warning.contains("отличается"),"A/V duration");
+                    if(key.equals("broken"))want(!warning.isEmpty(),"invalid MP4");
+                }
+            }finally{clip.delete();}
+        }
+        try(InputStream in=getTargetContext().getAssets().open("vision/detect.tflite")){
+            ByteBuffer model=ByteBuffer.allocateDirect(4183312).order(ByteOrder.nativeOrder());
+            byte[] bytes=new byte[32768];int n;
+            while((n=in.read(bytes))>0)model.put(bytes,0,n);model.rewind();
+            try(org.tensorflow.lite.Interpreter t=new org.tensorflow.lite.Interpreter(model,
+                    new org.tensorflow.lite.Interpreter.Options().setNumThreads(1).setUseXNNPACK(false))){
+                Map<Integer,Object> outputs=new HashMap<>();
+                outputs.put(0,new float[1][10][4]);outputs.put(1,new float[1][10]);
+                outputs.put(2,new float[1][10]);outputs.put(3,new float[1]);
+                t.runForMultipleInputsOutputs(new Object[]{ByteBuffer.allocateDirect(270000)},outputs);
+                result.putString("LiteRT","PASS synthetic input");
+            }
+        }
+    }
     public void onStart(){
         Bundle result=new Bundle();
         File dir=getTargetContext().getCacheDir();
         try{
+            release24(result,dir);
             File zip=File.createTempFile("qa-unity-", ".zip",dir);
             try(Catalog c=new Catalog(dir)){
                 Files.write(zip.toPath(),fixture("Export-Demo.zip"));c.local(zip);c.scan((i,j,k)->{});

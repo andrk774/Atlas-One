@@ -14,10 +14,10 @@ class Mix extends Thread {
             system=new AudioRecord.Builder().setAudioFormat(fmt).setAudioPlaybackCaptureConfig(
                 new AudioPlaybackCaptureConfiguration.Builder(token).addMatchingUsage(AudioAttributes.USAGE_MEDIA)
                 .addMatchingUsage(AudioAttributes.USAGE_GAME).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).build()).build();
-            system.startRecording();
+
             if(mic){
                 microphone=new AudioRecord.Builder().setAudioFormat(fmt).setAudioSource(MediaRecorder.AudioSource.MIC).build();
-                microphone.startRecording();
+
             }
         }catch(Exception e){release();pcm.delete();throw e;}
     }
@@ -34,6 +34,8 @@ class Mix extends Thread {
         short[] a=new short[882],b=new short[882];
         ByteBuffer bytes=ByteBuffer.allocate(1764).order(ByteOrder.LITTLE_ENDIAN);
         try(OutputStream out=new BufferedOutputStream(new FileOutputStream(pcm))){
+            system.startRecording();
+            if(microphone!=null)microphone.startRecording();
             while(!done){
                 int n=system.read(a,0,a.length);
                 if(n<=0)throw new IOException();
@@ -49,6 +51,7 @@ class Mix extends Thread {
     void merge(File src,File dest)throws Exception{
         join(3000);
         if(isAlive()||failed||pcm.length()==0)throw new IOException();
-        Studio.ff("-i",src.getPath(),"-f","s16le","-ar","44100","-ac","1","-i",pcm.getPath(),"-c:v","copy","-c:a","aac",dest.getPath());
+        double tempo=RecordingCheck.tempo(pcm.length(),RecordingCheck.videoDuration(src));
+        Studio.ff("-i",src.getPath(),"-f","s16le","-ar","44100","-ac","1","-i",pcm.getPath(),"-af","atempo="+tempo,"-c:v","copy","-c:a","aac",dest.getPath());
     }
 }

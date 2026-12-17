@@ -1,0 +1,25 @@
+lib/arm64-v8a/libatlasmanaged.so 16384
+lib/arm64-v8a/libmono-component-marshal-ilgen.so 16384
+lib/arm64-v8a/libmonosgen-2.0.so 16384
+lib/arm64-v8a/libSystem.Globalization.Native.so 16384
+lib/arm64-v8a/libSystem.IO.Compression.Native.so 16384
+lib/arm64-v8a/libSystem.Native.so 16384
+lib/arm64-v8a/libSystem.Security.Cryptography.Native.Android.so 16384
+lib/arm64-v8a/libtensorflowlite_jni.so 16384
+lib/arm64-v8a/libtorrent4j.so 16384
+lib/arm64-v8a/libavcodec.so 16384
+lib/arm64-v8a/libavdevice.so 16384
+lib/arm64-v8a/libavfilter.so 16384
+lib/arm64-v8a/libavformat.so 16384
+lib/arm64-v8a/libavutil.so 16384
+lib/arm64-v8a/libffmpegkit.so 16384
+lib/arm64-v8a/libffmpegkit_abidetect.so 16384
+lib/arm64-v8a/libswresample.so 16384
+lib/arm64-v8a/libswscale.so 16384
+lib/arm64-v8a/libarchive-jni.so 16384
+lib/arm64-v8a/libc++_shared.so 16384
+lib/arm64-v8a/libvlc.so 16384
+lib/arm64-v8a/libvlcjni.so 16384
+lib/arm64-v8a/libatlaspython.so 16384
+lib/arm64-v8a/libunitypixels.so 16384
+PASS 16 KiB ELF alignment Atlas-One-arm64-v8a.apk

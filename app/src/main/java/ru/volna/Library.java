@@ -18,7 +18,10 @@ final class Library {
     static final ThreadPoolExecutor images=new ThreadPoolExecutor(3,3,20,TimeUnit.SECONDS,
         new ArrayBlockingQueue<>(32),new ThreadPoolExecutor.DiscardOldestPolicy());
     static {images.allowCoreThreadTimeOut(true);}
-    static final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<>(96);
+    static final int LOGO_BYTES=(int)Math.min(6L<<20,Math.max(1L<<20,Runtime.getRuntime().maxMemory()/32));
+    static final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<String,Bitmap>(LOGO_BYTES){
+        @Override protected int sizeOf(String url,Bitmap b){return b.getAllocationByteCount();}
+    };
     static final String[] settings={"style","accent","motion","left","eco","auto","fade","autoplay","logos","eq","sound","fx","look","density","shape","decoder"};
     static final class Request { volatile boolean obsolete; }
     static void logo(Home h,String url,TextView v){

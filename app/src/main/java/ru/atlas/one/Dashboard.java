@@ -41,9 +41,9 @@ public final class Dashboard extends Activity {
     private void settings(){
         String[] modes={"Светлая","Тёмная","AMOLED","Системная"};
         ru.tools.ChoiceList menu=new ru.tools.ChoiceList(new String[]{
-                palette,editing?"Завершить перемещение":"Переместить плитки","Открыть рядом","Восстановить","Выбрать раздел"})
-                .captions("Тема","Плитки","Второе окно","Порядок","Действие")
-                .heading(4,"Виджет быстрого запуска");
+                palette,editing?"Завершить перемещение":"Переместить плитки","Открыть рядом","Восстановить","Выбрать раздел","Показать разделы","Акцент панели"})
+                .captions("Тема","Плитки","Второе окно","Порядок","Действие","Видимость","Цвет")
+                .heading(4,"Виджет быстрого запуска").heading(5,"Персонализация");
         new ru.tools.FieldDialog(this).setTitle("Главный экран").setAdapter(menu,(d,n)->{
             if(n==0)new ru.tools.FieldDialog(this).setTitle("Тема панели").setAdapter(
                 new ru.tools.ChoiceList(new String[]{"Светлая","Тёмная","AMOLED","Как в системе"})
@@ -61,7 +61,33 @@ public final class Dashboard extends Activity {
             }
             if(n==3){prefs.edit().remove("order").apply();editing=false;render();}
             if(n==4)TileWidget.pick(this);
+            if(n==5)modules();
+            if(n==6)new ru.tools.FieldDialog(this).setTitle("Акцент панели")
+                .setItems(new String[]{"Мята","Синий","Лиловый","Оранжевый"},(dlg,pos)->{
+                    prefs.edit().putInt("accent",pos).apply();recreate();
+                }).show();
         }).show();
+    }
+    private void modules(){
+        Section[] all=Section.values();
+        String[] names=new String[all.length];boolean[] chosen=new boolean[all.length];
+        for(int i=0;i<all.length;i++){
+            names[i]=all[i].label;chosen[i]=!prefs.getBoolean("hide."+all[i].name(),false);
+        }
+        new ru.tools.FieldDialog(this).setTitle("Разделы на главном экране")
+            .setMultiChoiceItems(names,chosen,(d,i,on)->chosen[i]=on)
+            .setPositiveButton("Применить",(d,v)->{
+                if(!anyVisible(chosen)){
+                    Toast.makeText(this,"Оставьте хотя бы один раздел",Toast.LENGTH_SHORT).show();return;
+                }
+                SharedPreferences.Editor e=prefs.edit();
+                for(int i=0;i<all.length;i++)e.putBoolean("hide."+all[i].name(),!chosen[i]);
+                e.apply();render();
+            }).setNegativeButton("Отмена",null).show();
+    }
+    static boolean anyVisible(boolean[] choices){
+        for(boolean v:choices)if(v)return true;
+        return false;
     }
     private SharedPreferences prefs;
     private int dp(float v){return Math.round(getResources().getDisplayMetrics().density*v);}
@@ -115,6 +141,10 @@ public final class Dashboard extends Activity {
             BG=0xfff0f4fa;CARD=0xffffffff;WHITE=0xff182534;MINT=0xff00695d;MUTED=0xff56667c;
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
+        int accent=prefs.getInt("accent",0);
+        if(accent>0&&accent<4)MINT=(BG==0xfff0f4fa
+            ?new int[]{MINT,0xff095aba,0xff673bb0,0xff973d00}
+            :new int[]{MINT,0xff91caff,0xffd1b3ff,0xffffb979})[accent];
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         if(state!=null)mode=state.getInt("mode");
         int width=getResources().getConfiguration().screenWidthDp;
@@ -294,6 +324,7 @@ public final class Dashboard extends Activity {
         List<String> history=recent();
         visible.clear();
         for(Section s:order(prefs.getString("order",""))){
+            if(prefs.getBoolean("hide."+s.name(),false))continue;
             if(mode==1&&!pinned(s)||mode==2&&!history.contains(s.name())||!s.matches(query))continue;
             visible.add(s);
         }
@@ -306,7 +337,19 @@ public final class Dashboard extends Activity {
         if(grid.isLaidOut()&&query.isEmpty()&&android.animation.ValueAnimator.areAnimatorsEnabled()){
             grid.animate().cancel();grid.setAlpha(.68f);grid.animate().alpha(1f).setDuration(165).start();
         }
-        if(visible.isEmpty()){
+        boolean foundAction=false;
+        if(mode==0&&!editing&&!query.trim().isEmpty()){
+            for(QuickAction action:QuickAction.values()){
+                if(!action.matches(query))continue;
+                foundAction=true;
+                TextView link=text("↗  "+action.title,16,MINT);
+                touch(link,CARD,16);link.setMinHeight(dp(54));link.setGravity(Gravity.CENTER_VERTICAL);
+                link.setPadding(dp(16),dp(8),dp(12),dp(8));link.setFocusable(true);
+                link.setOnClickListener(v->startActivity(new Intent(this,Hub.class).putExtra("action",action.name())));
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);grid.addView(link,lp);
+            }
+        }
+        if(visible.isEmpty()&&!foundAction){
             String message=!query.trim().isEmpty()?"В этой вкладке ничего не найдено":mode==1?
                 "Удерживайте плитку в разделе «Все», чтобы добавить её сюда":"Здесь появятся открытые разделы";
             TextView empty=text(message,16,MUTED);empty.setGravity(Gravity.CENTER);

@@ -40,7 +40,7 @@ public class Main extends Base {
     }
     protected void onCreate(Bundle state){
         super.onCreate(state);pm=getPackageManager();if(state!=null)selected=state.getString("selected");
-        bench=new Workbench(this);screen("Пакет",bench.hub.english()?"App manager and APK inspector":"Приложения и проверка APK",0xff94dccb,false);
+        bench=new Workbench(this);screen("Пакет",bench.hub.english()?"App manager and APK inspector":"Удерживайте «APK» для сравнения двух файлов",0xff94dccb,false);
         heading.addView(bench.hub.key());
         if(state!=null){type=Math.max(0,Math.min(types.length-1,state.getInt("type")));bySize=state.getBoolean("bySize");}
         android.content.res.Configuration config=getResources().getConfiguration();
@@ -65,6 +65,12 @@ public class Main extends Base {
         TextView open=button("Открыть APK",true,()->{
             try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),11);}
             catch(Exception e){toast("Системный выбор файла недоступен");}
+        });
+        open.setOnLongClickListener(v->{
+            try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),74);}
+            catch(ActivityNotFoundException e){toast("Нет средства выбора файлов");}
+            return true;
         });
         open.setPaddingRelative(dp(5),dp(4),dp(5),dp(4));
         if(compact && !stack){
@@ -229,6 +235,33 @@ public class Main extends Base {
     void preview(String pkg,int index){
         startActivity(new Intent(this,ApkViewer.class).putExtra("package",pkg).putExtra("part",index));
     }
+    private PackageInfo archive(Uri uri)throws Exception{
+        if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Нужен локальный APK");
+        File temp=File.createTempFile("compare-", ".apk",getCacheDir());
+        try{
+            try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
+                if(in==null)throw new IOException("Файл недоступен");
+                copy(in,out,Math.min(1L<<30,temp.getUsableSpace()-(32L<<20)));
+            }
+            PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags());
+            if(p==null)throw new IOException("Не удалось прочитать APK");return p;
+        }finally{temp.delete();}
+    }
+    static Set<String> only(String[] a,String[] b){
+        Set<String> result=new TreeSet<>();
+        if(a!=null)Collections.addAll(result,a);
+        if(b!=null)result.removeAll(Arrays.asList(b));return result;
+    }
+    private String compareFiles(Uri first,Uri second)throws Exception{
+        PackageInfo a=archive(first),b=archive(second);
+        Set<String> left=signers(a),right=signers(b);
+        String cert=left.isEmpty()||right.isEmpty()?"Недостаточно данных":left.equals(right)?"Совпадают":"Отличаются";
+        return "1  "+a.packageName+" • "+a.versionName+" ("+version(a)+")"+
+            "\n2  "+b.packageName+" • "+b.versionName+" ("+version(b)+")"+
+            "\n\nСертификаты • "+cert+"\n1  "+left+"\n2  "+right+
+            "\n\nРазрешения только в первом\n"+only(a.requestedPermissions,b.requestedPermissions)+
+            "\n\nРазрешения только во втором\n"+only(b.requestedPermissions,a.requestedPermissions);
+    }
     static String compare(PackageManager pm,File temp)throws Exception{
             PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags());
             if(p==null)throw new IOException("Нужен отдельный APK с читаемой подписью");
@@ -247,6 +280,12 @@ public class Main extends Base {
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);if(bench.hub.result(code,result,data))return;if(result!=RESULT_OK||data==null)return;
+        if(code==74){
+            ClipData pair=data.getClipData();
+            if(pair==null||pair.getItemCount()!=2){toast("Выберите ровно два APK");return;}
+            job(()->compareFiles(pair.getItemAt(0).getUri(),pair.getItemAt(1).getUri()),
+                text->report("Сравнение APK",text));return;
+        }
         if(code==39){new Updates(this).load(data);return;}
         if(code==31||code==37){bench.load(data,code==31);return;}
         if(code==38&&data.getData()!=null){job(()->{try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){out.write(getSharedPreferences("journal",0).getString("log","").getBytes("UTF-8"));}return true;},x->toast("Журнал сохранён"));return;}

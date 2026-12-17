@@ -1,0 +1,18 @@
+x86
+    versionName=0.23
+    firstInstallTime=2026-12-17 18:57:55
+Atlas-One-universal.apk: 1 file pushed, 0 skipped. 17.6 MB/s (200907110 bytes in 10.873s)
+Performing Push Install
+Success
+    versionName=0.24
+    firstInstallTime=2026-12-17 18:57:55
+bf74aad63e39fe6f889acd82fcaa2eb99b641b5184d43abd46893e1c80cb573b verified on emulator
+Starting: Intent { cmp=ru.atlas.one/.Dashboard }
+Status: ok
+Activity: ru.atlas.one/.Dashboard
+ThisTime: 5631
+TotalTime: 5631
+WaitTime: 6277
+Complete
+Performing Streamed Install
+Success

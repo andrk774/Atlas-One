@@ -108,17 +108,57 @@ class Tools{
         h.confirm("Google Drive • Яндекс Диск • Dropbox • OneDrive","Установите клиент с поддержкой системного выбора документов. Выберите облако в боковом меню Android.","Открыть",h::pick);
     }
     void schedule(boolean sort){
-        JobScheduler j=h.getSystemService(JobScheduler.class);int id=sort?102:101;
-        h.choose(sort?"Разложить файлы текущей папки по типам":"Копирование папки в ZIP",sort?new String[]{"Ежедневно","Отключить","Сейчас"}:new String[]{"Ежедневно","Отключить","Сейчас","Сохранять копии сюда"},i->{
-            if(i==1){j.cancel(id);h.toast("Отключено");return;}
-            if(i==3){p.edit().putString("target",h.dir.getPath()).apply();h.toast("Теперь откройте исходную папку");return;}
+        JobScheduler scheduler=h.getSystemService(JobScheduler.class);
+        int id=sort?102:101;
+        String title=sort?"Сортировка по типам":"Копия папки в ZIP";
+        String[] actions=sort?new String[]{"Если → Тогда","Отключить","Выполнить сейчас","Журнал"}:
+            new String[]{"Если → Тогда","Отключить","Выполнить сейчас","Журнал","Сохранять копии сюда"};
+        h.choose(title,actions,i->{
+            if(i==1){scheduler.cancel(id);h.toast("Отключено");return;}
+            if(i==3){
+                String log=p.getString("routine."+id,"Запусков пока нет");
+                new ru.tools.FieldDialog(h).setTitle(title).setMessage(
+                    (scheduler.getPendingJob(id)==null?"Расписание выключено":"Расписание включено")+"\n\n"+log)
+                    .setPositiveButton("Закрыть",null).show();
+                return;
+            }
+            if(i==4){p.edit().putString("target",h.dir.getPath()).apply();h.toast("Теперь откройте исходную папку");return;}
             PersistableBundle b=new PersistableBundle();b.putString("src",h.dir.getPath());b.putBoolean("sort",sort);
             b.putString("dest",p.getString("target",""));
             if(!sort&&b.getString("dest").isEmpty()){h.toast("Сначала укажите папку назначения");return;}
-            h.confirm(i==0?"Каждые 24 часа":"Один раз",sort?"Переместить файлы из "+h.dir+" в подпапки по типам?":h.dir+" → "+b.getString("dest"),"Применить",()->{
-                if(i==2)h.task("Выполнение",()->Routine.run(b),msg->{h.toast(msg);h.go(h.dir);});
-                else h.toast(j.schedule(new JobInfo.Builder(id,new ComponentName(h,Routine.class)).setPeriodic(86400000L).setRequiresStorageNotLow(true).setExtras(b).build())==1?"Задание добавлено":"Не удалось запланировать");
-            });
+            String plan=sort?"Переместить файлы из "+h.dir+" в подпапки по типам?":
+                h.dir+" → "+b.getString("dest")+"\nАрхив без пароля. Проверка CRC после создания.";
+            if(i==2){
+                h.confirm("Один раз",plan,"Выполнить",()->h.task("Выполнение",()->{
+                    try{String msg=Routine.run(b);Routine.log(h,id,msg);return msg;}
+                    catch(Exception ex){Routine.log(h,id,"Ошибка выполнения");throw ex;}
+                },msg->{h.toast(msg);h.go(h.dir);}));return;
+            }
+            LinearLayout form=ru.tools.Fields.body(h);
+            form.addView(ru.tools.Fields.heading(h,"Если"));
+            CheckBox[] flags=new CheckBox[3];
+            String[] labels={"Подключена зарядка","Безлимитная сеть","Заряд не низкий"};
+            for(int k=0;k<3;k++){
+                CheckBox v=flags[k]=new CheckBox(ru.tools.Fields.light(h));
+                v.setText(labels[k]);v.setTextColor(ru.tools.Fields.INK);
+                v.setChecked(p.getBoolean("rule."+id+"."+k,k==2));form.addView(v);
+            }
+            form.addView(ru.tools.Fields.heading(h,"Тогда • "+title));
+            form.addView(ru.tools.Fields.note(h,plan+"\nРаз в сутки при выполнении всех условий. Android может отложить запуск."));
+            new ru.tools.FieldDialog(h).setTitle("Сценарий без ПК").setView(form)
+                .setPositiveButton("Сохранить",(d,v)->{
+                    JobInfo job=new JobInfo.Builder(id,new ComponentName(h,Routine.class))
+                        .setPeriodic(86400000L).setPersisted(true).setRequiresStorageNotLow(true)
+                        .setRequiresCharging(flags[0].isChecked()).setRequiresBatteryNotLow(flags[2].isChecked())
+                        .setRequiredNetworkType(flags[1].isChecked()?JobInfo.NETWORK_TYPE_UNMETERED:JobInfo.NETWORK_TYPE_NONE)
+                        .setExtras(b).build();
+                    try{
+                        if(scheduler.schedule(job)!=JobScheduler.RESULT_SUCCESS){h.toast("Не удалось запланировать");return;}
+                        SharedPreferences.Editor edit=p.edit();
+                        for(int k=0;k<3;k++)edit.putBoolean("rule."+id+"."+k,flags[k].isChecked());
+                        edit.apply();h.toast("Сценарий сохранён");
+                    }catch(RuntimeException ex){h.toast("Android не разрешил запуск");}
+                }).setNegativeButton("Отмена",null).show();
         });
     }
     void edit(File archive){

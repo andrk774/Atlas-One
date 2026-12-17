@@ -73,6 +73,7 @@ public class Main extends Base {
         body.addView(label("Качество видео",18,white));actions=box(true);body.addView(actions);
         option("size",new String[]{"480p","720p","1080p","1440p","2160p"},1);option("fps",new String[]{"24 кадр/с","30 кадр/с","60 кадр/с"},1);option("bits",new String[]{"2 Мбит/с","4 Мбит/с","8 Мбит/с","12 Мбит/с"},1);
         space(body,6);actions=box(true);body.addView(actions);
+        toggle("Подбирать совместимое качество","autoQuality");
         option("delay",new String[]{"Без отсчёта","Старт через 3 с","Старт через 5 с","Старт через 10 с"},1);
         option("limit",new String[]{"Без таймера","Стоп через 1 мин","Стоп через 5 мин","Стоп через 15 мин","Стоп через 30 мин"},0);
         body.addView(button("В уведомлении • перо или момент",false,()->menu("Если доступно рисование поверх экрана",new String[]{"Перо","Момент"},n->{

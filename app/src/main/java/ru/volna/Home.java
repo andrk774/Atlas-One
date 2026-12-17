@@ -55,6 +55,11 @@ public class Home extends Screen {
     final MediaIndex index=new MediaIndex(this);
     public void onRequestPermissionsResult(int code,String[] p,int[] r){super.onRequestPermissionsResult(code,p,r);if(code==85)index.scan(index.pending);}
     protected void onResume(){super.onResume();if(flag("index")&&!kids()&&index.allowed())index.scan(-1);wallpaper.animate(true);foreground=true;refresh();}
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)Library.cache.evictAll();
+        else if(level>=TRIM_MEMORY_RUNNING_LOW)Library.cache.trimToSize(Library.LOGO_BYTES/3);
+    }
     protected void onDestroy(){index.generation++;index.searchId++;super.onDestroy();}
     protected void onPause(){foreground=false;wallpaper.animate(false);list.removeCallbacks(updateGuide);super.onPause();}
     TextView[] tabs=new TextView[3];

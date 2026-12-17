@@ -3,8 +3,10 @@ from pathlib import Path
 import hashlib
 from zipfile import ZipFile
 root=Path(__file__).resolve().parent.parent
-apk=root/'Atlas-One.apk'
-expected=(root/'Atlas-One.apk.sha256').read_text().split()[0]
+apk=root/'Atlas-One-universal.apk'
+expected=next(digest for digest,name in (
+    line.split(maxsplit=1) for line in (root/'SHA256SUMS.txt').read_text().splitlines()
+) if name==apk.name)
 with apk.open('rb') as f:
     if hashlib.file_digest(f,'sha256').hexdigest()!=expected:
         raise ValueError('Wrong APK')

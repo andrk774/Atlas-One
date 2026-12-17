@@ -7,10 +7,11 @@ import java.util.*;
 public class Main extends Desk {
     TextToSpeech voice;String[] rows={};int pos,epoch;boolean ready,playing;TextView content;
     void init(){
-        info.setText("Откройте UTF-8 текст до 4 МБ. Позиция сохраняется по абзацам.");
-        key("Открыть TXT или Markdown",()->pick("text/*",1));
+        info.setText("TXT, Markdown и EPUB без защиты. До 4 МБ текста. Позиция сохраняется.");
+        key("Открыть TXT, Markdown или EPUB",()->pick("*/*",1));
         key("Воспроизведение / пауза",()->{if(playing)stop();else speak();});
         key("Абзацы",()->paragraphs(pos));
+        key("Закладки и заметки",this::bookmarks);
         key("Скорость",()->menu("Темп",new String[]{"0,75×","1×","1,25×","1,5×"},n->{prefs.edit().putFloat("rate",.75f+n*.25f).apply();if(playing)speak();}));
         key("В дороге • Android Auto",()->{stop();ru.drive.DriveActivity.launch(this);});
         content=label("",21,0xffe5edf7);content.setTextIsSelectable(true);
@@ -61,11 +62,42 @@ public class Main extends Desk {
             stop();pos=i;render();
         });
     }
+    void bookmarks(){
+        if(rows.length==0){say("Откройте книгу");return;}
+        final String[] book=rows;
+        int current=pos;
+        String key="marks."+get("doc")+".";
+        List<Integer> marks=new ArrayList<>();
+        for(String k:prefs.getAll().keySet())if(k.startsWith(key)){
+            try{int j=Integer.parseInt(k.substring(key.length()));if(j>=0&&j<rows.length)marks.add(j);}
+            catch(NumberFormatException ignored){}
+        }
+        Collections.sort(marks);
+        List<String> labels=new ArrayList<>();labels.add("Добавить или изменить • "+(current+1));
+        for(int j:marks)labels.add((j+1)+"  "+get(key+j));
+        menu("Закладки",labels.toArray(new String[0]),i->{
+            if(book!=rows)return;
+            if(i==0){
+                String value=get(key+current);
+                if(value.isEmpty())value=book[current].substring(0,Math.min(60,book[current].length()));
+                ask("Заметка к абзацу "+(current+1),value,t->{
+                    if(t.trim().isEmpty()){say("Введите название");return;}
+                    put(key+current,t.substring(0,Math.min(1000,t.length())));say("Закладка сохранена");
+                });return;
+            }
+            int dest=marks.get(i-1);
+            menu("Абзац "+(dest+1),new String[]{"Перейти к абзацу","Удалить закладку"},k->{
+                if(book!=rows)return;
+                if(k==0){stop();pos=dest;render();}
+                else prefs.edit().remove(key+dest).apply();
+            });
+        });
+    }
     int request;
     void load(Uri u){
         stop();int id=++request;
         work(()->{
-            String s=text(getContentResolver().openInputStream(u));
+            String s=Epub.read(getCacheDir(),getContentResolver().openInputStream(u));
             if(s.startsWith("\uFEFF"))s=s.substring(1);
             ArrayList<String> parts=new ArrayList<>();
             for(int i=0;i<s.length();){

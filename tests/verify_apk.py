@@ -8,7 +8,7 @@ import subprocess
 import sys
 import zipfile
 
-apk = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "Atlas-One.apk")
+apk = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "Atlas-One-universal.apk")
 def run(*command):
     return subprocess.check_output(command, text=True)
 def sha(path):
@@ -74,8 +74,8 @@ with zipfile.ZipFile(apk) as z:
         assert "ICSharpCode.Decompiler.dll" in net.namelist()
     print("ILSpy, managed bridge, runtime, crypto, native type reader and all ABI packs OK")
     print("Dropdown and Unity export components, setup packets and model present")
-    print("Local detector, four native libraries and 0.23 feature classes OK")
-    assert set(libs)==set("arm64-v8a armeabi-v7a x86 x86_64".split())
+    print("Local detector, four native libraries and 0.24 feature classes OK")
+    assert set(libs)==({"arm64-v8a"} if "--arm64" in sys.argv else set("arm64-v8a armeabi-v7a x86 x86_64".split()))
     assert all("lib/"+abi+"/libtorrent4j.so" in z.namelist() for abi in libs)
     for abi in libs:
         filename=f"lib/{abi}/libunitypixels.so"
@@ -102,7 +102,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='23' versionName='0.23'" in badging
+    assert "versionCode='24' versionName='0.24'" in badging
     print("Java, DX, Smali, manifest editing engine and notices present")
     print("JADX, DEX plugin, classpath, editing and signing classes OK")
     assert {"ru.atlas.one.WifiCode","ru.atlas.one.WifiJournal","ru.atlas.one.WifiScanner","ru.atlas.one.WifiSpeed","ru.atlas.one.WifiState"}<=classes

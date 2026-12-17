@@ -15,10 +15,10 @@
 | spy.zip | ICSharpCode.Decompiler | 9.1.0.7988 |
 | roslyn.zip | Microsoft.Net.Compilers.Toolset | 4.11.0 |
 | ref.zip | Microsoft.NETCore.App.Ref | 8.0.22 |
-| android.zip | Microsoft.NETCore.App.Runtime.Mono.android-arm64 | 8.0.22 |
-| arm.zip | Microsoft.NETCore.App.Runtime.Mono.android-arm | 8.0.22 |
-| x86.zip | Microsoft.NETCore.App.Runtime.Mono.android-x86 | 8.0.22 |
-| x64.zip | Microsoft.NETCore.App.Runtime.Mono.android-x64 | 8.0.22 |
+| android.zip | Microsoft.NETCore.App.Runtime.Mono.android-arm64 | 10.0.5 |
+| arm.zip | Microsoft.NETCore.App.Runtime.Mono.android-arm | 10.0.5 |
+| x86.zip | Microsoft.NETCore.App.Runtime.Mono.android-x86 | 10.0.5 |
+| x64.zip | Microsoft.NETCore.App.Runtime.Mono.android-x64 | 10.0.5 |
 
 Из корня проекта запустите `python3 engine/rebuild.py /путь/к/пакетам`. Скрипт проверит хеши, пересоберёт движок и обновит содержимое проекта. Для компиляции C# используется net8.0. Предупреждение CS1701 при сборке относится к использованию System.Reflection.Metadata 8 вместо 6. Команда `./gradlew assembleDebug` собирает Android-проект с установленным Android SDK 35, JDK 17 и доступными зависимостями Gradle. Предоставленный APK собран отдельно через aapt2, javac, D8, zipalign и apksigner.
 

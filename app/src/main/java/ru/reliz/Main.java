@@ -94,17 +94,23 @@ public class Main extends Desk{
         if(list==null||list.length()==0){say("Нет вложений в этом выпуске");return;}
         List<String> titles=new ArrayList<>(),urls=new ArrayList<>(),hashes=new ArrayList<>(),names=new ArrayList<>();
         ArrayList<Long> sizes=new ArrayList<>();
-        for(int n=0;n<list.length();n++){
-            JSONObject item=list.optJSONObject(n);if(item==null)continue;
+        String[] supported=android.os.Build.SUPPORTED_ABIS;
+        List<Integer> order=new ArrayList<>();
+        for(int n=0;n<list.length();n++)if(list.optJSONObject(n)!=null)order.add(n);
+        order.sort(Comparator.comparingInt(n->AbiChoice.rank(list.optJSONObject(n).optString("name",""),supported)));
+        for(int n:order){
+            JSONObject item=list.optJSONObject(n);
             String url=item.optString(git?"browser_download_url":"url",""),name=item.optString("name","Файл");
             long size=item.optLong("size",-1);String sha=item.optString("digest","").replaceFirst("^sha256:","");
             if(!sha.matches("(?i)[0-9a-f]{64}"))sha="";
             urls.add(url);names.add(name);sizes.add(size);hashes.add(sha);
-            titles.add((isApk(name,url)?"APK":"Данные")+" • "+name+"\n"+(size<0?"Размер неизвестен":size+" Б"));
+            int rank=AbiChoice.rank(name,supported);
+            String hint=rank<10?"APK • "+supported[rank]:rank==10?"APK • универсальный":rank==30?"APK • другая архитектура":"APK";
+            titles.add((isApk(name,url)?hint:"Данные")+" • "+name+"\n"+(size<0?"Размер неизвестен":size+" Б"));
         }
         menu(release.optString("tag_name")+" • "+android.os.Build.SUPPORTED_ABIS[0],titles.toArray(new String[0]),i->{
             String link=urls.get(i),name=names.get(i),sha=hashes.get(i);
-            String msg=source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
+            String msg="Архитектура определена по имени файла.\n"+source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
             if(!isApk(name,link)){show("Вложение без проверки APK",msg);return;}
             confirm(msg+"\n\nСкачать и передать на проверку в «Пакет»?",()->{
                 say("Скачиваю выбранный файл…");
