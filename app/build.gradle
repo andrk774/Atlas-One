@@ -27,7 +27,18 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 }
+// API 26 and 27 use FingerprintManager, absent from the API 37.1 stubs.
+// These four framework declarations are only for javac, never packaged in the APK.
+def sdk35 = androidComponents.sdkComponents.sdkDirectory.map { it.file('platforms/android-35/android.jar') }
+def fingerprintStubs = tasks.register('fingerprintStubs', Jar) {
+    archiveFileName = 'fingerprint-api.jar'
+    destinationDirectory = layout.buildDirectory.dir('legacy-api')
+    from(zipTree(sdk35)) {
+        include 'android/hardware/fingerprint/FingerprintManager*.class'
+    }
+}
 dependencies {
+    compileOnly files(fingerprintStubs)
     implementation files("libs/libSystem.Security.Cryptography.Native.Android.jar")
     implementation "com.google.ai.edge.litert:litert:1.4.1"
     implementation 'com.squareup.okhttp3:okhttp:3.14.9'

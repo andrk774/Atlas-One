@@ -474,6 +474,6 @@ python -I diagnose.py machine.json
 
 Обе сборки 0.24 получены с помощью AAPT2, javac, D8, zipalign и apksigner. [Проверка APK и способы сборки](docs/0.24/README.md#повторная-проверка). В репозитории нет закрытых ключей. При конфликте подписи сохраните старую установку и данные.
 
-С проектом поставляются Gradle Wrapper 9.7.1 и AGP 9.5.3. Обычная команда для JDK 21 и Android SDK 37.1 — ./gradlew :app:assembleDebug. Этот способ отдельно не проверялся. Локальная копия будет подписана другим сертификатом. Готовые JNI включены для четырёх ABI. Для их пересборки задайте ANDROID_NDK_HOME и запустите bash app/src/main/cpp/build.sh и bash app/src/main/cpp/python/build.sh android на Linux.
+С проектом поставляются Gradle Wrapper 9.7.1 и AGP 9.5.3. Обычная команда для JDK 21 и Android SDK 37.1 и 35 — ./gradlew :app:assembleDebug. Этот способ отдельно не проверялся. Локальная копия будет подписана другим сертификатом. Готовые JNI включены для четырёх ABI. Для их пересборки задайте ANDROID_NDK_HOME и запустите bash app/src/main/cpp/build.sh и bash app/src/main/cpp/python/build.sh android на Linux.
 
 Нативные компоненты — Tree-sitter 0.24.0, tree-sitter-python 0.23.6, Texture2DDecoder 1.0.6. Тексты лицензий находятся в app/src/main/assets/licenses. Сжатие LZMA читает XZ for Java 1.12. Исходные архивы парсера проверены по хешам SHA-256, указанным в метаданных PyPI.
