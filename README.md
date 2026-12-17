@@ -6,6 +6,61 @@
 
 [Выпуск 0.23](https://github.com/andrk774/Atlas-One/releases/tag/v0.23) · [Исходный код ZIP](https://github.com/andrk774/Atlas-One/releases/download/v0.23/Atlas-One-source.zip) · [Контрольные суммы](SHA256SUMS.txt)
 
+## Скриншоты
+
+**[Все 79 снимков из 17 разделов](docs/GALLERY.md)** · [Устройства](docs/GALLERY.md#центр-устройств) · [APK](docs/GALLERY.md#пакет-и-apk) · [Unity](docs/GALLERY.md#ресурсы-unity)
+
+<p align="center">
+  <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="31%" alt="Тёмная тема — Все 17 разделов, поиск, избранное и недавние действия" title="Тёмная тема — Все 17 разделов, поиск, избранное и недавние действия"></a>
+  <a href="docs/screenshots/files.png"><img src="docs/screenshots/files.png" width="31%" alt="Атлас — Папки, архив проекта, изображение, скрипт и аудиофайл" title="Атлас — Папки, архив проекта, изображение, скрипт и аудиофайл"></a>
+  <a href="docs/screenshots/media.png"><img src="docs/screenshots/media.png" width="31%" alt="Волна — Видео, IPTV, избранное и история просмотра" title="Волна — Видео, IPTV, избранное и история просмотра"></a>
+</p>
+<p align="center"><sub>Главный экран　·　Атлас　·　Волна</sub></p>
+
+<details>
+<summary>Показать остальные 15 разделов</summary>
+
+<p align="center">
+  <a href="docs/screenshots/package.png"><img src="docs/screenshots/package.png" width="31%" alt="Пакет — Поиск и фильтрация списка приложений" title="Пакет — Поиск и фильтрация списка приложений"></a>
+  <a href="docs/screenshots/capture.png"><img src="docs/screenshots/capture.png" width="31%" alt="Кадр — Запись экрана, таймер, звук и качество видео" title="Кадр — Запись экрана, таймер, звук и качество видео"></a>
+  <a href="docs/screenshots/bridge.png"><img src="docs/screenshots/bridge.png" width="31%" alt="Мост — Передача файла или папки и очередь операций" title="Мост — Передача файла или папки и очередь операций"></a>
+</p>
+<p align="center"><sub>Пакет　·　Кадр　·　Мост</sub></p>
+
+<p align="center">
+  <a href="docs/screenshots/phrase.png"><img src="docs/screenshots/phrase.png" width="31%" alt="Фраза — Карточки, словарь и повторение по расписанию" title="Фраза — Карточки, словарь и повторение по расписанию"></a>
+  <a href="docs/screenshots/releases.png"><img src="docs/screenshots/releases.png" width="31%" alt="Релизы — Добавление проектов и проверка обновлений" title="Релизы — Добавление проектов и проверка обновлений"></a>
+  <a href="docs/screenshots/reader.png"><img src="docs/screenshots/reader.png" width="31%" alt="Читатель — Абзац открытого текста и управление озвучиванием" title="Читатель — Абзац открытого текста и управление озвучиванием"></a>
+</p>
+<p align="center"><sub>Фраза　·　Релизы　·　Читатель</sub></p>
+
+<p align="center">
+  <a href="docs/screenshots/disk.png"><img src="docs/screenshots/disk.png" width="31%" alt="Носитель — Расчёт и сверка SHA-256, тома USB" title="Носитель — Расчёт и сверка SHA-256, тома USB"></a>
+  <a href="docs/screenshots/route.png"><img src="docs/screenshots/route.png" width="31%" alt="Маршрут — Схема пути с шестью остановками и экспорт GeoJSON" title="Маршрут — Схема пути с шестью остановками и экспорт GeoJSON"></a>
+  <a href="docs/screenshots/road.png"><img src="docs/screenshots/road.png" width="31%" alt="В дороге — Выбор аудио, голосовое управление и кнопки плеера на телефоне" title="В дороге — Выбор аудио, голосовое управление и кнопки плеера на телефоне"></a>
+</p>
+<p align="center"><sub>Носитель　·　Маршрут　·　В дороге</sub></p>
+
+<p align="center">
+  <a href="docs/screenshots/lumen.png"><img src="docs/screenshots/lumen.png" width="31%" alt="Lumen — Демонстрационная модель скелета и имитация сканирования" title="Lumen — Демонстрационная модель скелета и имитация сканирования"></a>
+  <a href="docs/screenshots/lab.png"><img src="docs/screenshots/lab.png" width="31%" alt="Лаборатория — Ресурсы Unity, опись, проверки и локальный редактор" title="Лаборатория — Ресурсы Unity, опись, проверки и локальный редактор"></a>
+  <a href="docs/screenshots/torrent.png"><img src="docs/screenshots/torrent.png" width="31%" alt="Торренты — Magnet, файлы .torrent, серверы и очередь" title="Торренты — Magnet, файлы .torrent, серверы и очередь"></a>
+</p>
+<p align="center"><sub>Lumen　·　Лаборатория　·　Торренты</sub></p>
+
+<p align="center">
+  <a href="docs/screenshots/wifi.png"><img src="docs/screenshots/wifi.png" width="31%" alt="Wi-Fi и сети — Параметры сети, QR-коды и диагностика подключения" title="Wi-Fi и сети — Параметры сети, QR-коды и диагностика подключения"></a>
+  <a href="docs/screenshots/light.png"><img src="docs/screenshots/light.png" width="31%" alt="Свет — Цветовой круг, яркость, белый свет и эффекты" title="Свет — Цветовой круг, яркость, белый свет и эффекты"></a>
+  <a href="docs/screenshots/panel-phone.png"><img src="docs/screenshots/panel-phone.png" width="31%" alt="Центр устройств — Управление группой телефонов с мобильной панели" title="Центр устройств — Управление группой телефонов с мобильной панели"></a>
+</p>
+<p align="center"><sub>Wi-Fi и сети　·　Свет　·　Центр устройств</sub></p>
+
+Снимки сделаны на учебных данных. В «Центре устройств» показана имитация подключения.
+
+[Открыть полную галерею](docs/GALLERY.md)
+
+</details>
+
 ## Быстрый старт
 
 Тестовый APK для Android 8 и новее. Пакет ru.atlas.one, versionCode 23, minSdk 26, targetSdk 35. Сертификат Atlas One Local Test совпадает с 0.22. Сохраните данные перед установкой. При конфликте подписи сохраните установленную версию и данные.
