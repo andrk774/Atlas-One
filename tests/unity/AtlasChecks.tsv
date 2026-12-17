@@ -1,0 +1,12 @@
+Module1.M2_Add	8	3	5
+Module1.M3_Seed	42
+Module1.M4_Larger	30	-2	30
+Module1.M5_Mixed	11	1
+Module1.M6_Mixed	2	9	7
+Module1.M7_Affine	13	2	5	3
+Module1.M8_Limit	0	-3	0	8
+Module1.M9_Pick	-4	0	-4
+Module1.M10_Repeat	15	3	2
+Module1.M10_Repeat	1	-2	2
+Module1.M11_Offset	2	-3
+Module1.M12_Shift	9	-3

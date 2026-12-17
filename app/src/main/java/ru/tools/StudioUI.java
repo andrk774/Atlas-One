@@ -1,0 +1,44 @@
+package ru.tools;
+import android.app.*;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+import android.os.*;
+import java.util.concurrent.*;
+import java.util.function.*;
+
+public final class StudioUI {
+    private static final ThreadPoolExecutor pool=new ThreadPoolExecutor(2,2,20,TimeUnit.SECONDS,new ArrayBlockingQueue<>(6));
+    static {pool.allowCoreThreadTimeOut(true);}
+    public static boolean submit(Activity a,Runnable job){
+        try{pool.execute(job);return true;}
+        catch(RejectedExecutionException full){Toast.makeText(a,"Очередь заполнена. Повторите позже",Toast.LENGTH_SHORT).show();return false;}
+    }
+    /** The same shape also marks keyboard and remote focus. */
+    public static Drawable action(View v,int normal,int accent,int radius){
+        int stroke=Math.max(2,Math.round(2*v.getResources().getDisplayMetrics().density));
+        GradientDrawable card=new GradientDrawable();card.setColor(normal);card.setCornerRadius(radius);
+        GradientDrawable focus=new GradientDrawable();focus.setColor(normal);focus.setCornerRadius(radius);
+        focus.setStroke(stroke,accent);
+        StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused},focus);
+        states.addState(new int[]{},card);
+        return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x45ffffff),states,null);
+    }
+    public static void reveal(View v){
+        v.animate().cancel();v.setAlpha(1);v.setTranslationY(0);
+        PowerManager pm=v.getContext().getSystemService(PowerManager.class);
+        if(v.getContext().getSharedPreferences("workspace_ui",0).getBoolean("eco",false)||!android.animation.ValueAnimator.areAnimatorsEnabled()||(pm!=null&&pm.isPowerSaveMode()))return;
+        v.setAlpha(.4f);v.setTranslationY(10*v.getResources().getDisplayMetrics().density);
+        v.animate().alpha(1).translationY(0).setDuration(175).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    public static void menu(Activity a,String title,String[] labels,IntConsumer action){
+        if(a.isFinishing()||a.isDestroyed())return;
+        if(labels.length==0){Toast.makeText(a,"Пока пусто",Toast.LENGTH_SHORT).show();return;}
+        AlertDialog d=new FieldDialog(a).setTitle(title).setItems(labels,(dialog,n)->{
+            if(!a.isDestroyed()&&!a.isFinishing())action.accept(n);
+        }).show();
+        ListView list=d.getListView();list.requestFocus();
+        if(!a.getSharedPreferences("workspace_ui",0).getBoolean("eco",false))reveal(list);
+    }
+}

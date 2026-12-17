@@ -1,0 +1,31 @@
+Атлас One · C#
+
+files — копии выбранных .cs без изменений. Файлов 2.
+embedded — проверенные вложения Portable PDB. Файлов 2.
+Ссылки PDB без вложений. Совпадений по хешу 1, отсутствует 0.
+ilspy — C# из 0 DLL. Проверьте результат и зависимости.
+decompiled — приближённый код из 3 DLL. Методов 14, пропущено 0.
+il2cpp — схемы и помеченные оценки. Сборок 2.
+Типов из ELF 0, дополнено по DLL 0, не определено 0.
+Ошибок чтения и разбора 0.
+Включены материалы из всего выбранного набора. Принадлежность к одной сборке не гарантируется.
+Не запускайте непроверенный код. Хеши подтверждают совпадение данных, а не их безопасность.
+
+Типов IL2CPP 3, базовых классов 0, связей с интерфейсами 0, свойств 0, перечислений 0, числовых значений 0.
+Оценок выражений ARM64 0. Это предположения по машинному коду. Точная исходная запись неизвестна.
+
+decompiled/1/Assembly-CSharp.decompiled.cs   SHA-256 a5525562e1cf568867441dacd9baa80ebd9dc3f9da914dcd4fc26ab7ddc5ac85   Managed/Assembly-CSharp.dll
+    Переведено методов 3   Пропущено 0
+files/2/Beacon.cs   SHA-256 bb5f466aba5faed10e6c2f7f5114db8c0922eeec95c76b3e675fb56da016b79d   Original/Beacon.cs
+files/3/RangeMath.cs   SHA-256 3402c597d77a5ed3cb25efeabc74fbb584059dc3e1e5a8c1eed8d454f73323e3   RangeMath.cs
+decompiled/4/RangeMath.decompiled.cs   SHA-256 6f4185467145b486790a849b6fc4440928797789e5cbea9a70e9b8d49ef018c5   RangeMath.dll
+    Переведено методов 8   Пропущено 0
+embedded/5/Beacon.cs   SHA-256 bb5f466aba5faed10e6c2f7f5114db8c0922eeec95c76b3e675fb56da016b79d   Embedded.dll / Beacon.cs
+decompiled/6/Embedded.decompiled.cs   SHA-256 a5525562e1cf568867441dacd9baa80ebd9dc3f9da914dcd4fc26ab7ddc5ac85   Embedded.dll
+    Переведено методов 3   Пропущено 0
+embedded/7/Beacon.cs   SHA-256 bb5f466aba5faed10e6c2f7f5114db8c0922eeec95c76b3e675fb56da016b79d   Beacon.pdb / Beacon.cs
+il2cpp/8/Assembly-CSharp.structure.cs.txt   SHA-256 513deff951ca8b2ba9ac2f9e3bb75957c3c738d363e1e5742de8d0ded860d473   29/global-metadata.dat / Assembly-CSharp.dll
+il2cpp/9/mscorlib.structure.cs.txt   SHA-256 debe2dd62756d54314655a7d94c8fed9d3874b9d4f4933e304633341a7c6ce13   29/global-metadata.dat / mscorlib.dll
+PDB   RangeRoslyn.pdb / RangeMath.cs   SHA-256 3402c597d77a5ed3cb25efeabc74fbb584059dc3e1e5a8c1eed8d454f73323e3   files/3/RangeMath.cs
+
+PASS archive

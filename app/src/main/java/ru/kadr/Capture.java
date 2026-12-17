@@ -1,0 +1,207 @@
+package ru.kadr;
+import android.app.*;
+import android.content.*;
+import android.content.pm.ServiceInfo;
+import android.graphics.*;
+import android.hardware.display.*;
+import android.media.*;
+import android.media.projection.*;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.util.Locale;
+
+public class Capture extends Service {
+    static volatile File trial;boolean test;static volatile String state="Готово к записи";
+    static volatile boolean running,paused,started;
+    static long since,elapsed;
+    final Handler handler=new Handler(Looper.getMainLooper());
+    MediaProjection projection;VirtualDisplay display;MediaRecorder encoder;
+    Surface surface;File temp,result;boolean stopping,mic,bubble;
+    WindowManager wm;TextView floating;
+    Mix mix;Layers layers;Live live;boolean internal,front;int limit;long nextDiskCheck;
+    public IBinder onBind(Intent i){return null;}
+    // Activity and service callbacks are dispatched on the main thread.
+    private static final java.util.Set<Runnable> screens=new java.util.HashSet<>();
+    static void observe(Runnable listener){screens.add(listener);}
+    static void unobserve(Runnable listener){screens.remove(listener);}
+    static void changed(){
+        for(Runnable listener:screens)listener.run();
+    }
+    static String clock(){
+        long s=(elapsed+(started&&!paused?SystemClock.elapsedRealtime()-since:0))/1000;
+        return String.format(Locale.ROOT,"%02d:%02d:%02d",s/3600,s/60%60,s%60);
+    }
+    PendingIntent control(String cmd,int request){
+        return PendingIntent.getService(this,request,new Intent(this,Capture.class).setAction(cmd),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+    Notification notice(){
+        Notification.Builder b=new Notification.Builder(this,"screen").setSmallIcon(android.R.drawable.presence_video_online)
+            .setContentTitle("Кадр • "+state).setContentText(live!=null?"Эфир RTMP":internal?"Звук приложений":mic?"Экран и микрофон":"Только экран").setOngoing(true).setOnlyAlertOnce(true)
+            .setContentIntent(PendingIntent.getActivity(this,3,new Intent(this,Main.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE));
+        if(started&&!stopping&&live==null&&(layers==null||getSharedPreferences("capture",0).getBoolean("momentAction",false)))
+            b.addAction(new Notification.Action.Builder(null,"Момент",control("moment",5)).build());
+        else if(started&&!stopping&&layers!=null)b.addAction(new Notification.Action.Builder(null,"Перо",control("draw",4)).build());if(started&&!stopping&&live==null)b.addAction(new Notification.Action.Builder(null,paused?"Продолжить":"Пауза",control("pause",1)).build());
+        b.addAction(new Notification.Action.Builder(null,"Стоп",control("stop",2)).build());return b.build();
+    }
+    void update(){
+        changed();
+        getSystemService(NotificationManager.class).notify(72,notice());
+        if(floating!=null)floating.setText(paused?"▶":"Ⅱ");
+    }
+    public int onStartCommand(Intent i,int flags,int id){
+        if(i==null){stopSelf();return START_NOT_STICKY;}
+        String action=i.getAction();
+        try{
+            if("refreshNotice".equals(action)){if(started&&!stopping)update();else if(!running)stopSelf(id);return START_NOT_STICKY;}
+            if("moment".equals(action)){
+                if(started&&!stopping&&live==null&&result!=null){
+                    long mark=elapsed+(paused?0:Math.max(0,SystemClock.elapsedRealtime()-since));
+                    android.content.SharedPreferences prefs=getSharedPreferences("moments",0);
+                    java.util.Set<String> marks=new java.util.HashSet<>(prefs.getStringSet(result.getName(),java.util.Collections.emptySet()));
+                    marks.add(Long.toString(mark));prefs.edit().putStringSet(result.getName(),marks).apply();
+                    toast("Момент • "+mark/1000+" с");
+                }else if(!running)stopSelf(id);
+                return START_NOT_STICKY;
+            }
+            if("stop".equals(action)){finish(null);return START_NOT_STICKY;}
+            if("draw".equals(action)){if(!running)stopSelf(id);else if(!stopping&&started&&layers!=null)layers.draw();return START_NOT_STICKY;}if("pause".equals(action)){if(live!=null)return START_NOT_STICKY;
+                if(!running)stopSelf();
+                else if(started&&!stopping){
+                    if(paused){encoder.resume();since=SystemClock.elapsedRealtime();paused=false;state="Идёт запись";}
+                    else{encoder.pause();elapsed+=SystemClock.elapsedRealtime()-since;paused=true;state="На паузе";}
+                    update();
+                }
+                return START_NOT_STICKY;
+            }
+            if(running||stopping)return START_NOT_STICKY;
+            running=true;paused=started=false;elapsed=0;state="Подготовка";changed();
+            test=i.getBooleanExtra("test",false);front=i.getBooleanExtra("front",false);internal=i.getBooleanExtra("internal",false);mic=i.getBooleanExtra("mic",false);bubble=i.getBooleanExtra("bubble",false);limit=i.getIntExtra("limit",0);
+            NotificationManager nm=getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel("screen","Управление записью",NotificationManager.IMPORTANCE_LOW));
+            if(Build.VERSION.SDK_INT>=29)startForeground(72,notice(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION|
+                (front&&Build.VERSION.SDK_INT>=30?ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA:0)|(mic&&Build.VERSION.SDK_INT>=30?ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE:0));
+            else startForeground(72,notice());
+            Intent token=i.getParcelableExtra("grant");
+            projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,token);
+            if(projection==null)throw new IOException();
+            projection.registerCallback(new MediaProjection.Callback(){
+                public void onStop(){finish("Android остановил захват");}
+            },handler);
+            countdown(i,i.getIntExtra("delay",3));
+        }catch(Exception ex){finish("Не удалось начать или продолжить запись. Проверьте разрешения.");}
+        return START_NOT_STICKY;
+    }
+    int videoCodec(){
+        return getSharedPreferences("capture",0).getBoolean("hevc",false)?MediaRecorder.VideoEncoder.HEVC:MediaRecorder.VideoEncoder.H264;
+    }
+    void countdown(Intent i,int seconds){
+        if(stopping)return;
+        try{
+            if(seconds>0){state="Старт через "+seconds+" с";update();handler.postDelayed(()->countdown(i,seconds-1),1000);return;}
+            if(i.getStringExtra("stream")!=null){
+                live=new Live();int x=i.getIntExtra("width",480),y=i.getIntExtra("height",854);double scale=Math.min(1,854.0/Math.max(x,y));
+                live.start(this,i.getStringExtra("stream"),(int)(x*scale)/2*2,(int)(y*scale)/2*2);
+                started=true;since=SystemClock.elapsedRealtime();state="Эфир RTMP";update();
+                if(limit>0)handler.postDelayed(()->finish(null),limit*60000L);
+                return;
+            }
+            File folder=Video.dir(this);
+            if(folder.getUsableSpace()<(64L<<20)){finish("Мало свободного места");return;}
+            temp=File.createTempFile("capture-",".part",folder);result=new File(folder,"Kadr-"+System.currentTimeMillis()+".mp4");
+            encoder=new MediaRecorder();
+            if(mic&&!internal)encoder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            encoder.setVideoSource(MediaRecorder.VideoSource.SURFACE);encoder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            int w=i.getIntExtra("width",720),h=i.getIntExtra("height",1280);
+            encoder.setVideoSize(w,h);encoder.setVideoEncoder(videoCodec());
+            encoder.setVideoFrameRate(i.getIntExtra("fps",30));encoder.setVideoEncodingBitRate(i.getIntExtra("bits",4000000));
+            if(mic&&!internal){encoder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);encoder.setAudioSamplingRate(44100);encoder.setAudioEncodingBitRate(128000);}
+            encoder.setOutputFile(temp.getPath());
+            encoder.setOnErrorListener((r,a,b)->finish("Ошибка кодирования"));
+            encoder.setOnInfoListener((r,a,b)->{if(a==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)finish(null);});
+            encoder.prepare();surface=encoder.getSurface();
+            display=projection.createVirtualDisplay("Kadr",w,h,getResources().getDisplayMetrics().densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,surface,null,handler);
+            if(display==null)throw new IOException();
+            if(internal)mix=new Mix(projection,mic,getCacheDir());
+            if(!i.getBooleanExtra("clean",false)&&Settings.canDrawOverlays(this)){layers=new Layers(this);if(front)layers.front();}
+            encoder.start();if(mix!=null)mix.start();since=SystemClock.elapsedRealtime();started=true;state="Идёт запись";update();
+            if(bubble&&Settings.canDrawOverlays(this))showBubble();
+            handler.post(check);
+        }catch(Exception ex){finish("Запись недоступна. Попробуйте 480p, 24 кадра/с без микрофона.");}
+    }
+    final Runnable check=new Runnable(){
+        public void run(){
+            if(!started||stopping)return;
+            long now=SystemClock.elapsedRealtime();
+            if(test&&elapsed+(paused?0:now-since)>=5000){finish(null);return;}if(limit>0&&elapsed+(paused?0:now-since)>=limit*60000L){finish(null);return;}
+            if(now>=nextDiskCheck){nextDiskCheck=now+3000;if(temp.getUsableSpace()<(40L<<20)){finish("Мало свободного места");return;}}
+            handler.postDelayed(this,test||limit>0?500:1500);
+        }
+    };
+    void showBubble(){
+        wm=getSystemService(WindowManager.class);int style=Main.optionIndex(getSharedPreferences("capture",0),"style",0,3);int size=(int)(new int[]{54,44,64}[style]*getResources().getDisplayMetrics().density);
+        WindowManager.LayoutParams p=new WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
+        p.gravity=Gravity.TOP|Gravity.START;p.x=12;p.y=size*2;
+        TextView b=new TextView(this);b.setText("Ⅱ");b.setGravity(Gravity.CENTER);b.setTextSize(20);b.setTextColor(Color.WHITE);
+        android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+        bg.setColor(new int[]{0xeece3746,0xee545dbf,0xee008886}[style]);bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);b.setBackground(bg);
+        b.setOnClickListener(v->startService(new Intent(this,Capture.class).setAction("pause")));
+        b.setOnLongClickListener(v->{finish(null);return true;});
+        b.setOnTouchListener(new View.OnTouchListener(){
+            float x,y;int a,c;boolean drag;
+            public boolean onTouch(View v,MotionEvent e){
+                if(e.getAction()==MotionEvent.ACTION_DOWN){x=e.getRawX();y=e.getRawY();a=p.x;c=p.y;drag=false;}
+                if(e.getAction()==MotionEvent.ACTION_MOVE){
+                    float dx=e.getRawX()-x,dy=e.getRawY()-y;
+                    if(Math.abs(dx)+Math.abs(dy)>12){drag=true;v.cancelLongPress();p.x=a+(int)dx;p.y=c+(int)dy;if(v.isAttachedToWindow())wm.updateViewLayout(v,p);}
+                }
+                if(drag&&e.getAction()==MotionEvent.ACTION_UP){v.setPressed(false);return true;}return false;
+            }
+        });
+        try{wm.addView(b,p);floating=b;}catch(Exception ignored){toast("Плавающая кнопка недоступна. Используйте уведомление.");}
+    }
+    void toast(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
+    static String saveMessage(String reason,boolean saved,boolean sound){
+        String prefix=reason==null?"":reason+" • ";
+        if(!saved)return prefix+"Ошибка сохранения";
+        return prefix+(reason==null?"Запись сохранена":"Сохранена часть записи")+(sound?"":" без звука");
+    }
+    void finish(String error){
+        if(stopping)return;stopping=true;handler.removeCallbacksAndMessages(null);
+        boolean valid=false;
+        if(started&&!paused)elapsed+=Math.max(0,SystemClock.elapsedRealtime()-since);
+        if(layers!=null)try{layers.close();}catch(RuntimeException ignored){}
+        if(live!=null)try{live.close();}catch(RuntimeException|LinkageError ignored){}
+        if(mix!=null){mix.done=true;if(mix.getState()==Thread.State.NEW)mix.release();}
+        if(floating!=null)try{wm.removeView(floating);}catch(Exception ignored){}
+        if(encoder!=null){
+            if(started)try{encoder.stop();valid=true;}catch(Exception ignored){}
+            try{encoder.release();}catch(Exception ignored){}
+        }
+        if(display!=null)try{display.release();}catch(RuntimeException ignored){}
+        if(surface!=null)try{surface.release();}catch(RuntimeException ignored){}
+        if(projection!=null)try{projection.stop();}catch(Exception ignored){}
+        valid=valid&&temp!=null&&temp.length()>0;
+        if(mix!=null&&valid){
+            started=false;state="Сведение звука";
+            try{update();}catch(RuntimeException ignored){}
+            new Thread(()->{
+                File next=new File(result.getParent(),"mix-"+result.getName()+".tmp.mp4");
+                try{mix.merge(temp,next);if(next.length()==0||!next.renameTo(result))throw new IOException();temp.delete();state=saveMessage(error,true,true);}
+                catch(Exception|LinkageError e){state=saveMessage(error,temp.renameTo(result),false);}
+                finally{mix.pcm.delete();next.delete();}
+                if(test&&result.exists())trial=result;handler.post(()->{running=paused=false;changed();toast(state);stopForeground(true);stopSelf();});
+            }).start();return;
+        }
+        if(mix!=null)mix.pcm.delete();
+        boolean saved=valid&&temp!=null&&temp.length()>0&&temp.renameTo(result);
+        if(saved&&test)trial=result;if(!saved&&temp!=null&&!valid)temp.delete();
+        state=live!=null&&error==null?"Эфир завершён":saved?(error==null?"Запись сохранена":error+" • сохранена часть записи"):error!=null?error:started?"Слишком короткая запись или сбой":"Запись отменена";
+        started=paused=running=false;changed();toast(state);stopForeground(true);stopSelf();
+    }
+    public void onDestroy(){if(!stopping)finish(null);super.onDestroy();}
+}

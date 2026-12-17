@@ -1,0 +1,2 @@
+e4b118e5e4531945de2e659742c7c590f7536f8d0ed26d135abcfe83b4779d13  app/src/main/assets/vision/detect.tflite
+c7e79c855f73cbba9f33d649d60e1676eb0a974021a41696d1ac0d4b7f7e0211  app/src/main/assets/vision/labelmap.txt

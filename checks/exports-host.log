@@ -1,0 +1,11 @@
+{AnimationClip=1, AudioClip=2, Mesh=1} scripts 2
+Tone Sounds.resource 10 88268
+Chime Sounds.resource 88278 1789
+PASS OBJ, 22 vertices, 40 triangles, X mirrored, correct winding
+Tone _wave_params(nchannels=1, sampwidth=2, framerate=44100, nframes=44100, comptype='NONE', compname='not compressed')
+relative RMS error 0.0
+Chime _wave_params(nchannels=1, sampwidth=2, framerate=44100, nframes=44100, comptype='NONE', compname='not compressed')
+relative RMS error 0.008934815925132022
+PASS WAV 440 Hz, PCM bit exact and FSB5 Vorbis
+PASS Beacon.pdb => Beacon.cs, 278 bytes identical
+PASS Embedded.dll => Beacon.cs, 278 bytes identical

@@ -1,0 +1,93 @@
+package ru.atlas.one;
+
+import android.app.*;
+import android.content.*;
+import android.net.*;
+import android.os.*;
+import org.json.*;
+import java.util.*;
+
+/** Opt-in recent Wi-Fi connections seen by the foreground app. No system history or credentials. */
+public final class WifiJournal implements Application.ActivityLifecycleCallbacks {
+    private static final int MAX=30;
+    private final Application app;
+    private final SharedPreferences prefs;
+    private int started;
+    private ConnectivityManager.NetworkCallback listener;
+    private Network last;
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private final Runnable stop=()->{if(started==0)unregister();};
+    private static WifiJournal shared;
+    private WifiJournal(Application application){
+        app=application;prefs=app.getSharedPreferences("atlas.wifi.history",Context.MODE_PRIVATE);
+    }
+    public static void attach(Application application){
+        shared=new WifiJournal(application);
+        application.registerActivityLifecycleCallbacks(shared);
+    }
+    static WifiJournal get(Application app){
+        if(shared==null||shared.app!=app)attach(app);
+        return shared;
+    }
+    boolean enabled(){return prefs.getBoolean("enabled",false);}
+    boolean enable(boolean value){
+        prefs.edit().putBoolean("enabled",value).apply();
+        if(value&&started>0)register();else unregister();
+        return enabled();
+    }
+    void clear(){prefs.edit().remove("items").apply();}
+    JSONArray entries(){
+        try{return new JSONArray(prefs.getString("items","[]"));}catch(JSONException bad){return new JSONArray();}
+    }
+    void remember(String name,String band,long time){
+        if(!enabled())return;
+        String label=WifiState.safeName(name);
+        JSONArray old=entries(),updated=new JSONArray();
+        try{
+            if(old.length()>0){
+                JSONObject recent=old.getJSONObject(0);
+                long delta=time-recent.getLong("at");
+                if(delta>=0&&delta<60000&&label.equals(recent.getString("name"))&&band.equals(recent.getString("band")))return;
+            }
+            updated.put(new JSONObject().put("at",time).put("name",label).put("band",band));
+            for(int i=0;i<old.length()&&updated.length()<MAX;i++)updated.put(old.get(i));
+            prefs.edit().putString("items",updated.toString()).apply();
+        }catch(JSONException ignored){}
+    }
+    private void register(){
+        if(listener!=null||!enabled())return;
+        ConnectivityManager cm=app.getSystemService(ConnectivityManager.class);
+        listener=new ConnectivityManager.NetworkCallback(){
+            @Override public void onCapabilitiesChanged(Network network,NetworkCapabilities caps){
+                if(listener!=this||started==0||!enabled())return;
+                if(!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)||caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)){
+                    last=null;return;
+                }
+                if(network.equals(last))return;
+                WifiState s=WifiState.read(app);
+                if(!s.wifi||s.vpn||s.mobile||!s.active)return;
+                last=network;remember(s.ssid,s.band(),System.currentTimeMillis());
+            }
+            @Override public void onLost(Network network){if(listener==this&&network.equals(last))last=null;}
+        };
+        try{cm.registerDefaultNetworkCallback(listener,handler);}
+        catch(RuntimeException failure){listener=null;prefs.edit().putBoolean("enabled",false).apply();}
+    }
+    private void unregister(){
+        ConnectivityManager.NetworkCallback old=listener;
+        listener=null;last=null;
+        if(old!=null)try{app.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(old);}
+        catch(RuntimeException ignored){}
+    }
+    @Override public void onActivityStarted(Activity a){
+        handler.removeCallbacks(stop);if(++started==1)register();
+    }
+    @Override public void onActivityStopped(Activity a){
+        if(started>0&&--started==0)handler.postDelayed(stop,400);
+    }
+    @Override public void onActivityCreated(Activity a,Bundle b){}
+    @Override public void onActivityDestroyed(Activity a){}
+    @Override public void onActivityPaused(Activity a){}
+    @Override public void onActivityResumed(Activity a){}
+    @Override public void onActivitySaveInstanceState(Activity a,Bundle b){}
+}

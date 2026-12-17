@@ -1,0 +1,16 @@
+Device: Android SDK built for x86 9
+[]
+Installing 0.23
+/workspace/Atlas-One-023/Atlas-One.apk: 1 file pushed, 0 skipped. 4.5 MB/s (198310174 bytes in 41.973s)
+Performing Push Install
+Success
+['versionName=0.23']
+APK SHA-256 matches c2cc4a206233f41ebec1414bf304225204ab60a1481b4ad9269e94a352f715f2
+Starting: Intent { cmp=ru.atlas.one/.Dashboard (has extras) }
+Status: ok
+Activity: ru.atlas.one/.Dashboard
+ThisTime: 6598
+TotalTime: 6598
+WaitTime: 7155
+Complete
+['mCurrentFocus=Window{da3d6a0 u0 ru.atlas.one/ru.atlas.one.Dashboard}']

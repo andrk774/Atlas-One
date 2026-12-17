@@ -1,0 +1,14 @@
+// IL2CPP v29 • Example.dll
+// Схема объявлений. Точные тела методов отсутствуют. Type# обозначает неизвестный тип.
+
+namespace Atlas.Demo {
+public class Example`2 {
+    System.Int32[,] Grid;
+    Atlas.Demo.Example<System.String, System.Int32[]> Holder;
+    public System.Int32 Total(System.Int32& value, System.Int32[] points, T item);
+    public U Echo(U item);
+    public System.String Later(System.Int32 input);
+}
+}
+
+// Типы из таблиц IL2CPP  0   Из ELF  10   Из DLL  0   Не определено  0

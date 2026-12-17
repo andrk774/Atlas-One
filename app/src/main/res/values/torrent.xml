@@ -1,0 +1,12 @@
+<resources>
+    <style name="TorrentTheme" parent="@style/OneTheme">
+        <item name="android:alertDialogTheme">@style/TorrentDialog</item>
+    </style>
+    <style name="TorrentDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/torrent_sheet</item>
+        <item name="android:colorAccent">#85E9D0</item>
+        <item name="android:textColorPrimary">#F3F6FC</item>
+        <item name="android:colorBackground">#171E2A</item>
+        <item name="android:backgroundDimAmount">0.68</item>
+    </style>
+</resources>

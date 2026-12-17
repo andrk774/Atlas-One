@@ -1,0 +1,20 @@
+A	Complex
+T	33554433	<Module>	
+T	33554434	Complex`1	Atlas.Demo
+F	67108865	Grid	System.Int32[,]
+F	67108866	Groups	System.Collections.Generic.Dictionary<System.String, System.Collections.Generic.List<T[]>>
+F	67108867	<Name>k__BackingField	System.String
+M	100663297	get_Name	System.String
+M	100663298	set_Name	System.Void	System.String	value
+M	100663299	Total	System.Int32	System.Int32&	value	System.Int32[]	points	T	item
+M	100663300	Echo	U	U	item
+M	100663301	Later	System.Threading.Tasks.Task<System.Int32>	System.Int32	input
+M	100663302	Guard	System.Int32	System.Int32	x
+M	100663303	.ctor	System.Void
+T	33554435	<Later>d__8	
+F	67108868	<>1__state	System.Int32
+F	67108869	<>t__builder	System.Runtime.CompilerServices.AsyncTaskMethodBuilder<System.Int32>
+F	67108870	input	System.Int32
+F	67108871	<>u__1	System.Runtime.CompilerServices.YieldAwaitable.YieldAwaiter
+M	100663304	MoveNext	System.Void
+M	100663305	SetStateMachine	System.Void	System.Runtime.CompilerServices.IAsyncStateMachine	stateMachine

@@ -1,0 +1,28 @@
+*{box-sizing:border-box}body{--bg:#0f1724;--bar:#182537;--line:#2a3b50;--ink:#e3eff7;--muted:#98aec3;--mint:#72e4c9;--deep:#0f342e;margin:0;height:100vh;background:var(--bg);color:var(--ink);font:14px sans-serif;display:flex;flex-direction:column}body.light{--bg:#fff;--bar:#f0f5f9;--line:#d3e1ec;--ink:#12263b;--muted:#476079;--mint:#06685c;--deep:#c5f3e8}
+button,input,select,textarea{font:inherit;background:transparent;color:inherit;border:0;border-radius:9px;padding:9px;min-height:38px}button{cursor:pointer;white-space:nowrap;transition:background .15s}button:hover,button:active,.active{color:var(--mint);background:var(--deep)}
+header,nav,#keys,footer,.row,#dock,#tabs{display:flex;align-items:center;flex-shrink:0}
+header{padding:7px 5px;border-bottom:1px solid var(--line)}strong{font-size:18px}#project{flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;color:var(--muted);text-align:left}#back{font:26px/18px sans-serif}#run,.primary{background:#72e4c9;color:#0d302c;font-weight:bold}
+nav,#dock,footer,aside,#panel,article{background:var(--bar)}#tabs,#keys,#dock{overflow-x:auto}#tabs{flex:1;flex-shrink:1}#tabs button{border-radius:0;border-bottom:2px solid transparent}#tabs .active{border-color:var(--mint)}main,section,#panel{display:flex;min-height:0;min-width:0;flex:1}section,#panel{flex-direction:column}#code{flex:1;min-height:0;overflow:hidden;position:relative}.CodeMirror{height:100%;font:14px/1.55 monospace}.CodeMirror-hints{max-width:80vw}
+#keys button{font:16px monospace;padding:8px 12px}footer{justify-content:space-between;padding:6px 10px;font-size:11px;color:var(--muted)}#status,b,#ai{color:var(--mint)}#dock{justify-content:space-around;border-top:1px solid var(--line)}#dock button{font-size:13px;padding:8px 6px;min-height:44px}
+#veil{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;background:#03071099;display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
+article{border-radius:18px;border:1px solid var(--line);padding:12px;width:460px;max-width:100%;max-height:94%;overflow:auto;box-shadow:0 16px 44px #0004}
+.row{justify-content:space-between;font-size:16px}#options>*{display:block;width:100%;margin-top:5px;text-align:left;white-space:normal;overflow-wrap:anywhere}input,textarea,select,option{background:var(--bg);border:1px solid var(--line);font-size:16px}textarea{min-height:72px}p{color:var(--muted);line-height:1.5}pre{white-space:pre-wrap;word-break:break-word;margin:4px 0;font:13px/1.45 monospace}#options pre{white-space:pre-wrap}.add{color:var(--mint)}.del{color:#ee8080}aside{width:172px;overflow:auto;padding:6px;border-right:1px solid var(--line)}aside button{width:100%;text-align:left;white-space:normal;word-break:break-word}
+#panel{padding:0 12px 8px;flex:0 0 33%;border-left:1px solid var(--line)}#output{overflow:auto} [hidden]{display:none!important}
+@media(max-width:740px){main{flex-direction:column}aside{display:none}#panel{flex-basis:29%}}@media(max-width:340px){strong{display:none}#dock{justify-content:flex-start}}
+#prompt{margin:4px 0;flex-shrink:0;color:var(--mint);font:14px monospace}#output{flex:1}#panel{min-height:0}@media(max-width:740px){#panel{flex-basis:34%}}
+
+/* Keep editor themes independent of the form surface. */
+#veil{background:rgba(13,20,29,.68)}
+#veil article{--ink:#282f39;--muted:#60738b;--mint:#1062d5;--line:#d9e1eb;--bg:white;--bar:white;color:#282f39;background:white;border:1px solid #d9e1eb;border-radius:16px;padding:12px 20px 18px;width:534px}
+#veil .row{padding-bottom:5px;border-bottom:1px solid #d9e1eb;margin-bottom:12px}
+#veil #title{font-size:19px;color:#282f39;overflow-wrap:break-word}
+#veil #close{color:#1062d5;font-size:25px;width:48px;min-height:48px}
+#options .atlasField{display:flex;align-items:center;margin:0;min-height:50px;font-size:15px}
+#options .atlasField span{width:35.5%;padding-right:7px;color:#60738b;word-wrap:break-word}
+#options .atlasField input,#options .atlasField textarea,#options .atlasField select,#prompt{color:#282f39;background:white;caret-color:#1062d5;border:1px solid transparent;font-size:15px;min-width:0;flex:1;padding:8px 6px;min-height:48px}
+#options .atlasField textarea{min-height:84px}
+#options button{min-height:48px;color:#1062d5}
+#options button.primary{background:#1062d5;color:white}
+#options .atlasField :focus,#prompt:focus,#veil button:focus{outline:none;border-color:#1062d5;box-shadow:0 0 0 1px #1062d5}
+#options .del{color:#a52728}
+@media(max-width:335px){#options .atlasField{display:block;padding:6px 0}#options .atlasField>*{display:block;width:100%!important}}

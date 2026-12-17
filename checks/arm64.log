@@ -1,0 +1,1 @@
+PASS ARM64 fixture, 11 named arithmetic functions, 1728 triples, 19008 results equal to generated C# (Unicorn 2.1.4, Mono 6.12)

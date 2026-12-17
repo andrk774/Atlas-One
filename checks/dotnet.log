@@ -1,0 +1,14 @@
+Microsoft .NET SDK 8.0.416 SHA-512 verified
+  Determining projects to restore...
+  Restored /dev/shm/atlasnet23-d5hc6wwe/Review/Atlas.Review.csproj (in 83 ms).
+  Atlas.Review -> /dev/shm/atlasnet23-d5hc6wwe/Review/bin/Debug/net8.0/Atlas.Review.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.47
+Compared 12, mismatches 0
+Module1.M2_Add line 1: expected 9, got 8
+Compared 1, mismatches 1
+PASS .NET build, correct vectors accepted, incorrect expected value rejected

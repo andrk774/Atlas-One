@@ -1,0 +1,23 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=3 -XX:TieredStopAtLevel=1 -Xmx2750m
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/tmp/sdk/android-15/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Atlas One Local Test
+Signer #1 certificate SHA-256 digest: ceebbc81a2e6a6d4fa3c3a9fd03e486042d7225ce208fe914b2f0871e4f8bcaf
+Signer #1 certificate SHA-1 digest: c362cf289bc3e08c7b193bbba107c453d1d723e7
+Signer #1 certificate MD5 digest: 7d5230df4117701f337eba1e33b9736c
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 9004d1c9720b21618e830ffc2408ea179d36ad0a720b7e37c3cc42980746d847
+Signer #1 public key SHA-1 digest: 3fc93acfbcccad9777a2f41175b6b3b7c63b032b
+Signer #1 public key MD5 digest: 1dd80071dd6e90739d6b124fe1367b37

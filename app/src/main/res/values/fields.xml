@@ -1,0 +1,15 @@
+<resources>
+    <item type="id" name="field_label" />
+    <item type="id" name="field_title" />
+    <item type="id" name="field_close" />
+    <style name="FieldSheet" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#252C36</item>
+        <item name="android:textColorSecondary">#62758C</item>
+        <item name="android:colorAccent">#1266DB</item>
+        <item name="android:backgroundDimAmount">0.68</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+    </style>
+</resources>

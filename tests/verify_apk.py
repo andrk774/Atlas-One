@@ -1,0 +1,126 @@
+"""Verify the assembled Android APK using Python and Android SDK build-tools on PATH."""
+import collections, io
+import hashlib
+import pathlib
+import re
+import struct
+import subprocess
+import sys
+import zipfile
+
+apk = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "Atlas-One.apk")
+def run(*command):
+    return subprocess.check_output(command, text=True)
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f,"sha256").hexdigest()
+def dex_classes(blob):
+    assert blob[:4]==b"dex\n"
+    def integer(at):
+        return struct.unpack_from("<I",blob,at)[0]
+    def string(idx):
+        off=integer(integer(60)+4*idx)
+        while blob[off] & 128: off+=1
+        return blob[off+1:blob.index(b"\0",off+1)].decode("utf-8", "replace")
+    for i in range(integer(96)):
+        type_id=integer(integer(100)+32*i)
+        descriptor=string(integer(integer(68)+4*type_id))
+        yield descriptor[1:-1].replace("/",".")
+entries={"ru.atlas.one.DeviceCenter","ru.volna.LightActivity","ru.atlas.one.WifiActivity","ru.lab.LabActivity","ru.torrent.Torrents","ru.atlas.FilesActivity","ru.volna.Home","ru.drive.DriveActivity"}
+entries.update("ru."+x+".Main" for x in "most kadr paket reader nositel marshrut reliz fraza lumen".split())
+launcher="ru.atlas.one.Dashboard"
+sign=run("apksigner","verify","--verbose","--print-certs",apk)
+for s in (2,3):
+    assert re.search(rf"Verified using v{s} .*: true",sign)
+run("zipalign","-c","4",apk)
+print("SHA-256",sha(apk))
+print("Bytes",apk.stat().st_size)
+print("APK signatures v2, v3 and zipalign OK")
+badging=run("aapt2","dump","badging",apk)
+assert "package: name='ru.atlas.one'" in badging
+assert "minSdkVersion:'26'" in badging
+assert re.findall(r"^launchable-activity: name='([^']+)'",badging,re.M)==[launcher]
+print("Single launcher OK",launcher)
+classes=set()
+with zipfile.ZipFile(apk) as z:
+    assert len(z.infolist())==len(set(z.namelist()))
+    assert z.testzip() is None
+    libs=collections.Counter()
+    for path in z.namelist():
+        assert not path.lower().endswith((".p12",".jks",".keystore",".apk",".pk8"))
+        if re.fullmatch("classes[0-9]*[.]dex",path):
+            for c in dex_classes(z.read(path)):
+                assert c not in classes,c
+                classes.add(c)
+        if path.startswith("lib/") and path.endswith(".so"):
+            libs[path.split("/")[1]]+=1
+            with z.open(path) as f: assert f.read(4)==b"\x7fELF"
+    assert z.read("assets/vision/detect.tflite")==pathlib.Path("app/src/main/assets/vision/detect.tflite").read_bytes()
+    assert all("lib/"+abi+"/libtensorflowlite_jni.so" in z.namelist() for abi in libs)
+    assert {"ru.atlas.one.Peer","ru.atlas.one.CastService","ru.atlas.one.Hub","ru.atlas.one.Vault","ru.atlas.one.Workbench","ru.atlas.one.Vision","ru.atlas.one.HomeLink","ru.atlas.one.TileWidget","org.tensorflow.lite.Interpreter"}<=classes
+    assert {"ru.tools.ChoiceList","ru.tools.ChoiceSpinner","ru.unity.Catalog","ru.unity.Documents"} <= classes
+    assert {"ru.unity."+c for c in ("Il2CppIndex","CSharpArchive","Managed","PortableSources","UnityAudio","VorbisStream","UnityExport")} <= classes
+    for name in ("vorbis.bin","Prism.assets"):
+        assert z.read("assets/lab/"+name)==pathlib.Path("app/src/main/assets/lab",name).read_bytes()
+    assert {"ru.unity."+c for c in ("MonoClient","ManagedService","AtlasBridge","SignatureMap","NativeTypes","UnityWorkspace","ArmFlow","TypeOutline","ReviewSolution","ArmExpression","UnitySignatures","ProjectLayout","Il2CppIndex$Part")}<=classes
+    assert "net.dot.android.crypto.DotnetProxyTrustManager" in classes
+    for abi in libs:
+        for name in ("libatlasmanaged.so","libmonosgen-2.0.so","libSystem.Security.Cryptography.Native.Android.so"):
+            assert "lib/"+abi+"/"+name in z.namelist()
+        with zipfile.ZipFile(io.BytesIO(z.read("assets/ilspy/"+abi+".zip"))) as core:
+            assert core.testzip() is None and "System.Private.CoreLib.dll" in core.namelist()
+    with zipfile.ZipFile(io.BytesIO(z.read("assets/ilspy/common.zip"))) as net:
+        assert net.testzip() is None and net.read("AtlasEngine.dll")==pathlib.Path("engine/AtlasEngine.dll").read_bytes()
+        assert "ICSharpCode.Decompiler.dll" in net.namelist()
+    print("ILSpy, managed bridge, runtime, crypto, native type reader and all ABI packs OK")
+    print("Dropdown and Unity export components, setup packets and model present")
+    print("Local detector, four native libraries and 0.23 feature classes OK")
+    assert set(libs)==set("arm64-v8a armeabi-v7a x86 x86_64".split())
+    assert all("lib/"+abi+"/libtorrent4j.so" in z.namelist() for abi in libs)
+    for abi in libs:
+        filename=f"lib/{abi}/libunitypixels.so"
+        assert z.read(filename)==(pathlib.Path("app/src/main/jniLibs")/abi/"libunitypixels.so").read_bytes()
+        assert z.read(f"lib/{abi}/libatlaspython.so")==pathlib.Path(f"app/src/main/jniLibs/{abi}/libatlaspython.so").read_bytes()
+    for asset in pathlib.Path("app/src/main/assets/lab").iterdir():
+        assert z.read("assets/lab/"+asset.name)==asset.read_bytes()
+    assert "assets/licenses/python-parser.txt" in z.namelist()
+    assert {"ru.tools.FieldDialog","ru.tools.Fields","ru.tools.Fields$Row"}<=classes
+    for asset in ("studio.js","dev.js","style.css","index.html"):
+        assert z.read("assets/studio/"+asset)==pathlib.Path("app/src/main/assets/studio",asset).read_bytes()
+    assert {"ru.lab.PyTree","ru.lab.LocalTools","ru.unity.SceneView","ru.unity.UnityFile","ru.unity.Pixels","org.tukaani.xz.LZMAInputStream","ru.unity.Png"}<=classes
+    assert "assets/licenses/texture2ddecoder.txt" in z.namelist()
+    print("Unity viewer, XZ decoder, packaged JNI binaries and license OK")
+    assert {"ru.paket.ApkIndex","org.jf.baksmali.Adaptors.ClassDefinition","org.jf.dexlib2.dexbacked.DexBackedDexFile"}<=classes
+    assert "assets/licenses/smali.txt" in z.namelist()
+    assert {"ru.paket.ApkProject","ru.paket.LocalSigner","ru.paket.ResourceStrings","ru.paket.JavaPreview",
+            "jadx.api.JadxDecompiler","jadx.plugins.input.dex.DexInputPlugin"}<=classes
+    assert {"assets/licenses/jadx.txt","clst/core.jcst","META-INF/services/jadx.api.plugins.JadxPlugin"}<=set(z.namelist())
+    assert "ru.paket.Check" not in classes
+    assert "ru.paket.PaketMenu" in classes and "ru.paket.DropdownTest" not in classes
+    assert all("res/drawable/drop_"+n+".xml" in z.namelist() for n in ("up","down","all","user","chip","name","size","shield","download","launch","layers","code","more"))
+    print("Shared dialog PaketMenu and 13 dropdown graphics OK")
+    assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
+            "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
+    assert "assets/licenses/code-tools.txt" in z.namelist()
+    assert "versionCode='23' versionName='0.23'" in badging
+    print("Java, DX, Smali, manifest editing engine and notices present")
+    print("JADX, DEX plugin, classpath, editing and signing classes OK")
+    assert {"ru.atlas.one.WifiCode","ru.atlas.one.WifiJournal","ru.atlas.one.WifiScanner","ru.atlas.one.WifiSpeed","ru.atlas.one.WifiState"}<=classes
+    assert {"ru.volna.LightScene","ru.volna.BeatMeter","ru.volna.LedBle","ru.volna.LedRemote"}<=classes
+    assert "ru.atlas.one.Limits" in classes
+    assert "ru.torrent.Engine" in classes and "org.libtorrent4j.SessionManager" in classes
+    assert {"ru.torrent."+k for k in "Tools Channel Remote Nearby Automation ScheduledQueue CopyPlan TransferStyle Sources Storage TorrentMaker Rules Policy VerifiedStream".split()}<=classes
+    assert "assets/studio/index.html" in z.namelist()
+    for asset in ("index.html","panel.css","panel.js"):
+        assert z.read("assets/center/"+asset)==pathlib.Path("app/src/main/assets/center",asset).read_bytes()
+    print("Bundled Device Center assets OK")
+    assert "car-app-api.level" in z.namelist()
+    print("ZIP CRC OK. Native libraries",dict(libs))
+print("Distinct DEX classes",len(classes))
+manifest=run("aapt2","dump","xmltree",apk,"--file","AndroidManifest.xml")
+for c in sorted(entries|{launcher,"ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService"}):
+    assert c in classes and '"'+c+'"' in manifest,c
+    print("Manifest + DEX OK",c)
+for suffix in ("assets","files","video","limits"):
+    assert "ru.atlas.one."+suffix in manifest
+print("17 entry points, 4 private content authorities, automotive services OK")

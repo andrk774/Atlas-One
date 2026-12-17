@@ -1,0 +1,10 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src data:">
+<link rel="stylesheet" href="lib.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lab.css"></head>
+<body><header><button id="back" aria-label="Назад">‹</button><strong>Студия</strong><button id="project">Проект</button><button id="run">▶ Пуск</button><button id="menu">•••</button></header>
+<nav><button id="files">☰</button><div id="tabs"></div><button id="new">＋</button></nav>
+<main><aside id="tree"></aside><section><div id="code"></div><div id="keys"></div><footer><span id="mode"></span><span id="pos"></span><span id="status"></span></footer></section>
+<div id="panel" hidden><div class="row"><b id="caption">Вывод</b><button id="hide">×</button></div><pre id="output"></pre></div></main>
+<div id="dock"><button id="find">Поиск</button><button id="term">Терминал</button><button id="ai">✧ ИИ</button><button id="git">Git</button><button id="build">Сборка</button></div>
+<div id="veil" hidden><article role="dialog" aria-labelledby="title" aria-modal="true"><div class="row"><b id="title"></b><button id="close" aria-label="Закрыть">×</button></div><div id="options"></div></article></div>
+<script src="lib.js"></script><script src="studio.js"></script><script src="lab.js"></script><script src="dev.js"></script></body></html>

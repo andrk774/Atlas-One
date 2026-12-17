@@ -1,0 +1,66 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'ru.atlas.one'
+    compileSdk 35
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF'] }
+    }
+    defaultConfig {
+        applicationId 'ru.atlas.one'
+        minSdk 26
+        targetSdk 35
+        versionCode 23
+        versionName "0.23"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+dependencies {
+    implementation files("libs/libSystem.Security.Cryptography.Native.Android.jar")
+    implementation "org.tensorflow:tensorflow-lite:2.14.0"
+    implementation 'com.squareup.okhttp3:okhttp:3.14.9'
+    implementation 'com.github.mwiede:jsch:0.2.21'
+    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    implementation 'commons-net:commons-net:3.11.1'
+    implementation 'me.zhanghai.android.libarchive:library:1.1.7'
+    implementation 'net.lingala.zip4j:zip4j:2.11.5'
+}
+
+dependencies { implementation 'com.google.zxing:core:3.5.3' }
+dependencies {
+    implementation 'com.antonkarpenko:ffmpeg-kit-min:2.1.0'
+    implementation 'com.caverock:androidsvg-aar:1.4'
+}
+dependencies {
+    implementation 'org.tukaani:xz:1.12'
+    implementation 'org.libtorrent4j:libtorrent4j:2.1.0-39'
+    ['arm','arm64','x86','x86_64'].each { arch ->
+        runtimeOnly "org.libtorrent4j:libtorrent4j-android-${arch}:2.1.0-39"
+    }
+    implementation 'org.videolan.android:libvlc-all:3.6.5'
+    implementation 'androidx.collection:collection:1.1.0'
+    implementation('org.smali:smali:2.5.2') { transitive = false }
+    implementation('org.antlr:antlr-runtime:3.5.2') { transitive = false }
+    implementation('org.antlr:stringtemplate:3.2.1') { transitive = false }
+    implementation 'org.codehaus.janino:janino:3.1.12'
+    implementation 'com.jakewharton.android.repackaged:dalvik-dx:14.0.0_r21'
+    implementation('org.smali:baksmali:2.5.2') {
+        exclude group: 'com.beust', module: 'jcommander'
+    }
+    implementation 'org.smali:dexlib2:2.5.2'
+    // DEX input only. No desktop GUI, Java converter or resource decoder plugins.
+    implementation('io.github.skylot:jadx-core:1.4.7') { transitive = false }
+    implementation('io.github.skylot:jadx-dex-input:1.4.7') { transitive = false }
+    implementation('io.github.skylot:jadx-plugins-api:1.4.7') { transitive = false }
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'org.slf4j:slf4j-api:1.7.36' 
+    implementation 'com.android.tools.build:apksig:8.7.3'
+    implementation 'androidx.car.app:app:1.7.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+}
+android.testOptions.unitTests.includeAndroidResources = true

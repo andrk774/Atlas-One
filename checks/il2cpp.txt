@@ -1,0 +1,8 @@
+IL2CPP v29 • Assembly-CSharp.dll
+Опись имён. Исходный код и тела методов отсутствуют.
+
+Тип Atlas.Demo.Beacon
+  Поле   Offset
+  Метод  Level(x, y)
+  Метод  Title()
+  Метод  Sign(value)

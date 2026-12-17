@@ -1,0 +1,43 @@
+package ru.atlas.one;
+
+import android.app.Activity;
+import java.util.Locale;
+
+enum Section {
+    FILES("Атлас", ru.atlas.FilesActivity.class, R.drawable.one_files, 0x80EACC, "файлы папки очистка редактор архивы zip rar sqlite ssh root sftp git termux код flipper tor текстуры юнити unity unitycache texture2d png bundle"),
+    MEDIA("Волна", ru.volna.Home.class, R.drawable.one_play, 0x83C4FF, "радио музыка фильмы аудио видео плеер плейлисты iptv эпг epg поток wled тв"),
+    PACKAGE("Пакет", ru.paket.Main.class, R.drawable.one_box, 0xC5ABFF, "установка приложений apk apks xapk подпись jadx java dex smali мастерская apktool ресурсы манифест сборка"),
+    CAPTURE("Кадр", ru.kadr.Main.class, R.drawable.one_record, 0xFFA49C, "запись экрана скриншоты монтаж видео"),
+    BRIDGE("Мост", ru.most.Main.class, R.drawable.one_transfer, 0x7BDCFF, "обмен передача файлов устройства"),
+    PHRASE("Фраза", ru.fraza.Main.class, R.drawable.one_phrase, 0xF4ABDF, "словари слова карточки перевод уроки"),
+    RELEASES("Релизы", ru.reliz.Main.class, R.drawable.one_releases, 0xA2DF9A, "обновления github gitlab версии"),
+    READER("Читатель", ru.reader.Main.class, R.drawable.one_book, 0xFFD089, "книги текст чтение озвучивание"),
+    DISK("Носитель", ru.nositel.Main.class, R.drawable.one_disk, 0x9DBBFF, "диск память хранение размер файлы хеш sha256 sha-256"),
+    ROUTE("Маршрут", ru.marshrut.Main.class, R.drawable.one_map, 0x6BE0D9, "карта точки остановки автомобиль android auto"),
+    ROAD("В дороге", ru.drive.DriveActivity.class, R.drawable.one_car, 0xBDB1FF, "автомобиль музыка подкасты радио аудиокниги android auto"),
+    LUMEN("Lumen", ru.lumen.Main.class, R.drawable.one_scan, 0xFBAC82, "сканер анимация шутка люмен скелет"),
+    LAB("Лаборатория",ru.lab.LabActivity.class,R.drawable.one_lab,0x85E9D0,"3d ресурсы unity модели текстуры анимация unitypy python py редактор граф схемы csproj pubxml native aot диагностика cuda gpu pytorch llama.cpp .net sha-256 сравнение"),
+    TORRENT("Торренты", ru.torrent.Torrents.class, R.drawable.one_torrent, 0x80EACC, "торрент загрузки скачать magnet bittorrent torrent p2p раздачи автоматизация лимиты расписание серверы удалённое управление удаленный qBittorrent Transmission RSS NAS"),
+    WIFI("Wi-Fi и сети", WifiActivity.class, R.drawable.one_wifi, 0x80EACC,
+        "wifi wi fi вайфай вай фай сеть сети интернет подключение пароль qr код сканер сигнал частота шлюз ip dns скорость диагностика маршрутизатор роутер история"),
+    LIGHT("Свет",ru.volna.LightActivity.class,R.drawable.one_light,0xffFFCA78,"освещение лампы лента светомузыка светодиоды led lights wled bluetooth rgb ик пульт комнаты сцены таймер"),
+    DEVICES("Центр устройств",DeviceCenter.class,R.drawable.one_devices,0x8bc4ff,"устройства телефоны usb wi-fi wifi adb сетка тестирование тесты удаленное управление экраны скриншоты компьютер установка apk сценарии автоматизация журнал");
+
+    final String label, index;
+    final Class<? extends Activity> screen;
+    final int icon, tint;
+    Section(String label, Class<? extends Activity> screen, int icon, int color, String keywords) {
+        this.label = label;
+        this.screen = screen;
+        this.icon = icon;
+        this.tint = 0xff000000 | color;
+        index = normalize(label+" "+keywords);
+    }
+    static String normalize(String text) {
+        return text.trim().toLowerCase(Locale.ROOT).replace('ё','е');
+    }
+    boolean matches(String query) {
+        for (String word : normalize(query).split("\\s+")) if (!index.contains(word)) return false;
+        return true;
+    }
+}

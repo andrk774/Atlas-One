@@ -1,0 +1,33 @@
+Performing Push Install
+Success
+INSTRUMENTATION_RESULT: CSharp=both PDB variants byte identical
+INSTRUMENTATION_RESULT: CSharpZip=10 entries, 2 local sources, 2 embedded, 1 match, 3 decompiled, 2 structure reports, 0 errors
+INSTRUMENTATION_RESULT: Chime=44100 frames, relative RMS 0.00893481621002486
+Verified Android ZIP: Atlas-Types-Result.zip SHA-256 1752449ddd5a2323aa3aa877a30ab4ee2b21909be14ab5f6bb5986180b9f51a1
+INSTRUMENTATION_RESULT: ELF-arm64-v8a=10 positions incl. nested generic, matrix and ref, no DLL
+INSTRUMENTATION_RESULT: ELF-armeabi-v7a=10 positions incl. nested generic, matrix and ref, no DLL
+INSTRUMENTATION_RESULT: ELF-x86=10 positions incl. nested generic, matrix and ref, no DLL
+INSTRUMENTATION_RESULT: ELF-x86_64=10 positions incl. nested generic, matrix and ref, no DLL
+Verified Android ZIP: Atlas-ELF-Result.zip SHA-256 6c66b62242e0d4f048f9d760f7d80480cda69ed06e091eea56b61db2c7ec451b
+INSTRUMENTATION_RESULT: ILSpy=async/await, generics, ref, both catch blocks, 1089 chars
+INSTRUMENTATION_RESULT: ILSpy-RangeMath.dll=Clamp, Sum, Category found
+INSTRUMENTATION_RESULT: ILSpy-RangeRoslyn.dll=Clamp, Sum, Category found
+INSTRUMENTATION_RESULT: ILSpyZIP=1 DLL, 10 signatures, 0 errors
+INSTRUMENTATION_RESULT: InvalidPE=rejected
+INSTRUMENTATION_RESULT: Metadata29=synthetic tables, 1 field, 3 methods
+INSTRUMENTATION_RESULT: Metadata31=synthetic tables, 1 field, 3 methods
+INSTRUMENTATION_RESULT: Mono=3 of 3 methods
+INSTRUMENTATION_RESULT: MonoTree=Complex and generated nested type
+INSTRUMENTATION_RESULT: OBJ=22 vertices, 40 faces
+INSTRUMENTATION_RESULT: PDB=matched original, rejected altered copy
+INSTRUMENTATION_RESULT: Project29=PASS 7 types, base + interface, property, 3 enum values, 11 methods including counted loop and method call, 12 vectors, 11 files, 2 GUID links, 1 PDB match, 1 embedded, 1 DLL
+INSTRUMENTATION_RESULT: Project31=PASS 7 types, base + interface, property, 3 enum values, 11 methods including counted loop and method call, 12 vectors, 11 files, 2 GUID links, 1 PDB match, 1 embedded, 1 DLL
+Verified Android ZIP: Atlas-Project-Result.zip SHA-256 10fd9b7dc07a26afebb75e1920096a3a35e60179d71cd70fed356d300167c59a
+INSTRUMENTATION_RESULT: RangeMath.dll=8 restored, 0 skipped
+INSTRUMENTATION_RESULT: RangeRoslyn.dll=8 restored, 0 skipped
+INSTRUMENTATION_RESULT: Recognition=metadata + debug DLL accepted, unrelated APK with same DLL rejected
+INSTRUMENTATION_RESULT: Tone=44100 frames, relative RMS 0.0
+INSTRUMENTATION_RESULT: Types29=2 fields, 5 parameters, 3 returns from companion DLL, 0 unknown
+INSTRUMENTATION_RESULT: Types31=2 fields, 5 parameters, 3 returns from companion DLL, 0 unknown
+INSTRUMENTATION_RESULT: status=PASS
+INSTRUMENTATION_CODE: -1

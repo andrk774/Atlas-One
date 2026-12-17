@@ -1,0 +1,35 @@
+// IL2CPP v31 • Complex.dll
+// Схема объявлений. Точные тела методов отсутствуют. Type# обозначает неизвестный тип.
+
+namespace Atlas.Demo {
+public class Complex`1 {
+    System.Int32[,] Grid;
+    System.Collections.Generic.Dictionary<System.String, System.Collections.Generic.List<T[]>> Groups;
+    public System.Int32 Total(System.Int32& value, System.Int32[] points, T item);
+    public U Echo(U item);
+    public System.Threading.Tasks.Task<System.Int32> Later(System.Int32 input);
+}
+}
+
+// Типы из таблиц IL2CPP  0   Из ELF  0   Из DLL  10   Не определено  0
+
+Атлас One · C#
+
+files — копии выбранных .cs без изменений. Файлов 0.
+embedded — проверенные вложения Portable PDB. Файлов 0.
+Ссылки PDB без вложений. Совпадений по хешу 0, отсутствует 0.
+ilspy — C# из 1 DLL. Проверьте результат и зависимости.
+decompiled — приближённый код из 0 DLL. Методов 0, пропущено 0.
+il2cpp — схемы и помеченные оценки. Сборок 1.
+Типов из ELF 0, дополнено по DLL 10, не определено 0.
+Ошибок чтения и разбора 0.
+Включены материалы из всего выбранного набора. Принадлежность к одной сборке не гарантируется.
+Не запускайте непроверенный код. Хеши подтверждают совпадение данных, а не их безопасность.
+
+Типов IL2CPP 1, базовых классов 0, связей с интерфейсами 0, свойств 0, перечислений 0, числовых значений 0.
+Оценок выражений ARM64 0. Это предположения по машинному коду. Точная исходная запись неизвестна.
+
+ilspy/1/Complex.ilspy.cs   SHA-256 7b4ce0e67e6ed7fb40e1bf7a49377a7082b2ba5e111105270739cd31f6d59792   Complex.dll
+il2cpp/2/Complex.structure.cs.txt   SHA-256 28e51d578b73cf199d19d9b048d60257a6d55a235d9d5b59f8c30524894d5ec1   31/global-metadata.dat / Complex.dll
+
+PASS export, .NET outputs replayed on host.

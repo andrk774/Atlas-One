@@ -1,0 +1,13 @@
+// IL2CPP v29 • Assembly-CSharp.dll
+// Схема объявлений. Точные тела методов отсутствуют. Type# обозначает неизвестный тип.
+
+namespace Atlas.Demo {
+public class Beacon {
+    System.Int32 Offset;
+    public static System.Int32 Level(System.Int32 x, System.Int32 y);
+    public static System.String Title();
+    public static System.Int32 Sign(System.Int32 value);
+}
+}
+
+// Типы из таблиц IL2CPP  7   Из ELF  0   Из DLL  0   Не определено  0

@@ -1,0 +1,191 @@
+// IL2CPP v29 • Studio.dll
+// Схема объявлений. Точные тела методов отсутствуют. Type# обозначает неизвестный тип.
+
+namespace Atlas.Sample {
+public class BaseCounter {
+}
+}
+
+namespace Atlas.Sample {
+public interface IReadable {
+}
+}
+
+namespace Atlas.Sample {
+public class Counter : Atlas.Sample.BaseCounter, Atlas.Sample.IReadable {
+    System.Int32 _value;
+    public System.Int32 Value { get; set; }
+    public System.Int32 get_Value();
+    public System.Void set_Value(System.Int32 value);
+    public static System.Int32 Add(System.Int32 x, System.Int32 y);
+    // Оценка ARM64 → return y + x;
+    public static System.Int32 Seed();
+    // Оценка ARM64 → return 42;
+    public static System.Int32 Larger(System.Int32 a, System.Int32 b);
+    // Оценка ARM64 → return (a > b) ? a : b;
+    public static System.Int32 Mixed(System.Int32 x);
+    // Оценка ARM64 → return x + 10;
+    public static System.Int32 Mixed(System.Int32 x, System.Int32 y);
+    // Оценка ARM64 → return x - y;
+    public static System.Int32 Affine(System.Int32 x, System.Int32 y, System.Int32 z);
+    // Оценка ARM64 → return (y * x) + z;
+    public static System.Int32 Limit(System.Int32 x, System.Int32 low, System.Int32 high);
+    // Оценка ARM64 → return (((x > low) ? x : low) < high) ? ((x > low) ? x : low) : high;
+    public static System.Int32 Pick(System.Int32 x, System.Int32 y);
+    // Оценка ARM64 → return (x == 0) ? y : (y + 1);
+    public static System.Int32 Repeat(System.Int32 arg0, System.Int32 arg1);
+    // Цикл ARM64 · имена предложены
+    // int accumulator = 1;
+    //         for (int remaining = @count; remaining > 0; --remaining) {
+    //             accumulator = accumulator * @factor + 1;
+    //         }
+    //         return accumulator;
+    public static System.Int32 Offset(System.Int32 x);
+    // Оценка ARM64 → return x + 5;
+    public static System.Int32 Shift(System.Int32 x);
+    // Вызов ARM64 → return M11_Offset(x) + 7;
+    public Counter(System.Int32 initial);
+}
+}
+
+namespace Atlas.Sample {
+public enum Level : System.Int32 {
+    Below = -1,
+    Normal = 0,
+    Max = 120,
+}
+}
+
+// Типы из таблиц IL2CPP  35   Из ELF  0   Из DLL  0   Не определено  0
+
+Analysis/IL2CPP/1/Studio.structure.cs.txt
+Analysis/Contracts/Module1.cs
+Analysis/IL2CPP/1/Methods.tsv
+Analysis/ARM64/Module1.cs
+Analysis/IL2CPP/1/Types/Atlas.Sample/BaseCounter.cs.txt
+Analysis/IL2CPP/1/Types/Atlas.Sample/IReadable.cs.txt
+Analysis/IL2CPP/1/Types/Atlas.Sample/Counter.cs.txt
+Analysis/IL2CPP/1/Types/Atlas.Sample/Level.cs.txt
+Analysis/IL2CPP/9/System.structure.cs.txt
+Analysis/Contracts/Module9.cs
+Analysis/IL2CPP/9/Types/System/Int32.cs.txt
+Analysis/IL2CPP/9/Types/System/Void.cs.txt
+Analysis/IL2CPP/9/Types/System/String.cs.txt
+Sources/Local/Assets/Scripts/RangeMath.cs
+UnityProject/Assets/Scripts/RangeMath.cs
+Sources/Embedded/Beacon.cs
+UnityProject/Assets/Recovered/Beacon.cs
+Analysis/ILSpy/Complex.ilspy.cs
+Sources/Local/Assets/Scripts/Notes.cs
+UnityProject/Assets/Scripts/Notes.cs
+UnityProject/Assets/Scripts/Notes.cs.meta
+UnityProject/Assets/Scenes/Room.unity
+UnityProject/Assets/Scenes/Room.unity.meta
+UnityProject/Assets/Prefabs/Light.prefab
+UnityProject/Assets/Prefabs/Light.prefab.meta
+UnityProject/ProjectSettings/ProjectVersion.txt
+UnityProject/ProjectSettings/EditorBuildSettings.asset
+UnityProject/Packages/manifest.json
+Review/Atlas.Review.sln
+Review/Atlas.Review.csproj
+Review/AtlasCheck.cs
+Review/Checks.tsv
+LINKS.tsv
+INDEX.tsv
+README.txt
+// IL2CPP v31 • Studio.dll
+// Схема объявлений. Точные тела методов отсутствуют. Type# обозначает неизвестный тип.
+
+namespace Atlas.Sample {
+public class BaseCounter {
+}
+}
+
+namespace Atlas.Sample {
+public interface IReadable {
+}
+}
+
+namespace Atlas.Sample {
+public class Counter : Atlas.Sample.BaseCounter, Atlas.Sample.IReadable {
+    System.Int32 _value;
+    public System.Int32 Value { get; set; }
+    public System.Int32 get_Value();
+    public System.Void set_Value(System.Int32 value);
+    public static System.Int32 Add(System.Int32 x, System.Int32 y);
+    // Оценка ARM64 → return y + x;
+    public static System.Int32 Seed();
+    // Оценка ARM64 → return 42;
+    public static System.Int32 Larger(System.Int32 a, System.Int32 b);
+    // Оценка ARM64 → return (a > b) ? a : b;
+    public static System.Int32 Mixed(System.Int32 x);
+    // Оценка ARM64 → return x + 10;
+    public static System.Int32 Mixed(System.Int32 x, System.Int32 y);
+    // Оценка ARM64 → return x - y;
+    public static System.Int32 Affine(System.Int32 x, System.Int32 y, System.Int32 z);
+    // Оценка ARM64 → return (y * x) + z;
+    public static System.Int32 Limit(System.Int32 x, System.Int32 low, System.Int32 high);
+    // Оценка ARM64 → return (((x > low) ? x : low) < high) ? ((x > low) ? x : low) : high;
+    public static System.Int32 Pick(System.Int32 x, System.Int32 y);
+    // Оценка ARM64 → return (x == 0) ? y : (y + 1);
+    public static System.Int32 Repeat(System.Int32 arg0, System.Int32 arg1);
+    // Цикл ARM64 · имена предложены
+    // int accumulator = 1;
+    //         for (int remaining = @count; remaining > 0; --remaining) {
+    //             accumulator = accumulator * @factor + 1;
+    //         }
+    //         return accumulator;
+    public static System.Int32 Offset(System.Int32 x);
+    // Оценка ARM64 → return x + 5;
+    public static System.Int32 Shift(System.Int32 x);
+    // Вызов ARM64 → return M11_Offset(x) + 7;
+    public Counter(System.Int32 initial);
+}
+}
+
+namespace Atlas.Sample {
+public enum Level : System.Int32 {
+    Below = -1,
+    Normal = 0,
+    Max = 120,
+}
+}
+
+// Типы из таблиц IL2CPP  35   Из ELF  0   Из DLL  0   Не определено  0
+
+Analysis/IL2CPP/1/Studio.structure.cs.txt
+Analysis/Contracts/Module1.cs
+Analysis/IL2CPP/1/Methods.tsv
+Analysis/ARM64/Module1.cs
+Analysis/IL2CPP/1/Types/Atlas.Sample/BaseCounter.cs.txt
+Analysis/IL2CPP/1/Types/Atlas.Sample/IReadable.cs.txt
+Analysis/IL2CPP/1/Types/Atlas.Sample/Counter.cs.txt
+Analysis/IL2CPP/1/Types/Atlas.Sample/Level.cs.txt
+Analysis/IL2CPP/9/System.structure.cs.txt
+Analysis/Contracts/Module9.cs
+Analysis/IL2CPP/9/Types/System/Int32.cs.txt
+Analysis/IL2CPP/9/Types/System/Void.cs.txt
+Analysis/IL2CPP/9/Types/System/String.cs.txt
+Sources/Local/Assets/Scripts/RangeMath.cs
+UnityProject/Assets/Scripts/RangeMath.cs
+Sources/Embedded/Beacon.cs
+UnityProject/Assets/Recovered/Beacon.cs
+Analysis/ILSpy/Complex.ilspy.cs
+Sources/Local/Assets/Scripts/Notes.cs
+UnityProject/Assets/Scripts/Notes.cs
+UnityProject/Assets/Scripts/Notes.cs.meta
+UnityProject/Assets/Scenes/Room.unity
+UnityProject/Assets/Scenes/Room.unity.meta
+UnityProject/Assets/Prefabs/Light.prefab
+UnityProject/Assets/Prefabs/Light.prefab.meta
+UnityProject/ProjectSettings/ProjectVersion.txt
+UnityProject/ProjectSettings/EditorBuildSettings.asset
+UnityProject/Packages/manifest.json
+Review/Atlas.Review.sln
+Review/Atlas.Review.csproj
+Review/AtlasCheck.cs
+Review/Checks.tsv
+LINKS.tsv
+INDEX.tsv
+README.txt
+PASS synthetic v29/v31, ARM64 expression estimates, project and PDB match

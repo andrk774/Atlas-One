@@ -1,0 +1,33 @@
+package ru.paket;
+import android.content.*;
+import android.content.pm.PackageInstaller;
+import android.widget.Toast;
+import java.util.Date;
+public class InstallResult extends BroadcastReceiver {
+    static synchronized void log(Context c,String msg){
+        SharedPreferences prefs=c.getSharedPreferences("journal",0);
+        String text=new Date()+" • "+msg+"\n"+prefs.getString("log","");
+        prefs.edit().putString("log",text.substring(0,Math.min(32000,text.length()))).apply();
+    }
+    static String explain(int code){
+        switch(code){
+            case 0:return "Установлено";
+            case 2:return "Установка заблокирована политикой устройства";
+            case 3:return "Установка отменена";
+            case 4:return "Неверный APK. Проверьте целостность и выбор модулей";
+            case 5:return "Конфликт с установленным приложением. Сверьте версию и подпись";
+            case 6:return "Недостаточно места. Освободите память";
+            case 7:return "Несовместимо. Проверьте Android, процессор и комплект";
+            case 8:return "Время ожидания истекло. Повторите установку";
+            default:return "Сбой установки Android • "+code;
+        }
+    }
+    public void onReceive(Context c,Intent i){
+        int status=i.getIntExtra(PackageInstaller.EXTRA_STATUS,-999);
+        if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
+            Intent confirm=i.getParcelableExtra(Intent.EXTRA_INTENT);
+            if(confirm!=null)try{c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;}catch(Exception ignored){}
+        }
+        String msg=explain(status);log(c,msg);Toast.makeText(c,msg,Toast.LENGTH_LONG).show();
+    }
+}

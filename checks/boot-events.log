@@ -1,0 +1,2 @@
+12-17 14:03:25.973  1851  1880 I am_anr  : [0,2023,com.android.inputmethod.latin,952680005,executing service com.android.inputmethod.latin/.LatinIME]
+12-17 14:03:40.597  1851  1880 I am_anr  : [0,2030,com.android.systemui,818429453,executing service com.android.systemui/.keyguard.KeyguardService]

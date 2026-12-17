@@ -1,0 +1,14 @@
+// IL2CPP v31 • Complex.dll
+// Схема объявлений. Точные тела методов отсутствуют. Type# обозначает неизвестный тип.
+
+namespace Atlas.Demo {
+public class Complex`1 {
+    System.Int32[,] Grid;
+    System.Collections.Generic.Dictionary<System.String, System.Collections.Generic.List<T[]>> Groups;
+    public System.Int32 Total(System.Int32& value, System.Int32[] points, T item);
+    public U Echo(U item);
+    public System.Threading.Tasks.Task<System.Int32> Later(System.Int32 input);
+}
+}
+
+// Типы из таблиц IL2CPP  0   Из ELF  0   Из DLL  10   Не определено  0

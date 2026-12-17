@@ -1,0 +1,5 @@
+12-17 14:03:25.973  1851  1880 I am_anr  : [0,2023,com.android.inputmethod.latin,952680005,executing service com.android.inputmethod.latin/.LatinIME]
+12-17 14:03:37.767  1851  1892 I am_activity_launch_time: [0,102714610,com.android.settings/.FallbackHome,9780,20606]
+12-17 14:03:40.597  1851  1880 I am_anr  : [0,2030,com.android.systemui,818429453,executing service com.android.systemui/.keyguard.KeyguardService]
+12-17 14:05:08.224  1851  1892 I am_activity_launch_time: [0,265960533,com.android.launcher3/.Launcher,14108,28160]
+12-17 14:09:05.927  1851  1892 I am_activity_launch_time: [0,165910467,ru.atlas.one/.Dashboard,6598,6598]

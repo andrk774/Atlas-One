@@ -1,0 +1,387 @@
+package ru.atlas.one;
+
+import android.Manifest;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.net.*;
+import android.os.*;
+import android.provider.Settings;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
+import java.text.DateFormat;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import ru.tools.StudioUI;
+
+public final class WifiActivity extends Activity {
+    private static final int BG=0xff0c1019,CARD=0xff192131,INK=0xfff2f6fc,MUTED=0xffaebdd0,
+        TEAL=0xff87ead2,BLUE=0xff95c9ff,LILAC=0xffc5afff,AMBER=0xffffcd8b,FILL=-1,AUTO=-2;
+    private static final int NAME=130,CAMERA=131,IMAGE=132,ADD=133;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final ExecutorService worker=Executors.newFixedThreadPool(2);
+    private final Runnable refresh=new Runnable(){
+        public void run(){if(started){readState();main.postDelayed(this,8000);}}
+    };
+    private boolean started,reading,importing;
+    private WifiSpeed test;
+    private WifiScanner scanner;
+    private AlertDialog sensitive;
+    private WifiJournal journal;
+    private WifiState state=new WifiState();
+    private TextView title,subtitle,signal,frequency,rate,detailsTitle,ipValue,frequencyValue,gatewayValue,dnsValue,showName,
+        diagnosticSub,speedSub,historySub,route;
+    private LinearLayout column;
+    
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private GradientDrawable shape(int color,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
+    }
+    private LinearLayout line(boolean horizontal){
+        LinearLayout v=new LinearLayout(this);v.setOrientation(horizontal?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        v.setGravity(horizontal?Gravity.CENTER_VERTICAL:Gravity.START);return v;
+    }
+    private TextView label(String text,int size,int color,boolean bold){
+        TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        return v;
+    }
+    private void pad(View v,int x,int y){v.setPadding(dp(x),dp(y),dp(x),dp(y));}
+    private void gap(LinearLayout parent,int n){parent.addView(new Space(this),dp(n),dp(n));}
+    private void grow(LinearLayout parent,View child){parent.addView(child,new LinearLayout.LayoutParams(0,AUTO,1));}
+    private ImageView icon(int res,int color,int padding){
+        ImageView v=new ImageView(this);v.setImageResource(res);v.setColorFilter(color);pad(v,padding,padding);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return v;
+    }
+    private void press(View v,String tag,int bg,Runnable callback){
+        v.setTag(tag);v.setFocusable(true);v.setMinimumHeight(dp(48));v.setBackground(StudioUI.action(v,bg,TEAL,17));
+        v.setOnClickListener(x->callback.run());
+    }
+    private ImageView nav(int image,String text,String tag,Runnable task){
+        ImageView v=icon(image,INK,12);v.setContentDescription(text);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);press(v,tag,0,task);return v;
+    }
+    private TextView metric(LinearLayout row,String label){
+        LinearLayout v=line(false);v.setGravity(Gravity.CENTER);
+        TextView value=label("—",15,INK,true);value.setGravity(Gravity.CENTER);
+        TextView name=label(label,12,MUTED,false);name.setGravity(Gravity.CENTER);
+        v.addView(value);v.addView(name);grow(row,v);return value;
+    }
+    private void section(String text){
+        gap(column,22);TextView v=label(text,18,INK,true);column.addView(v);gap(column,10);
+        if(Build.VERSION.SDK_INT>=28)v.setAccessibilityHeading(true);
+    }
+    private TextView action(int res,int tint,String name,String note,String tag,Runnable callback){
+        LinearLayout row=line(true);press(row,tag,CARD,callback);pad(row,14,13);
+        ImageView icon=icon(res,tint,9);icon.setBackground(shape((tint&0xffffff)|0x19000000,13));
+        row.addView(icon,dp(40),dp(40));gap(row,12);
+        LinearLayout labels=line(false);labels.addView(label(name,16,INK,true));
+        TextView sub=label(note,13,MUTED,false);labels.addView(sub);grow(row,labels);
+        gap(row,4);row.addView(icon(R.drawable.bt_next,MUTED,0),dp(17),dp(17));
+        column.addView(row,FILL,AUTO);return sub;
+    }
+    private void shortcut(LinearLayout row,int res,String name,String tag,Runnable task){
+        LinearLayout item=line(false);item.setGravity(Gravity.CENTER);pad(item,4,13);
+        press(item,tag,CARD,task);
+        item.addView(icon(res,TEAL,0),dp(25),dp(25));gap(item,6);
+        TextView text=label(name,14,INK,true);text.setGravity(Gravity.CENTER);
+        item.addView(text,FILL,AUTO);grow(row,item);
+    }
+    private void hero(){
+        LinearLayout card=line(false);pad(card,14,15);
+        GradientDrawable surface=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff163a3c,0xff172331});
+        surface.setCornerRadius(dp(23));surface.setStroke(dp(1),0xff295054);card.setBackground(surface);
+        LinearLayout top=line(true);
+        ImageView wifi=icon(R.drawable.one_wifi,TEAL,10);wifi.setBackground(shape(0xff22504e,16));
+        top.addView(wifi,dp(48),dp(48));gap(top,12);
+        LinearLayout names=line(false);title=label("Wi-Fi",21,INK,true);title.setTag("ssid");
+        title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
+        names.addView(title,FILL,AUTO);subtitle=label("Получаем данные…",13,TEAL,false);names.addView(subtitle,FILL,AUTO);
+        grow(top,names);card.addView(top,FILL,AUTO);gap(card,16);
+        LinearLayout metrics=line(true);
+        signal=metric(metrics,"Сигнал");frequency=metric(metrics,"Диапазон");rate=metric(metrics,"Канал, Мбит/с");
+        card.addView(metrics,FILL,AUTO);gap(card,13);
+        TextView share=label("Пароль и QR-код сети",15,0xff082522,true);
+        share.setGravity(Gravity.CENTER);pad(share,8,8);press(share,"system",TEAL,this::systemHelp);
+        card.addView(share,FILL,AUTO);column.addView(card,FILL,AUTO);
+    }
+    @Override protected void onCreate(Bundle saved){
+        super.onCreate(saved);journal=WifiJournal.get(getApplication());
+        FrameLayout root=new FrameLayout(this);root.setBackgroundColor(BG);
+        if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
+            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+        });
+        ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
+        root.addView(scroll,new FrameLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels,dp(680)),FILL,Gravity.CENTER_HORIZONTAL));
+        column=line(false);column.setPadding(dp(16),dp(9),dp(16),dp(32));scroll.addView(column,FILL,AUTO);
+        LinearLayout bar=line(true);bar.addView(nav(R.drawable.bt_back,"Назад","back",this::finish),dp(48),dp(48));
+        grow(bar,label("Wi-Fi и сети",23,INK,true));
+        bar.addView(nav(R.drawable.wifi_refresh,"Обновить данные","refresh",this::readState),dp(48),dp(48));
+        column.addView(bar,FILL,AUTO);gap(column,11);hero();gap(column,10);
+        LinearLayout qr=line(true);
+        shortcut(qr,R.drawable.one_scan,"Сканировать","scan",this::scanOptions);gap(qr,10);
+        shortcut(qr,R.drawable.wifi_qr,"Создать QR","create",this::create);
+        column.addView(qr,FILL,AUTO);
+        section("Проверка связи");
+        speedSub=action(R.drawable.wifi_speed,BLUE,"Скорость интернета","Загрузка и время ответа","speed",this::speedPrompt);
+        gap(column,8);
+        diagnosticSub=action(R.drawable.wifi_health,TEAL,"Диагностика","Статус подключения","diagnostic",()->message("Диагностика",state.diagnostic()));
+        section("Подключение");
+        LinearLayout details=ru.tools.Fields.section(this);
+        detailsTitle=label("",16,ru.tools.Fields.INK,true);details.addView(detailsTitle);gap(details,6);
+        route=ru.tools.Fields.detail(details,"Сеть","");
+        frequencyValue=ru.tools.Fields.detail(details,"Частота","");
+        ipValue=ru.tools.Fields.detail(details,"IP-адрес","");
+        gatewayValue=ru.tools.Fields.detail(details,"Шлюз","");
+        dnsValue=ru.tools.Fields.detail(details,"DNS","");
+        showName=label("Показать имя сети",15,ru.tools.Fields.BLUE,true);
+        press(showName,"permission",0,this::namePrompt);details.addView(showName,FILL,AUTO);column.addView(details,FILL,AUTO);
+        gap(column,10);historySub=action(R.drawable.wifi_history,LILAC,"История подключений","Выключена","history",this::historyDialog);
+        gap(column,15);
+        column.addView(label("Скорость канала Wi-Fi показывает связь с точкой доступа. Для оценки интернета запустите отдельный замер.",13,MUTED,false));
+        setContentView(root);StudioUI.reveal(column);
+    }
+    private void readState(){
+        if(!started||reading)return;
+        reading=true;
+        worker.execute(()->{
+            WifiState s=WifiState.read(getApplicationContext());
+            main.post(()->{reading=false;if(started)render(s);});
+        });
+    }
+    private String val(String s){return s.isEmpty()?"Нет данных":s;}
+    void render(WifiState s){
+        state=s;
+        title.setText(s.wifi?(s.ssid.isEmpty()?"Wi-Fi подключён":s.ssid):!s.known?"Wi-Fi":s.on?"Нет подключения Wi-Fi":"Wi-Fi выключен");
+        subtitle.setText((s.wifi&&!s.mobile&&!s.vpn?"":s.route()+"  ·  ")+s.status());
+        subtitle.setTextColor(s.online?TEAL:AMBER);
+        signal.setText(s.rssi!=0?s.rssi+" дБм":"—");frequency.setText(s.band());rate.setText(s.speed>0?String.valueOf(s.speed):"—");
+        diagnosticSub.setText(s.wifi&&s.rssi!=0?"Сигнал · "+s.signal().toLowerCase(Locale.ROOT):s.status());
+        detailsTitle.setText(s.wifi?"Параметры Wi-Fi":"Параметры основной сети");
+        route.setText(s.route()+(s.metered?"\nТарифицируемое подключение":""));
+        frequencyValue.setVisibility(s.mhz>0?View.VISIBLE:View.GONE);
+        frequencyValue.setText(s.mhz+" МГц");
+        ipValue.setText(val(s.ip));gatewayValue.setText(val(s.gateway));dnsValue.setText(val(s.dns));
+        showName.setVisibility(s.wifi&&s.ssid.isEmpty()?View.VISIBLE:View.GONE);
+        historyLabel();
+    }
+    private void historyLabel(){historySub.setText(journal.enabled()?"Записей · "+journal.entries().length():"Выключена");}
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private void message(String title,String text){
+        new ru.tools.FieldDialog(this).setTitle(title).setMessage(text).setPositiveButton("Закрыть",null).show();
+    }
+    private void settings(){
+        try{startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));}
+        catch(RuntimeException noWifi){
+            try{startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));}
+            catch(RuntimeException unavailable){toast("Откройте параметры сети в настройках устройства.");}
+        }
+    }
+    private void systemHelp(){
+        new ru.tools.FieldDialog(this).setTitle("Пароль и QR-код сети")
+            .setMessage("В настройках Android выберите свою сеть и нажмите «Поделиться» или значок QR. Если телефон попросит, подтвердите личность.\n\nAndroid решает, показывать ли пароль рядом с кодом. На Android 8–9 и некоторых устройствах эта функция может отсутствовать. «Атлас» не читает сохранённые пароли.")
+            .setPositiveButton("Открыть Wi-Fi",(d,n)->settings()).setNegativeButton("Отмена",null).show();
+    }
+    private void namePrompt(){
+        if(WifiState.canName(this)){
+            new ru.tools.FieldDialog(this).setTitle("Имя сети скрыто")
+                .setMessage("Проверьте, включена ли геолокация. Производитель устройства может ограничить показ имени сети.")
+                .setPositiveButton("Геолокация",(d,n)->{
+                    try{startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));}catch(RuntimeException e){settings();}
+                }).setNegativeButton("Закрыть",null).show();
+            return;
+        }
+        new ru.tools.FieldDialog(this).setTitle("Название сети Wi-Fi")
+            .setMessage("Для чтения имени подключённой сети Android может требовать точную геопозицию и включённую геолокацию. Раздел не запрашивает координаты. Остальные функции доступны без разрешения. Разрешение действует для всего приложения.")
+            .setNegativeButton("Отмена",null).setPositiveButton("Продолжить",(d,n)->requestPermissions(
+                new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},NAME)).show();
+    }
+    private void historyDialog(){
+        JSONArray items=journal.entries();
+        StringBuilder text=new StringBuilder("Только основные Wi-Fi подключения, замеченные при открытом «Атласе». До 30 записей на устройстве. Сохраняются время, доступное имя сети и диапазон. Пароли и адреса не записываются.\n");
+        DateFormat time=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT);
+        for(int i=0;i<items.length();i++){
+            JSONObject row=items.optJSONObject(i);if(row==null)continue;
+            String name=row.optString("name","");
+            text.append("\n").append(name.isEmpty()?"Wi-Fi":name).append("   ·   ").append(row.optString("band","—"))
+                .append("\n").append(time.format(new Date(row.optLong("at")))).append("\n");
+        }
+        if(items.length()==0)text.append("\nПока нет записей.");
+        AlertDialog.Builder b=new ru.tools.FieldDialog(this).setTitle("История подключений").setMessage(text)
+            .setPositiveButton(journal.enabled()?"Выключить":"Включить",(d,i)->{
+                boolean enable=!journal.enabled();
+                if(journal.enable(enable)!=enable)toast("Android не разрешил отслеживать подключение.");
+                historyLabel();
+            }).setNegativeButton("Закрыть",null);
+        if(items.length()>0)b.setNeutralButton("Очистить",(d,i)->new ru.tools.FieldDialog(this).setTitle("Удалить записи?")
+            .setMessage("Будет очищена только история сетей в «Атласе».")
+            .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,n)->{journal.clear();historyLabel();}).show());
+        b.show();
+    }
+    private void speedPrompt(){
+        if(test!=null){stopSpeed();return;}
+        if(!state.active){message("Скорость интернета","Подключитесь к интернету и обновите данные.");return;}
+        new ru.tools.FieldDialog(this).setTitle("Замер скорости")
+            .setMessage("Через основное подключение ("+state.route()+") будет загружено 4 МиБ с speed.cloudflare.com. Возможны расходы на трафик. Сервер увидит ваш внешний IP-адрес.\n\nРезультат — приблизительная скорость загрузки одного файла и время до первого блока данных. При смене сети замер лучше повторить.")
+            .setPositiveButton("Начать",(d,i)->startSpeed()).setNegativeButton("Отмена",null).show();
+    }
+    private void startSpeed(){
+        if(test!=null||!started)return;
+        final WifiSpeed job=new WifiSpeed();test=job;
+        speedSub.setText("Загрузка 4 МиБ · нажмите для отмены");
+        worker.execute(()->{
+            String value;
+            try{
+                WifiSpeed.Result result=job.measure();
+                value=String.format(Locale.getDefault(),"%.1f Мбит/с · ответ %d мс",result.mbps,result.firstMillis);
+            }catch(Exception err){value="Замер не удался · повторить";}
+            final String report=value;
+            main.post(()->{if(started&&test==job){test=null;speedSub.setText(report);}});
+        });
+    }
+    private void stopSpeed(){
+        if(test!=null){test.cancel();test=null;speedSub.setText("Замер остановлен · повторить");}
+    }
+    private void scanOptions(){
+        if(importing){toast("Идёт чтение изображения");return;}
+        new ru.tools.FieldDialog(this).setTitle("Прочитать QR-код Wi-Fi").setItems(
+            new String[]{"Камера","Изображение на устройстве"},(d,which)->{
+                if(which==0){
+                    if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)camera();
+                    else requestPermissions(new String[]{Manifest.permission.CAMERA},CAMERA);
+                }else try{
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),IMAGE);
+                }catch(RuntimeException unavailable){toast("Нет средства выбора изображений");}
+            }).setNegativeButton("Отмена",null).show();
+    }
+    private void camera(){
+        if(isFinishing()||isDestroyed())return;
+        if(scanner!=null)scanner.close();
+        scanner=new WifiScanner(this,this::offer);scanner.show();
+    }
+    private void offer(WifiCode code){
+        boolean modern=Build.VERSION.SDK_INT>=30;
+        new ru.tools.FieldDialog(this).setTitle("Сеть из QR-кода")
+            .setMessage(WifiState.safeName(code.ssid)+"\n"+code.description()+(code.hidden?" · скрытая":"")+
+                "\n\nПодключайтесь только к знакомой сети. "+(modern?
+                "Android запросит подтверждение добавления сети.":"На этом устройстве подключение выполняется вручную через настройки Wi-Fi."))
+            .setNegativeButton("Отмена",null).setPositiveButton(modern?"Добавить в Android":"Открыть Wi-Fi",(d,i)->{
+                if(!modern){settings();return;}
+                try{startActivityForResult(WifiCode.Android11.add(this,code),ADD);}
+                catch(RuntimeException unavailable){
+                    toast("Система не принимает этот тип подключения. Выберите сеть вручную.");settings();
+                }
+            }).show();
+    }
+    private void importImage(Uri uri){
+        if(importing)return;importing=true;
+        worker.execute(()->{
+            WifiCode found=null;
+            try{found=WifiCode.read(getContentResolver(),uri);}
+            catch(Exception|OutOfMemoryError invalid){/* Never log the scanned data. */}
+            final WifiCode code=found;
+            main.post(()->{
+                importing=false;
+                if(!started||isFinishing())return;
+                if(code==null)toast("QR-код Wi-Fi не распознан. Выберите чёткое изображение кода целиком.");
+                else offer(code);
+            });
+        });
+    }
+    private EditText input(String hint,String tag,int type){
+        EditText field=new EditText(this);field.setHint(hint);field.setTag(tag);field.setSingleLine();
+        field.setInputType(type|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);field.setSaveEnabled(false);
+        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        field.setMinHeight(dp(52));return field;
+    }
+    private void create(){
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout form=line(false);pad(form,20,4);scroll.addView(form);
+        EditText name=input("Имя сети (SSID)","name",InputType.TYPE_CLASS_TEXT);
+        if(!state.ssid.isEmpty())name.setText(state.ssid);
+        EditText pass=input("Пароль сети","secret",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        String[] types={"WPA","SAE","nopass"};
+        Spinner security=ru.tools.Fields.spinner(this);security.setTag("protection");security.setContentDescription("Тип защиты");
+        ArrayAdapter<String> choices=new ArrayAdapter<>(security.getContext(),ru.atlas.one.R.layout.field_choice,
+            new String[]{"WPA / WPA2 Personal","WPA3 Personal","Открытая сеть"});
+        choices.setDropDownViewResource(ru.atlas.one.R.layout.field_choice);
+        security.setAdapter(choices);
+        security.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(AdapterView<?> parent){}
+            public void onItemSelected(AdapterView<?> parent,View v,int i,long id){
+                if(i==2)pass.setText("");pass.setVisibility(i==2?View.GONE:View.VISIBLE);
+            }
+        });
+        CheckBox hidden=new CheckBox(this);hidden.setText("Скрытая сеть");hidden.setMinHeight(dp(48));
+        form.addView(name,FILL,AUTO);ru.tools.Fields.label(security,"Защита");
+        form.addView(security,FILL,AUTO);form.addView(pass,FILL,AUTO);form.addView(hidden);
+        TextView note=label("Пароль вводится вручную. Показывайте код только тем, кому доверяете.",14,MUTED,false);
+        form.addView(note);
+        AlertDialog edit=new ru.tools.FieldDialog(this).setTitle("Создать QR-код Wi-Fi").setView(scroll)
+            .setNegativeButton("Отмена",null).setPositiveButton("Создать",null).create();
+        secure(edit);edit.setOnDismissListener(d->{pass.setText("");if(sensitive==edit)sensitive=null;});
+        edit.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{
+                WifiCode config=new WifiCode(name.getText().toString(),types[security.getSelectedItemPosition()],
+                    pass.getText().toString(),hidden.isChecked());
+                Bitmap image=config.bitmap();edit.dismiss();
+                present(config.ssid,image);
+            }catch(IllegalArgumentException bad){note.setTextColor(0xffb22928);note.setText(bad.getMessage());}
+            catch(Exception|OutOfMemoryError err){toast("Не удалось создать QR-код");}
+        });
+    }
+    private void secure(AlertDialog d){
+        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        sensitive=d;d.show();
+    }
+    private void present(String name,Bitmap bitmap){
+        ImageView qr=new ImageView(this);qr.setTag("personalQR");
+        qr.setContentDescription("QR-код подключения к сети");qr.setImageBitmap(bitmap);qr.setAdjustViewBounds(true);
+        qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        qr.setMaxHeight((int)(getResources().getDisplayMetrics().heightPixels*.59f));
+        AlertDialog view=new ru.tools.FieldDialog(this).setTitle(name).setView(qr)
+            .setPositiveButton("Закрыть",null).create();
+        secure(view);view.setOnDismissListener(d->{qr.setImageDrawable(null);if(sensitive==view)sensitive=null;});
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] names,int[] grants){
+        super.onRequestPermissionsResult(request,names,grants);
+        if(request==NAME){
+            if(!WifiState.canName(this))toast("Имя сети останется скрытым.");
+            readState();
+        }else if(request==CAMERA){
+            if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)camera();
+            else toast("Без камеры можно выбрать изображение.");
+        }
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==IMAGE&&result==RESULT_OK&&data!=null&&data.getData()!=null)importImage(data.getData());
+        if(request==ADD){
+            if(result!=RESULT_OK||data==null){toast("Добавление сети не подтверждено");return;}
+            ArrayList<Integer> status=data.getIntegerArrayListExtra(Settings.EXTRA_WIFI_NETWORK_RESULT_LIST);
+            if(status==null||status.isEmpty()){toast("Проверьте сеть в настройках Android");return;}
+            int n=status.get(0);
+            toast(n==Settings.ADD_WIFI_RESULT_SUCCESS?"Сеть сохранена в Android":
+                n==Settings.ADD_WIFI_RESULT_ALREADY_EXISTS?"Сеть уже сохранена":"Android не добавил сеть");
+        }
+    }
+    @Override protected void onStart(){super.onStart();started=true;refresh.run();}
+    @Override protected void onPause(){
+        if(scanner!=null){scanner.close();scanner=null;}
+        super.onPause();
+    }
+    @Override protected void onStop(){
+        started=false;main.removeCallbacks(refresh);stopSpeed();
+        if(sensitive!=null){sensitive.dismiss();sensitive=null;}
+        super.onStop();
+    }
+    @Override protected void onDestroy(){
+        worker.shutdownNow();main.removeCallbacksAndMessages(null);super.onDestroy();
+    }
+}

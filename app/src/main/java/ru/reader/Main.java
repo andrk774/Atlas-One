@@ -1,0 +1,105 @@
+package ru.reader;
+import android.content.*;
+import android.net.Uri;
+import android.speech.tts.*;
+import android.widget.*;
+import java.util.*;
+public class Main extends Desk {
+    TextToSpeech voice;String[] rows={};int pos,epoch;boolean ready,playing;TextView content;
+    void init(){
+        info.setText("Откройте UTF-8 текст до 4 МБ. Позиция сохраняется по абзацам.");
+        key("Открыть TXT или Markdown",()->pick("text/*",1));
+        key("Воспроизведение / пауза",()->{if(playing)stop();else speak();});
+        key("Абзацы",()->paragraphs(pos));
+        key("Скорость",()->menu("Темп",new String[]{"0,75×","1×","1,25×","1,5×"},n->{prefs.edit().putFloat("rate",.75f+n*.25f).apply();if(playing)speak();}));
+        key("В дороге • Android Auto",()->{stop();ru.drive.DriveActivity.launch(this);});
+        content=label("",21,0xffe5edf7);content.setTextIsSelectable(true);
+        content.setCustomSelectionActionModeCallback(new android.view.ActionMode.Callback(){
+            public boolean onCreateActionMode(android.view.ActionMode mode,android.view.Menu m){m.add(0,7732,0,"Во Фразу");return true;}
+            public boolean onPrepareActionMode(android.view.ActionMode mode,android.view.Menu m){return false;}
+            public void onDestroyActionMode(android.view.ActionMode mode){}
+            public boolean onActionItemClicked(android.view.ActionMode mode,android.view.MenuItem item){
+                if(item.getItemId()!=7732)return false;
+                int a=content.getSelectionStart(),b=content.getSelectionEnd();String s=content.getText().toString();
+                if(a<0||b<0||a==b)return false;
+                String selection=s.substring(Math.min(a,b),Math.max(a,b));
+                java.text.BreakIterator sentences=java.text.BreakIterator.getSentenceInstance();
+                sentences.setText(s);int start=sentences.preceding(Math.min(a,b)+1),end=sentences.following(Math.max(a,b)-1);
+                int more=sentences.next();
+                String context=s.substring(Math.max(0,start),more<0?(end<0?s.length():end):more);
+                mode.finish();stop();
+                menu("Во Фразу",new String[]{"Только выделенное","С контекстом • сначала просмотр","Копировать выделенное"},n->{
+                    if(n==2){copyExcerpt(selection);return;}
+                    String value=n==0?selection:context;
+                    confirm("Отправить во Фразу?\n\n"+value,()->{
+                        try{startActivity(new Intent("ru.fraza.ADD").setClassName("ru.atlas.one","ru.fraza.Main").putExtra("phrase",value));}
+                        catch(ActivityNotFoundException|SecurityException e){confirm("Фраза недоступна. Скопировать текст?",()->copyExcerpt(value));}
+                    });
+                });return true;
+            }
+        });
+        voice=new TextToSpeech(this,status->{if(isFinishing()||isDestroyed())return;ready=status==0;if(!ready)say("Движок озвучки недоступен");});
+        voice.setOnUtteranceProgressListener(new UtteranceProgressListener(){
+            public void onStart(String id){}
+            public void onError(String id){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&(""+epoch).equals(id)){stop();say("Установите голос для этого языка");}});}
+            public void onDone(String id){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing()&&playing&&(""+epoch).equals(id)){if(pos+1<rows.length){pos++;render();speak();}else stop();}});}
+        });
+        if(!get("doc").isEmpty())load(Uri.parse(get("doc")));
+    }
+    void paragraphs(int index){
+        if(rows.length==0){say("Откройте документ");return;}
+        String[] document=rows;
+        int start=index/150*150,end=Math.min(rows.length,start+150);
+        ArrayList<String> labels=new ArrayList<>();
+        if(start>0)labels.add("← Предыдущие");
+        for(int i=start;i<end;i++)labels.add((i+1)+"  "+rows[i].substring(0,Math.min(48,rows[i].length())));
+        if(end<rows.length)labels.add("Далее →");
+        menu("Перейти",labels.toArray(new String[0]),n->{
+            if(document!=rows)return;
+            int i=start+n-(start>0?1:0);
+            if(i<start||i==end){paragraphs(i);return;}
+            stop();pos=i;render();
+        });
+    }
+    int request;
+    void load(Uri u){
+        stop();int id=++request;
+        work(()->{
+            String s=text(getContentResolver().openInputStream(u));
+            if(s.startsWith("\uFEFF"))s=s.substring(1);
+            ArrayList<String> parts=new ArrayList<>();
+            for(int i=0;i<s.length();){
+                char ch=s.charAt(i);
+                if(ch=='\r'||ch=='\n'){i++;continue;}
+                int from=i;
+                while(i<s.length()&&i-from<3000&&s.charAt(i)!='\n'&&s.charAt(i)!='\r')i++;
+                if(i<s.length()&&Character.isHighSurrogate(s.charAt(i-1))&&Character.isLowSurrogate(s.charAt(i)))i--;
+                if(parts.size()>=100000)throw new java.io.IOException("Больше 100 000 абзацев. Разделите текст");
+                String part=s.substring(from,i);
+                if(!part.trim().isEmpty())parts.add(part);
+            }
+            return parts.toArray(new String[0]);
+        },next->{
+            if(id!=request)return;
+            if(next.length==0){say("Документ пуст");return;}
+            stop();put("doc",u.toString());rows=next;pos=Math.max(0,Math.min(rows.length-1,prefs.getInt(get("doc"),0)));render();
+        });
+    }
+    void render(){if(rows.length==0)return;prefs.edit().putInt(get("doc"),pos).apply();info.setText((playing?"Читаю":"Абзац")+" • "+(pos+1)+" из "+rows.length);content.setText(rows[pos]);}
+    void stop(){epoch++;playing=false;if(voice!=null)voice.stop();render();}
+    protected void onResume(){
+        super.onResume();
+        if(!playing&&rows.length>0){
+            pos=Math.max(0,Math.min(rows.length-1,prefs.getInt(get("doc"),pos)));render();
+        }
+    }
+    void speak(){
+        if(!ready||rows.length==0){say("Проверьте голос и откройте книгу");return;}
+        ru.drive.DriveService.stopLocal();
+        voice.setSpeechRate(prefs.getFloat("rate",1));playing=true;render();
+        if(voice.speak(rows[pos],TextToSpeech.QUEUE_FLUSH,null,""+(++epoch))<0)stop();
+    }
+    protected void onActivityResult(int c,int r,Intent i){if(c==1&&r==RESULT_OK&&i!=null&&i.getData()!=null){persist(i.getData());load(i.getData());}}
+    protected void onDestroy(){request++;ready=false;if(voice!=null){if(playing)stop();voice.shutdown();}super.onDestroy();}
+    void copyExcerpt(String s){getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Фрагмент",s));}
+}

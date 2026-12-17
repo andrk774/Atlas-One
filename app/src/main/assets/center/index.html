@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src 'self';img-src blob:;base-uri 'none';form-action 'none'">
+<title>Атлас One · Центр устройств</title><link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<header><div class="wrap top">
+ <div class="identity"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#16413F"/><path d="M7 30L19 9H22L34 30H28L20.5 17L13 30ZM18 30L21 24L24 30Z" fill="#8BECD6"/></svg><div><strong>Атлас <i>One</i></strong><small>Центр устройств</small></div></div>
+ <div id="account" hidden><button id="pair" class="ghost">Телефон</button><button id="exit" class="ghost">Выйти</button></div>
+</div></header>
+<main class="wrap">
+<section id="entry">
+ <div class="intro"><div class="eyebrow">ЛОКАЛЬНОЕ ПОДКЛЮЧЕНИЕ</div>
+ <h1 id="loginTitle">Центр устройств</h1>
+ <p id="explain">Управляйте своими Android-устройствами с компьютера по USB или Wi-Fi. Для подключения подтвердите отладку на каждом устройстве.</p>
+ <div class="steps" id="guide"></div></div>
+ <form id="login" class="paper"><h2 id="enterTitle">Вход на компьютере</h2>
+ <label class="field"><span id="keyLabel">Ключ панели</span><input required id="code" type="password" placeholder="Из окна программы" autocomplete="off" maxlength="80"></label>
+ <div class="hint" id="tip">Ключ действует до остановки программы. Не отправляйте его другим людям.</div>
+ <p class="error" id="loginError" role="alert"></p><button class="primary full">Подключить</button>
+ </form>
+</section>
+<section id="panel" hidden>
+ <div class="titlebar"><div><h1>Устройства <span id="count"></span></h1><div class="hint" id="status" role="status"></div></div>
+ <div class="cluster"><button id="wifi">＋ Wi-Fi</button><button id="sync">Обновить</button></div></div>
+ <nav id="tabs"><button class="active" data-tab="board">Экраны</button><button data-tab="transfer">Файлы и APK</button><button data-tab="plans">Сценарии</button><button data-tab="journal" id="jobsTab">Журнал</button></nav>
+ <div class="bar"><div class="select"><button id="all" class="link">Выбрать все</button><span class="hint" id="selected"></span></div>
+ <div class="cluster" id="viewOptions"><select id="cols" aria-label="Сетка экранов"><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select><select id="pace" aria-label="Интервал снимков"><option value="0">Вручную</option><option value="2">2 с</option><option value="5">5 с</option><option value="10">10 с</option></select><button id="preview" class="primary">Показать экраны</button></div></div>
+ <div id="board">
+ <div class="actions compact"><select id="groups" aria-label="Группа устройств"><option value="">Все группы</option></select>
+ <button id="clipboard">Буфер обмена</button><button id="videoOpts">Качество видео</button><button id="cancelRetry" hidden>Отключить повторы Wi-Fi</button></div>
+ <div class="empty paper" id="empty"><div class="symbol">＋</div><h2>Подключите устройство</h2><p id="emptyText"></p></div>
+ <p id="noGroup" hidden>В этой группе пока нет устройств.</p><div class="grid g2" id="grid"></div>
+ <div class="cluster" id="pages"></div>
+ <div id="media" class="paper"><h2>Снимки и видео</h2><div class="actions"><button id="shot">Снимок PNG</button><button id="video">Записать видео</button><button id="refreshStats">Проверить состояние</button></div><p class="hint output"></p></div>
+ </div>
+ <div id="transfer" hidden>
+ <div class="paper"><h2>Передать на выбранные устройства</h2><label class="field" id="drop"><span>Файл или перетащите сюда</span><input id="file" type="file"></label>
+ <p class="hint">Файл получит уникальное имя в Download/Atlas. После передачи проверим SHA-256. Для установки нужен одиночный APK с подходящей подписью.</p>
+ <div class="actions"><button id="push">Передать файл</button><button id="install" class="primary">Установить APK</button></div><div id="progress" role="status"></div></div>
+ <div class="paper"><h2>Забрать с телефона</h2>
+ <label class="field"><span>Источник</span><select id="source"></select></label>
+ <label class="field"><span>Download/Atlas</span><select id="files"></select></label><button class="link" id="catalog">Обновить файлы</button>
+ <p class="hint">При копировании на другие телефоны источник исключается из получателей. Временная копия проходит через компьютер.</p>
+ <div class="actions"><button id="backup">Копия ZIP</button><button id="save">Сохранить на ПК</button><button class="primary" id="copy">На другие устройства</button></div></div>
+ </div>
+ <div id="plans" hidden>
+ <div class="paper"><h2>Сценарий проверки</h2>
+ <label class="field"><span>Шаблон</span><select id="recipe"><option value="launch,wait,check,stats,shot">Проверка запуска</option><option value="stats,events">Состояние устройства</option><option value="test,events">Android-тесты</option><option value="">Свой сценарий</option></select></label>
+ <label class="field" id="pkgRow"><span>Пакет</span><input id="pkg" value="ru.atlas.one" spellcheck="false"></label>
+ <label class="field" id="delayRow"><span>Пауза, с</span><input type="number" min="1" max="60" id="delay" value="3"></label>
+ <label class="field" id="runnerRow"><span>Тестовый компонент</span><input id="runner" placeholder="пакет/класс" spellcheck="false"></label>
+ <div class="hint" id="runnerNote">Установите собственный тестовый APK. Компонент можно посмотреть командой adb shell pm list instrumentation.</div>
+ <h3>Если</h3>
+ <label class="field"><span>Показатель</span><select id="metric"><option value="">Без условия</option><option value="battery">Заряд, %</option><option value="temp">Температура АКБ, °C</option><option value="cpu">Процессор, %</option><option value="ram">Занятая память, %</option></select></label>
+ <div id="condition" class="actions" hidden><select id="compare" aria-label="Сравнение"><option value="ge">Не меньше</option><option value="le">Не больше</option></select><input id="limit" aria-label="Порог" type="number" min="0" max="100" value="80"></div>
+ <h3>Тогда выполнить</h3><div id="steps"></div>
+ <div class="actions"><select id="step" aria-label="Действие"></select><button id="append">＋ Шаг</button></div>
+ <p class="hint">До 20 шагов. При ошибке дальнейшие шаги на этом устройстве отменяются. Сценарий выполняется один раз.</p>
+ <div class="actions"><button id="remember">Сохранить</button><button id="restore">Загрузить</button><button id="run" class="primary">Запустить</button></div>
+ </div></div>
+ <section id="timed" class="paper" hidden><h2>Расписание на ПК</h2><p class="hint">Сценарий запускается один раз по местному времени браузера. Оставьте программу на ПК включённой. После перезапуска расписание очищается.</p>
+ <label class="field"><span>Дата и время</span><input id="when" type="datetime-local"></label>
+ <button id="schedule">Запланировать</button><div id="pending"></div></section>
+ <div id="journal" hidden>
+ <section class="paper"><div class="titlebar"><h2>Задания</h2><button id="notices">Уведомления об ошибках</button></div><div id="jobs"></div><p class="hint output"></p></section>
+ <section class="paper"><div class="titlebar"><h2>События и зависания</h2><button id="export">Сохранить отчёт</button></div>
+ <p class="hint">События текущего сеанса и последние доступные записи Android. Указаны время устройства, процесс и тип сбоя. Проверка состояния обновляет данные.</p>
+ <div id="log"></div></section>
+ </div>
+</section>
+</main>
+<div id="shade" hidden><section class="paper" id="modal" role="dialog" aria-modal="true" aria-labelledby="heading">
+<div class="modalhead"><h2 id="heading"></h2><button id="close" aria-label="Закрыть">×</button></div>
+<div id="body"></div><div class="error" id="modalError" role="alert"></div><div class="actions" id="choices"></div>
+</section></div>
+<div hidden role="status" id="toast"></div>
+<script src="/panel.js"></script></body></html>
