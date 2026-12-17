@@ -22,11 +22,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Check Android SDK 37
+      - name: Check Android SDK 37.1
         run: |
           set -euo pipefail
-          if [[ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" || ! -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;37.0.0'
+          if [[ ! -f "$ANDROID_HOME/platforms/android-37.1/android.jar" || ! -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;37.0.0'
           fi
       - name: Compile app and run local tests
         run: |

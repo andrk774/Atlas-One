@@ -2,7 +2,9 @@ plugins { id 'com.android.application' version '9.5.3' }
 def armOnly = providers.gradleProperty('atlasVariant').getOrElse('universal') == 'arm64'
 android {
     namespace 'ru.atlas.one'
-    compileSdk 37
+    compileSdk {
+        version = release(37) { spec -> spec.minorApiLevel = 1 }
+    }
     if (armOnly) {
         androidResources {
             ignoreAssetsPattern = 'armeabi-v7a.zip:x86.zip:x86_64.zip'
