@@ -1,0 +1,46 @@
+name: Android build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [universal, arm64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile app and run local tests
+        run: |
+          ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest --tests ru.kadr.RecordingCheckTest --tests ru.atlas.one.Release24Test
+      - name: Verify build
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          variant=${{ matrix.variant }}
+          extra=()
+          if [[ $variant == arm64 ]]; then extra+=(--arm64); fi
+          python3 tests/check_pages.py "$apk" "${extra[@]}"
+          cp "$apk" "Atlas-One-$variant-debug.apk"
+          sha256sum "Atlas-One-$variant-debug.apk" > "Atlas-One-$variant-debug.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-One-${{ matrix.variant }}-debug
+          path: |
+            Atlas-One-*-debug.apk
+            Atlas-One-*-debug.sha256
