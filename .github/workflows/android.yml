@@ -21,12 +21,12 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
-      - name: Check Android SDK 35
+          java-version: '21'
+      - name: Check Android SDK 37
         run: |
           set -euo pipefail
-          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          if [[ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" || ! -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;37.0.0'
           fi
       - name: Compile app and run local tests
         run: |
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/debug/app-debug.apk
-          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          "${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --verbose "$apk"
           variant=${{ matrix.variant }}
           extra=()
           if [[ $variant == arm64 ]]; then extra+=(--arm64); fi
