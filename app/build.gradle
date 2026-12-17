@@ -3,7 +3,7 @@ def armOnly = providers.gradleProperty('atlasVariant').getOrElse('universal') ==
 android {
     namespace 'ru.atlas.one'
     compileSdk {
-        version = release(37) { spec -> spec.minorApiLevel = 1 }
+        version = release(37) { spec -> spec.minorApiLevel = 2 }
     }
     if (armOnly) {
         androidResources {
@@ -27,7 +27,7 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 }
-// API 26 and 27 use FingerprintManager, absent from the API 37.1 stubs.
+// API 26 and 27 use FingerprintManager, absent from the API 37.2 stubs.
 // These four framework declarations are only for javac, never packaged in the APK.
 def sdk35 = androidComponents.sdkComponents.sdkDirectory.map { it.file('platforms/android-35/android.jar') }
 def fingerprintStubs = tasks.register('fingerprintStubs', Jar) {
