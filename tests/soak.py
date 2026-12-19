@@ -41,21 +41,22 @@ def run():
     model=cmd('shell','getprop','ro.product.model')
     base=cmd('shell','pidof',PKG)
     if not base.isdigit():raise ValueError('No running process')
-    state.update(status='running',sha256=sha,started_utc=utc(),pid=base,model=model,
+    state.update(status='running',sha256=sha,pid=base,model=model,
         emulator=cmd('shell','getprop','ro.kernel.qemu')=='1' or args.serial.startswith('emulator-'),
         android=cmd('shell','getprop','ro.build.version.release'),abi=cmd('shell','getprop','ro.product.cpu.abi'),
         background_events_before=len(known),events_before_for_app=sum(1 for t,k,n in known if n==PKG or n.startswith(PKG+':')))
+    state.update(started_utc=utc(),package=PKG)
     persist()
     start=prev=time.monotonic()
     deadline=start+DURATION;next_at=start
     with (folder/'samples.csv').open('x',newline='',encoding='utf8') as stream:
-        writer=csv.writer(stream);writer.writerow(['utc','elapsed_s','pid','pss_kib','battery_percent','new_app_anr','new_app_crash','error'])
+        writer=csv.writer(stream);writer.writerow(['utc','elapsed_s','pid','pss_kib','battery_percent','new_app_anr','new_app_crash','error','battery_temperature_c'])
         while True:
             time.sleep(max(0,next_at-time.monotonic()))
             now=time.monotonic()
             elapsed=round(now-start,3);gap=now-prev;prev=now
             state.update(elapsed_s=elapsed,max_gap_s=max(state['max_gap_s'],round(gap,3)))
-            pid=pss=bat=err='';anr=crash=0
+            pid=pss=bat=temp=err='';anr=crash=0
             try:
                 pid=cmd('shell','pidof',PKG)
                 if pid!=base:raise ValueError('process_changed')
@@ -66,6 +67,14 @@ def run():
                 power=cmd('shell','dumpsys','battery')
                 m=re.search(r'level:\s*(\d+)',power)
                 bat=int(m[1]) if m else ''
+                m=re.search(r'^\s*temperature:\s*(-?\d+)\s*$',power,re.M)
+                if m:
+                    temp=int(m[1])/10
+                    state.update(last_battery_temperature_c=temp,
+                                 max_battery_temperature_c=max(state.get('max_battery_temperature_c',temp),temp))
+                if bat!='':
+                    state.setdefault('first_battery_percent',bat)
+                    state['last_battery_percent']=bat
                 seen=events()
                 for t,k,name in sorted(seen-known):
                     if name==PKG or name.startswith(PKG+':'):
@@ -78,15 +87,20 @@ def run():
             except Exception as e:
                 err=str(e)[:64] if isinstance(e,ValueError) else type(e).__name__
                 state['missed']+=1
-            writer.writerow([utc(),elapsed,pid,pss,bat,anr,crash,err]);stream.flush()
+            writer.writerow([utc(),elapsed,pid,pss,bat,anr,crash,err,temp]);stream.flush()
             state['samples']+=1
             if err or gap>INTERVAL+60 or anr+crash:
                 state.update(status='interrupted',reason=err or ('app_event' if anr+crash else 'observation_gap'));persist();break
             if now>=deadline:
                 state['final_sha256']=identity()
+                if cmd('shell','pidof',PKG)!=base:raise ValueError('process_changed_at_end')
+                late=sorted(e for e in events()-known if e[2]==PKG or e[2].startswith(PKG+':'))
+                if late:
+                    state['events'].extend(late)
+                    raise ValueError('app_event_at_end')
                 state['status']='complete';persist();break
             persist()
             next_at=min(deadline,next_at+INTERVAL)
 try:run()
 except BaseException as e:
-    state.update(status='interrupted',reason=type(e).__name__);persist();raise
+    state.update(status='interrupted',reason=str(e)[:64] if isinstance(e,ValueError) else type(e).__name__);persist();raise

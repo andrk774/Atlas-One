@@ -111,7 +111,7 @@ final class Server {
             if(kind.equals("ftps")){
                 FTPSClient tls=new FTPSClient(false,SSLContext.getDefault());tls.setEndpointCheckingEnabled(true);client=tls;
             }else client=new FTPClient();
-            client.setConnectTimeout(12000);client.setDefaultTimeout(20000);client.setDataTimeout(30000);client.setControlEncoding("UTF-8");
+            client.setConnectTimeout(12000);client.setDefaultTimeout(20000);client.setDataTimeout(java.time.Duration.ofSeconds(30));client.setControlEncoding("UTF-8");
             try{
                 client.connect(base.getHost(),port(21));
                 if(!client.login(user,pass))throw new IOException("Вход не выполнен");

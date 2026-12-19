@@ -75,7 +75,7 @@ final class LightDevices {
     }
     void paired(Intent reply){
         try{
-            Object item=reply.getParcelableExtra(CompanionDeviceManager.EXTRA_DEVICE);
+            Object item=androidx.core.content.IntentCompat.getParcelableExtra(reply,CompanionDeviceManager.EXTRA_DEVICE,android.os.Parcelable.class);
             BluetoothDevice d=item instanceof ScanResult?((ScanResult)item).getDevice():(BluetoothDevice)item;
             if(d!=null){edit(d.getAddress(),kind);return;}
             if(Build.VERSION.SDK_INT>=33){

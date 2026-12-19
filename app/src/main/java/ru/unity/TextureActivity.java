@@ -68,7 +68,7 @@ public final class TextureActivity extends Activity {
         String path=getIntent().getStringExtra("folder");if(path!=null)initial=new File(path);
         content=new FrameLayout(this);content.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=35)content.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+            android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);return i;
         });
         setContentView(content);
         main=row(true);main.setGravity(Gravity.TOP);main.setPadding(dp(16),dp(12),dp(16),dp(10));
@@ -192,7 +192,8 @@ public final class TextureActivity extends Activity {
             if(a.type==43)work("Чтение геометрии…",()->new Scene.Mesh(catalog.bytes(a),a.version),m->{mesh=m;scene(null,"");});
             else if(a.type==83)audio(a);
             else if(a.type==74&&mesh!=null)work("Чтение ключей…",()->new Scene.Clip(catalog.bytes(a)),this::chooseTrack);
-            else if(a.type==74)error("Сначала откройте Mesh. Затем нажмите «Анимация» и выберите этот клип.");
+            else if(a.type==74)work("Чтение скелета…",()->new Scene.Clip(catalog.bytes(a)),this::bones);
+            else if(a.type==21||a.type==33||a.type==1)work("Чтение связей…",()->MaterialInfo.links(catalog,a),this::error);
             else error(a+"\nUnity "+a.version+"\n"+a.node+"\nСмещение  "+a.at+" Б");
         }).setNegativeButton("Закрыть",null).show();
     }
@@ -200,13 +201,14 @@ public final class TextureActivity extends Activity {
         if(active!=null||catalog==null)return;
         String[] values={String.valueOf(catalog.objects.size()),String.valueOf(catalog.counts.getOrDefault("Mesh",0)),
             String.valueOf(catalog.counts.getOrDefault("AnimationClip",0)),String.valueOf(catalog.counts.getOrDefault("AudioClip",0)),
-            catalog.hasProject()?"Проект":String.valueOf(catalog.scripts.size()),"По типам"};
+            catalog.hasProject()?"Проект":String.valueOf(catalog.scripts.size()),"По типам",String.valueOf(catalog.counts.getOrDefault("Material",0))};
         ru.tools.ChoiceList items=new ru.tools.ChoiceList(values)
-            .captions("Все объекты","Модели · OBJ","Анимации","Звук · WAV",catalog.hasProject()?"Код C# и проект":"Код C#","Сводка")
+            .captions("Все объекты","Модели · OBJ","Анимации","Звук · WAV",catalog.hasProject()?"Код C# и проект":"Код C#","Сводка","Материалы")
             .heading(1,"Просмотр и экспорт");
         new ru.tools.FieldDialog(this).setTitle("Структура Unity").setAdapter(items,(d,i)->{
             if(i<4)objects(new int[]{0,43,74,83}[i]);
             else if(i==4)scripts();
+            else if(i==6)objects(21);
             else {
                 StringBuilder sb=new StringBuilder("Всего объектов  "+catalog.objectCount+"\n");
                 if(catalog.objectCount>catalog.objects.size())sb.append("Показаны первые 20 000\n");
@@ -214,6 +216,16 @@ public final class TextureActivity extends Activity {
                 error(sb.toString());
             }
         }).show();
+    }
+    void bones(Scene.Clip clip){
+        if(clip.tracks.size()>512){error("Для предпросмотра доступно до 512 дорожек");return;}
+        boolean positions=false;
+        for(java.util.List<Scene.Curve> curves:clip.tracks.values())for(Scene.Curve c:curves)if(c.kind==2)positions=true;
+        if(!positions){error("Клип без координат. Для вращений нужна исходная поза скелета.");return;}
+        LinearLayout box=ru.tools.Fields.body(this);
+        box.addView(new BoneView(this,clip),-1,Math.round(getResources().getDisplayMetrics().density*265));
+        box.addView(ru.tools.Fields.note(this,"Дорожек • "+clip.tracks.size()+"\nСхема по открытым координатам. Пропущенные звенья не восстанавливаются."));
+        new ru.tools.FieldDialog(this).setTitle(clip.name).setView(box).setPositiveButton("Закрыть",null).show();
     }
     void chooseTrack(Scene.Clip clip){
         String[] keys=clip.tracks.keySet().toArray(new String[0]),names=keys.clone();

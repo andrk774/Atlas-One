@@ -176,7 +176,7 @@ public class Main extends Base {
         for(App a:all)if((type==0||a.system==(type==2))&&a.key.contains(q)){shown.add(a);bytes+=a.size;}
         total.setText("Найдено "+shown.size()+"   ·   Размер APK "+mb(bytes));rows.notifyDataSetChanged();
     }
-    static int flags(){return PackageManager.GET_PERMISSIONS|PackageManager.GET_SIGNATURES|(Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES);}
+    public static int flags(){return PackageManager.GET_PERMISSIONS|(Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES);}
     void actions(View anchor,App a){
         menus.show(anchor,a.title,new String[]{"Сведения и подпись","Разрешения","Сохранить копию APK","Открыть приложение","Настройки и удаление в Android","Манифест, ресурсы, библиотеки","Просмотр APK и DEX"},
             new int[]{R.drawable.one_info,R.drawable.drop_shield,R.drawable.drop_download,
@@ -216,13 +216,13 @@ public class Main extends Base {
     static String hex(byte[] bytes){
         StringBuilder s=new StringBuilder();for(byte b:bytes)s.append(String.format(Locale.ROOT,"%02X",b&255));return s.toString();
     }
-    static Set<String> signers(PackageInfo p)throws Exception{
+    public static Set<String> signers(PackageInfo p)throws Exception{
         android.content.pm.Signature[] certs=Build.VERSION.SDK_INT>=28&&p.signingInfo!=null?p.signingInfo.getApkContentsSigners():p.signatures;
         Set<String> set=new TreeSet<>();
         if(certs!=null)for(android.content.pm.Signature cert:certs)set.add(hex(MessageDigest.getInstance("SHA-256").digest(cert.toByteArray())));
         return set;
     }
-    static long version(PackageInfo p){return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;}
+    public static long version(PackageInfo p){return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;}
     static String summary(PackageInfo p)throws Exception{
         Set<String> ids=signers(p);
         return p.packageName+"\nВерсия "+p.versionName+" ("+version(p)+")\nМинимальный API "+p.applicationInfo.minSdkVersion+"  ·  Целевой API "+p.applicationInfo.targetSdkVersion+
@@ -235,7 +235,7 @@ public class Main extends Base {
     void preview(String pkg,int index){
         startActivity(new Intent(this,ApkViewer.class).putExtra("package",pkg).putExtra("part",index));
     }
-    private PackageInfo archive(Uri uri)throws Exception{
+    private PackageInfo archive(Uri uri,Map<String,String> resources)throws Exception{
         if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Нужен локальный APK");
         File temp=File.createTempFile("compare-", ".apk",getCacheDir());
         try{
@@ -244,7 +244,18 @@ public class Main extends Base {
                 copy(in,out,Math.min(1L<<30,temp.getUsableSpace()-(32L<<20)));
             }
             PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags());
-            if(p==null)throw new IOException("Не удалось прочитать APK");return p;
+            if(p==null)throw new IOException("Не удалось прочитать APK");
+            try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(temp)){
+                Enumeration<? extends java.util.zip.ZipEntry> entries=zip.entries();
+                while(entries.hasMoreElements()){
+                    java.util.zip.ZipEntry item=entries.nextElement();
+                    String name=item.getName();
+                    if(item.isDirectory()||!(name.startsWith("res/")||name.startsWith("assets/")||name.equals("resources.arsc")))continue;
+                    if(resources.size()>=50000||name.length()>1024||resources.put(name,item.getSize()+"-"+item.getCrc())!=null)
+                        throw new IOException("Недопустимый список ресурсов");
+                }
+            }
+            return p;
         }finally{temp.delete();}
     }
     static Set<String> only(String[] a,String[] b){
@@ -252,15 +263,30 @@ public class Main extends Base {
         if(a!=null)Collections.addAll(result,a);
         if(b!=null)result.removeAll(Arrays.asList(b));return result;
     }
+    static String resourceDiff(Map<String,String> left,Map<String,String> right){
+        Set<String> paths=new TreeSet<>(left.keySet());paths.addAll(right.keySet());
+        StringBuilder report=new StringBuilder();int changed=0,removed=0,added=0;
+        for(String path:paths){
+            String mark;
+            if(!left.containsKey(path)){added++;mark="+ ";}
+            else if(!right.containsKey(path)){removed++;mark="− ";}
+            else if(!left.get(path).equals(right.get(path))){changed++;mark="≈ ";}
+            else continue;
+            if(changed+removed+added<=80)report.append("\n").append(mark).append(path);
+        }
+        return "\n\nРесурсы • размер и CRC32\nДобавлено "+added+" · удалено "+removed+" · изменено "+changed+
+                (added+removed+changed>80?"\nПервые 80 отличий":"")+report;
+    }
     private String compareFiles(Uri first,Uri second)throws Exception{
-        PackageInfo a=archive(first),b=archive(second);
+        Map<String,String> firstRes=new HashMap<>(),secondRes=new HashMap<>();
+        PackageInfo a=archive(first,firstRes),b=archive(second,secondRes);
         Set<String> left=signers(a),right=signers(b);
         String cert=left.isEmpty()||right.isEmpty()?"Недостаточно данных":left.equals(right)?"Совпадают":"Отличаются";
         return "1  "+a.packageName+" • "+a.versionName+" ("+version(a)+")"+
             "\n2  "+b.packageName+" • "+b.versionName+" ("+version(b)+")"+
             "\n\nСертификаты • "+cert+"\n1  "+left+"\n2  "+right+
             "\n\nРазрешения только в первом\n"+only(a.requestedPermissions,b.requestedPermissions)+
-            "\n\nРазрешения только во втором\n"+only(b.requestedPermissions,a.requestedPermissions);
+            "\n\nРазрешения только во втором\n"+only(b.requestedPermissions,a.requestedPermissions)+resourceDiff(firstRes,secondRes);
     }
     static String compare(PackageManager pm,File temp)throws Exception{
             PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags());

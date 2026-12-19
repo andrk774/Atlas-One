@@ -98,6 +98,12 @@
         <activity android:name="ru.atlas.one.DeviceCenter" android:exported="false" android:label="Центр устройств" android:windowSoftInputMode="adjustResize" />
         <service android:name="ru.volna.LightJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <activity android:name="ru.atlas.one.WifiActivity" android:exported="false" android:label="Wi-Fi и сети" android:windowSoftInputMode="adjustResize" />
+        <service android:name="ru.atlas.one.RuleJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <activity android:name="ru.atlas.one.DocumentsPage" android:exported="false" />
+        <activity android:name="ru.atlas.one.BackgroundPage" android:exported="false" />
+        <activity android:name="ru.atlas.one.SettingsTransfer" android:exported="false" />
+        <activity android:name="ru.atlas.one.RulesPage" android:exported="false" />
+        <activity android:name="ru.marshrut.Navigator" android:exported="false" />
         <activity android:name="ru.atlas.one.Dashboard" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

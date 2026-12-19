@@ -5,13 +5,13 @@ import java.util.Locale;
 
 enum Section {
     FILES("Атлас", ru.atlas.FilesActivity.class, R.drawable.one_files, 0x80EACC, "файлы папки очистка редактор архивы zip rar sqlite ssh root sftp git termux код flipper tor текстуры юнити unity unitycache texture2d png bundle"),
-    MEDIA("Волна", ru.volna.Home.class, R.drawable.one_play, 0x83C4FF, "радио музыка фильмы аудио видео плеер плейлисты iptv эпг epg поток wled тв"),
-    PACKAGE("Пакет", ru.paket.Main.class, R.drawable.one_box, 0xC5ABFF, "установка приложений apk apks xapk подпись jadx java dex smali мастерская apktool ресурсы манифест сборка"),
-    CAPTURE("Кадр", ru.kadr.Main.class, R.drawable.one_record, 0xFFA49C, "запись экрана скриншоты монтаж видео"),
+    MEDIA("Волна", ru.volna.Home.class, R.drawable.one_play, 0x83C4FF, "радио музыка фильмы аудио видео плеер плейлисты iptv эпг epg поток wled тв аудиоцентр эквалайзер наушники баланс гарнитура chromecast"),
+    PACKAGE("Пакет", ru.paket.Main.class, R.drawable.one_box, 0xC5ABFF, "установка приложений apk apks xapk подпись jadx java dex smali мастерская apktool сравнение сертификаты ресурсы манифест сборка"),
+    CAPTURE("Кадр", ru.kadr.Main.class, R.drawable.one_record, 0xFFA49C, "запись экрана скриншоты монтаж видео микрофон качество проба fps"),
     BRIDGE("Мост", ru.most.Main.class, R.drawable.one_transfer, 0x7BDCFF, "обмен передача файлов устройства"),
-    PHRASE("Фраза", ru.fraza.Main.class, R.drawable.one_phrase, 0xF4ABDF, "словари слова карточки перевод уроки"),
+    PHRASE("Фраза", ru.fraza.Main.class, R.drawable.one_phrase, 0xF4ABDF, "словари слова карточки перевод уроки ии локальный поиск"),
     RELEASES("Релизы", ru.reliz.Main.class, R.drawable.one_releases, 0xA2DF9A, "обновления github gitlab версии"),
-    READER("Читатель", ru.reader.Main.class, R.drawable.one_book, 0xFFD089, "книги текст чтение озвучивание"),
+    READER("Читатель", ru.reader.Main.class, R.drawable.one_book, 0xFFD089, "книги текст чтение озвучивание epub заметки закладки"),
     DISK("Носитель", ru.nositel.Main.class, R.drawable.one_disk, 0x9DBBFF, "диск память хранение размер файлы хеш sha256 sha-256"),
     ROUTE("Маршрут", ru.marshrut.Main.class, R.drawable.one_map, 0x6BE0D9, "карта точки остановки автомобиль android auto"),
     ROAD("В дороге", ru.drive.DriveActivity.class, R.drawable.one_car, 0xBDB1FF, "автомобиль музыка подкасты радио аудиокниги android auto"),

@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main]
+    branches: [main, preview-0.27]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -30,7 +30,17 @@ jobs:
           fi
       - name: Compile app and run local tests
         run: |
-          ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest --tests ru.kadr.RecordingCheckTest --tests ru.atlas.one.Release24Test
+          python3 -B tests/test_soak_report.py
+          (cd tests/idle026 && python3 -B -m unittest discover)
+          (cd tests/device && python3 -B test_device_kit.py)
+          ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest \
+            --tests ru.kadr.PreviewTest --tests ru.paket.PlatformFixTest --tests ru.kadr.RecordingCheckTest --tests ru.atlas.one.Release24Test \
+            --tests ru.kadr.ClockTest --tests ru.kadr.StopTest --tests ru.most.TransferStopTest \
+            --tests ru.volna.PeripheralTest --tests ru.drive.FocusTest --tests ru.drive.DriveTest \
+            --tests ru.marshrut.StopsTest --tests ru.atlas.one.Release26Test \
+            --tests ru.kadr.BudgetTest --tests ru.paket.ResourceDiffTest --tests ru.unity.MaterialTest \
+            --tests ru.marshrut.NavigationTest --tests ru.fraza.NeighborsTest \
+            --tests ru.fraza.LocalLanguageTest --tests ru.marshrut.FootPathsTest --tests ru.unity.LinksTest --tests ru.atlas.one.Release27Test --tests ru.reliz.Compatibility27Test --tests ru.torrent.AgeTest --tests ru.atlas.one.DeviceCenterTest --tests ru.atlas.one.ChoiceTest
       - name: Verify build
         run: |
           set -euo pipefail

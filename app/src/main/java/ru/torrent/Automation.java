@@ -13,8 +13,13 @@ import java.nio.charset.StandardCharsets;
 public final class Automation extends JobService {
     static final int ID=9417;
     private volatile Thread worker;
+    public static void restoreBackground(Context c)throws IOException{
+        Policy policy=new Policy(c);
+        if(policy.auto())configure(c,policy);
+    }
     static void configure(Context c,Policy p)throws IOException{
         JobScheduler js=c.getSystemService(JobScheduler.class);
+        if(ru.atlas.one.BackgroundPage.paused(c,3)){js.cancel(ID);return;}
         if(!p.auto()){
             js.cancel(ID);p.clearQueue();return;
         }

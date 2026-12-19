@@ -18,9 +18,18 @@ public final class ManagedService extends Service {
     }
     private boolean handle(Message msg){
         Bundle b=msg.getData();
-        ResultReceiver reply=b.getParcelable("reply");
-        ParcelFileDescriptor input=b.getParcelable("src"),output=b.getParcelable("dest");
-        if(reply==null||input==null||output==null)return true;
+        ResultReceiver reply=androidx.core.os.BundleCompat.getParcelable(b,"reply",ResultReceiver.class);
+        ParcelFileDescriptor input=androidx.core.os.BundleCompat.getParcelable(b,"src",ParcelFileDescriptor.class),output=androidx.core.os.BundleCompat.getParcelable(b,"dest",ParcelFileDescriptor.class);
+        if(reply==null||input==null||output==null){
+            if(input!=null)try{input.close();}catch(IOException ignored){}
+            if(output!=null)try{output.close();}catch(IOException ignored){}
+            if(reply!=null){
+                Bundle error=new Bundle();
+                error.putString("error","Нет входного или выходного файла");
+                reply.send(-1,error);
+            }
+            return true;
+        }
         main.postDelayed(stopWorker,155000);
         int status=-1;
         Bundle info=new Bundle();

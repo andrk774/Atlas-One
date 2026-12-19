@@ -56,8 +56,17 @@ final class LightTools {
                 return;
             }
             String name=keys.get(i-1),k="look/"+name;
-            h.choose(name,new String[]{"Предпросмотр","Удалить сцену"},n->{
+            h.choose(name,new String[]{"Предпросмотр","Удалить сцену","Выбрать комнату и посмотреть"},n->{
                 if(n==0){h.preview(LightScene.restore(h.store.db.getString(k,"")));top();}
+                else if(n==2){
+                    String[] rooms=h.store.rooms().toArray(new String[0]);
+                    if(rooms.length==0){h.hint("Сначала добавьте устройства в комнату");return;}
+                    String[] labels=new String[rooms.length];for(int j=0;j<rooms.length;j++)labels[j]=rooms[j].substring(LightStore.ROOM.length());
+                    h.choose("Комната",labels,j->{
+                        h.select(rooms[j]);h.preview(LightScene.restore(h.store.db.getString(k,"")));top();
+                        h.hint("Проверьте цвет и нажмите «Применить»");
+                    });
+                }
                 else h.confirm("Удалить сцену?",name,"Удалить",()->h.store.db.edit().remove(k).apply());
             });
         });

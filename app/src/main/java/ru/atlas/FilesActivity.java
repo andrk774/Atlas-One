@@ -484,7 +484,7 @@ public class FilesActivity extends Activity {
         if(root){choose("Root • файлы",new String[]{"Обновить","Скрытые файлы","Выйти из root"},i->{
             if(i==0)go(dir);if(i==1)hidden();if(i==2)exitRoot();
         });return;}
-        choose("Атлас",new String[]{"Умная очистка","Flipper Zero","Хранилища",favorites().contains(dir.getPath())?"Убрать из избранного":"Добавить папку в избранное","Выделить всё","Сортировка и вид","Перейти по пути","Корзина","Архивы в этой папке","Root • файлы","Справка","SSTV • Robot, Martin, PD","Две панели","Дубликаты","Карта памяти","Сетевые папки","Защищённая папка","Приложения и APK","Подключиться к серверу","Инструменты и оформление","SSH • терминал и серверы","Студия разработки","SQLite Viewer • базы данных","В дороге • Android Auto","Освещение • WLED","Браузеры • Tor и Orbot","Резервная копия файлов","Торренты","Ресурсы Unity","Лаборатория"},index->{if(index==29){startActivity(new Intent(this,ru.lab.LabActivity.class));return;}if(index==28){textures(null);return;}if(index==27){startActivity(new Intent(this,ru.torrent.Torrents.class));return;}if(index==0){clean();return;}if(index==1){
+        choose("Атлас",new String[]{"Умная очистка","Flipper Zero","Хранилища",favorites().contains(dir.getPath())?"Убрать из избранного":"Добавить папку в избранное","Выделить всё","Сортировка и вид","Перейти по пути","Корзина","Архивы в этой папке","Root • файлы","Справка","SSTV • Robot, Martin, PD","Две панели","Дубликаты","Карта памяти","Сетевые папки","Защищённая папка","Приложения и APK","Подключиться к серверу","Инструменты и оформление","SSH • терминал и серверы","Студия разработки","SQLite Viewer • базы данных","В дороге • Android Auto","Освещение • WLED","Браузеры • Tor и Orbot","Резервная копия файлов","Торренты","Ресурсы Unity","Лаборатория","Версии файлов"},index->{if(index==30){startActivity(new Intent(this,ru.atlas.one.DocumentsPage.class));return;}if(index==29){startActivity(new Intent(this,ru.lab.LabActivity.class));return;}if(index==28){textures(null);return;}if(index==27){startActivity(new Intent(this,ru.torrent.Torrents.class));return;}if(index==0){clean();return;}if(index==1){
                 if(worker!=null){toast("Дождитесь завершения операции");return;}
                 startActivityForResult(new Intent(this,FlipperActivity.class).putExtra("folder",dir.getPath()),8093);
                 return;
@@ -807,6 +807,7 @@ public class FilesActivity extends Activity {
             for(File f:items){
                 Ops.check();
                 if(f.getName().equals(".AtlasTrash")||f.getPath().contains("/.AtlasTrash/"))throw new IOException("Используйте меню корзины");
+                ru.atlas.one.AutoVersions.beforeTrash(this,f);
                 File bin=new File(f.getParentFile(),".AtlasTrash");
                 if(Files.isSymbolicLink(bin.toPath())||(!bin.isDirectory()&&!bin.mkdir()))throw new IOException("Корзина недоступна");
                 File record=Ops.child(bin,UUID.randomUUID().toString());

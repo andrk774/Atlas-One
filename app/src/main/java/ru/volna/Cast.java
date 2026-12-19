@@ -93,7 +93,9 @@ final class Cast {
         list.add("Поиск в текущей сети Wi-Fi…");
         AlertDialog dialog=new ru.tools.FieldDialog(p).setTitle(google?"Google Cast • Chromecast":"Сетевые приёмники")
             .setAdapter(list,(d,i)->{if(search==searchId&&i>=0&&i<devices.size())route(null,devices.get(i));})
-            .setNegativeButton("Закрыть",null).create();
+            .setNeutralButton("Повторить",(d,n)->p.handler.post(()->{
+                if(!p.isFinishing()&&!p.isDestroyed())discover(google);
+            })).setNegativeButton("Закрыть",null).create();
         dialog.setOnDismissListener(d->{if(search==searchId)releaseDiscovery();});dialog.show();
         try{
             WifiManager wifi=(WifiManager)p.getApplicationContext().getSystemService(Context.WIFI_SERVICE);

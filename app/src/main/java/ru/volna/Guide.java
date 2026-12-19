@@ -56,7 +56,16 @@ final class Guide extends DefaultHandler {
             factory.newSAXParser().parse(bounded,guide);
         }
         if(guide.count==0)throw new IOException("No programmes");
-        for(List<Show> list:guide.schedules.values())list.sort(Comparator.comparingLong(x->x.start));
+        for(Map<String,List<Show>> days:Arrays.asList(guide.schedules,guide.past))
+            for(List<Show> list:days.values()){
+                list.sort(Comparator.comparingLong((Show x)->x.start).thenComparingLong(x->x.stop).thenComparing(x->x.title));
+                Show last=null;int next=0;
+                for(Show current:list){
+                    if(last!=null&&last.start==current.start&&last.stop==current.stop&&last.title.equals(current.title))continue;
+                    list.set(next++,current);last=current;
+                }
+                list.subList(next,list.size()).clear();
+            }
         return guide;
     }
     public InputSource resolveEntity(String id,String url){return new InputSource(new StringReader(""));}

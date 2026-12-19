@@ -106,11 +106,12 @@ public class Main extends Desk{
             urls.add(url);names.add(name);sizes.add(size);hashes.add(sha);
             int rank=AbiChoice.rank(name,supported);
             String hint=rank<10?"APK • "+supported[rank]:rank==10?"APK • универсальный":rank==30?"APK • другая архитектура":"APK";
-            titles.add((isApk(name,url)?hint:"Данные")+" • "+name+"\n"+(size<0?"Размер неизвестен":size+" Б"));
+            titles.add((titles.isEmpty()&&rank<=10&&isApk(name,url)?"★ Рекомендуется • ":"")+(isApk(name,url)?hint:"Данные")+" • "+name+"\n"+(size<0?"Размер неизвестен":size+" Б"));
         }
         menu(release.optString("tag_name")+" • "+android.os.Build.SUPPORTED_ABIS[0],titles.toArray(new String[0]),i->{
             String link=urls.get(i),name=names.get(i),sha=hashes.get(i);
-            String msg="Архитектура определена по имени файла.\n"+source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
+            String msg="Предварительная оценка по имени. После загрузки проверим содержимое APK.\n"+source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
+            if(AbiChoice.rank(name,supported)==30)msg+="\nИмя указывает на другую архитектуру. Проверим содержимое.";
             if(!isApk(name,link)){show("Вложение без проверки APK",msg);return;}
             confirm(msg+"\n\nСкачать и передать на проверку в «Пакет»?",()->{
                 say("Скачиваю выбранный файл…");

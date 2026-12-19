@@ -45,7 +45,8 @@ public final class CastService extends Service {
                 .setSmallIcon(R.drawable.one_devices).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null,"Остановить",cancel).build()).build());
             if(peer==null)throw new IllegalStateException();
-            Intent intent=i.getParcelableExtra("grant");
+            Intent intent=androidx.core.content.IntentCompat.getParcelableExtra(i,"grant",Intent.class);
+            if(intent==null)throw new IllegalStateException("Нет разрешения на трансляцию");
             projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,intent);
             projection.registerCallback(end,new Handler(Looper.getMainLooper()));
             int m=Math.max(0,Math.min(2,i.getIntExtra("mode",0)));

@@ -1,7 +1,9 @@
 <resources>
+    <color name="one_window">#0C1019</color>
+    <color name="atlas_window">#101620</color>
     <style name="OneTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#0C1019</item>
+        <item name="android:windowBackground">@color/one_window</item>
         <item name="android:colorAccent">#85E9D0</item>
         <item name="android:statusBarColor">#0C1019</item>
         <item name="android:navigationBarColor">#0C1019</item>

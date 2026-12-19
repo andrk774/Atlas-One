@@ -26,7 +26,7 @@ public final class Watch extends Activity implements SurfaceHolder.Callback {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setBackgroundColor(0xff0c1019);
-        if(Build.VERSION.SDK_INT>=35)body.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
+        if(Build.VERSION.SDK_INT>=35)body.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);return i;});
         info=new TextView(this);info.setTextColor(0xff85e9d0);info.setTextSize(16);info.setPadding(22,24,22,22);
         body.addView(info);screen=new SurfaceView(this);FrameLayout frame=new FrameLayout(this);
         frame.addView(screen,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));body.addView(frame,new LinearLayout.LayoutParams(-1,0,1));

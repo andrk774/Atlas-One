@@ -51,12 +51,12 @@ public final class Peer extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        getWindow().setStatusBarColor(0xfff2f6fb);getWindow().setNavigationBarColor(0xfff2f6fb);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        ru.tools.SystemBars.colors(getWindow(),0xfff2f6fb,0xfff2f6fb);
+        ru.tools.SystemBars.lightIconsOnDark(getWindow(),false,false);
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xfff2f6fb);
         root=ru.tools.Fields.body(this);root.setPadding(dp(20),dp(16),dp(20),dp(30));
         scroll.addView(root);setContentView(scroll);
-        scroll.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
+        scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(0,bounds.top,0,bounds.bottom);return i;});
         button("‹  Центр устройств",this::finish);
         root.addView(ru.tools.Fields.heading(this,"Два телефона • Wi-Fi"));
         root.addView(ru.tools.Fields.note(this,"Подключите оба телефона к одной сети. На первом покажите QR, на втором отсканируйте его. Передача начнётся после подтверждения Android. Защищённые окна скрыты. Для передачи звука оба телефона должны использовать 0.24. Микрофон не передаётся."));

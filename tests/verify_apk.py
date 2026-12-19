@@ -29,7 +29,7 @@ def dex_classes(blob):
 entries={"ru.atlas.one.DeviceCenter","ru.volna.LightActivity","ru.atlas.one.WifiActivity","ru.lab.LabActivity","ru.torrent.Torrents","ru.atlas.FilesActivity","ru.volna.Home","ru.drive.DriveActivity"}
 entries.update("ru."+x+".Main" for x in "most kadr paket reader nositel marshrut reliz fraza lumen".split())
 launcher="ru.atlas.one.Dashboard"
-sign=run("apksigner","verify","--verbose","--print-certs",apk)
+sign=run("apksigner","-J-enable-native-access=ALL-UNNAMED","verify","--verbose","--print-certs",apk)
 for s in (2,3):
     assert re.search(rf"Verified using v{s} .*: true",sign)
 run("zipalign","-c","4",apk)
@@ -74,7 +74,8 @@ with zipfile.ZipFile(apk) as z:
         assert "ICSharpCode.Decompiler.dll" in net.namelist()
     print("ILSpy, managed bridge, runtime, crypto, native type reader and all ABI packs OK")
     print("Dropdown and Unity export components, setup packets and model present")
-    print("Local detector, four native libraries and 0.24 feature classes OK")
+    assert {"ru.volna."+c for c in ("AudioCenter","BatteryRead","AudioProbe","AudioTuning","Rhythm","EqBand","PlayerEffects")} <= classes
+    print("Local detector, four native libraries and Audio Center classes OK")
     assert set(libs)==({"arm64-v8a"} if "--arm64" in sys.argv else set("arm64-v8a armeabi-v7a x86 x86_64".split()))
     assert all("lib/"+abi+"/libtorrent4j.so" in z.namelist() for abi in libs)
     for abi in libs:
@@ -102,12 +103,16 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='24' versionName='0.24'" in badging
+    assert "versionCode='29' versionName='0.27-preview'" in badging
+    assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes
+    assert {"ru.marshrut.Navigator","ru.fraza.Neighbors","ru.unity.BoneView","ru.unity.MaterialInfo"}<=classes
     print("Java, DX, Smali, manifest editing engine and notices present")
     print("JADX, DEX plugin, classpath, editing and signing classes OK")
     assert {"ru.atlas.one.WifiCode","ru.atlas.one.WifiJournal","ru.atlas.one.WifiScanner","ru.atlas.one.WifiSpeed","ru.atlas.one.WifiState"}<=classes
     assert {"ru.volna.LightScene","ru.volna.BeatMeter","ru.volna.LedBle","ru.volna.LedRemote"}<=classes
     assert "ru.atlas.one.Limits" in classes
+    assert {"ru.atlas.one.SettingsTransfer","ru.atlas.one.BackgroundPage","ru.atlas.one.ChecksumList","ru.atlas.one.AutoVersions","ru.marshrut.FootPaths","ru.reliz.ApkCompatibility","ru.fraza.LocalLanguage"} <= classes
+    assert z.read("assets/language/travel.tsv")==pathlib.Path("app/src/main/assets/language/travel.tsv").read_bytes()
     assert "ru.torrent.Engine" in classes and "org.libtorrent4j.SessionManager" in classes
     assert {"ru.torrent."+k for k in "Tools Channel Remote Nearby Automation ScheduledQueue CopyPlan TransferStyle Sources Storage TorrentMaker Rules Policy VerifiedStream".split()}<=classes
     assert "assets/studio/index.html" in z.namelist()

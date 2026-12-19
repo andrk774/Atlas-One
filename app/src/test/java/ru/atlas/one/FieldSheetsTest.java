@@ -42,9 +42,11 @@ public class FieldSheetsTest {
             list.performItemClick(list.getAdapter().getView(0,null,list),0,0);OneTest.waitUi();
             AlertDialog d=latest();View view=render(d,358,790,"about");
             assertNotNull(OneTest.find(view,"Подробная информация"));
-            assertNotNull(OneTest.find(view,"0.16"));
+            String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
+            assertFalse(android.text.TextUtils.isEmpty(version));
+            assertNotNull(OneTest.find(view,version));
             assertEquals(Fields.LABEL,((TextView)OneTest.find(view,"Версия")).getCurrentTextColor());
-            assertTrue(OneTest.find(view,"Версия").getLeft()<OneTest.find(view,"0.16").getLeft());
+            assertTrue(OneTest.find(view,"Версия").getLeft()<OneTest.find(view,version).getLeft());
             d.findViewById(R.id.field_close).performClick();assertFalse(d.isShowing());
         }
     }

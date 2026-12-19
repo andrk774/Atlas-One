@@ -14,7 +14,8 @@ import java.io.*;
 import java.util.Locale;
 
 public class Capture extends Service {
-    static volatile File trial;boolean test;static volatile String state="Готово к записи";
+    static volatile String trialDetails="";
+    static volatile File trial;boolean test;int targetFps;static volatile String state="Готово к записи";
     static volatile boolean running,paused,started;
     static long since,elapsed;
     final Handler handler=new Handler(Looper.getMainLooper());
@@ -84,7 +85,8 @@ public class Capture extends Service {
             if(Build.VERSION.SDK_INT>=29)startForeground(72,notice(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION|
                 (front&&Build.VERSION.SDK_INT>=30?ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA:0)|(mic&&Build.VERSION.SDK_INT>=30?ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE:0));
             else startForeground(72,notice());
-            Intent token=i.getParcelableExtra("grant");
+            Intent token=androidx.core.content.IntentCompat.getParcelableExtra(i,"grant",Intent.class);
+            if(token==null)throw new IOException("Нет разрешения на захват экрана");
             projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,token);
             if(projection==null)throw new IOException();
             projection.registerCallback(new MediaProjection.Callback(){
@@ -111,20 +113,24 @@ public class Capture extends Service {
             File folder=Video.dir(this);
             if(folder.getUsableSpace()<(64L<<20)){finish("Мало свободного места");return;}
             temp=File.createTempFile("capture-",".part",folder);result=new File(folder,"Kadr-"+System.currentTimeMillis()+".mp4");
-            encoder=new MediaRecorder();
+            encoder=android.os.Build.VERSION.SDK_INT>=31?new MediaRecorder(this):new MediaRecorder();
             if(mic&&!internal)encoder.setAudioSource(MediaRecorder.AudioSource.MIC);
             encoder.setVideoSource(MediaRecorder.VideoSource.SURFACE);encoder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             int w=i.getIntExtra("width",720),h=i.getIntExtra("height",1280);
             int fps=i.getIntExtra("fps",30);
-            if(getSharedPreferences("capture",0).getBoolean("autoQuality",false)){
-                int[] profile=RecordingCheck.supported(w,h,fps,i.getIntExtra("bits",4000000),
+            int bits=i.getIntExtra("bits",4000000);
+            android.content.SharedPreferences config=getSharedPreferences("capture",0);
+            if(config.getBoolean("autoQuality",false)){
+                int[] budget=RecordingCheck.budget(w,h,fps,bits,test?0:config.getInt("pressure",0));
+                bits=budget[3];
+                int[] profile=RecordingCheck.supported(budget[0],budget[1],budget[2],bits,
                     videoCodec()==MediaRecorder.VideoEncoder.HEVC);
                 if(w!=profile[0]||h!=profile[1]||fps!=profile[2])
                     toast("Качество • "+profile[0]+" × "+profile[1]+" • "+profile[2]+" кадр/с");
                 w=profile[0];h=profile[1];fps=profile[2];
             }
             encoder.setVideoSize(w,h);encoder.setVideoEncoder(videoCodec());
-            encoder.setVideoFrameRate(fps);encoder.setVideoEncodingBitRate(i.getIntExtra("bits",4000000));
+            targetFps=fps;encoder.setVideoFrameRate(fps);encoder.setVideoEncodingBitRate(bits);
             if(mic&&!internal){encoder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);encoder.setAudioSamplingRate(44100);encoder.setAudioEncodingBitRate(128000);}
             encoder.setOutputFile(temp.getPath());
             encoder.setOnErrorListener((r,a,b)->finish("Ошибка кодирования"));
@@ -135,7 +141,7 @@ public class Capture extends Service {
             if(display==null)throw new IOException();
             if(internal)mix=new Mix(projection,mic,getCacheDir());
             if(!i.getBooleanExtra("clean",false)&&Settings.canDrawOverlays(this)){layers=new Layers(this);if(front)layers.front();}
-            encoder.start();if(mix!=null)mix.start();since=SystemClock.elapsedRealtime();started=true;state="Идёт запись";update();
+            encoder.start();since=SystemClock.elapsedRealtime();started=true;if(mix!=null)mix.begin(since);state="Идёт запись";update();
             if(bubble&&Settings.canDrawOverlays(this))showBubble();
             handler.post(check);
         }catch(Exception ex){finish("Запись недоступна. Попробуйте 480p, 24 кадра/с без микрофона.");}
@@ -180,51 +186,69 @@ public class Capture extends Service {
     }
     void finish(String error){
         if(stopping)return;stopping=true;handler.removeCallbacksAndMessages(null);
-        boolean valid=false;
-        if(started&&!paused)elapsed+=Math.max(0,SystemClock.elapsedRealtime()-since);
+        boolean recorded=started;
+        if(recorded&&!paused)elapsed+=Math.max(0,SystemClock.elapsedRealtime()-since);
+        started=false;
         if(layers!=null)try{layers.close();}catch(RuntimeException ignored){}
-        if(live!=null)try{live.close();}catch(RuntimeException|LinkageError ignored){}
         if(mix!=null){mix.done=true;if(mix.getState()==Thread.State.NEW)mix.release();}
         if(floating!=null)try{wm.removeView(floating);}catch(Exception ignored){}
+        floating=null;
+        state=recorded?"Завершение записи":"Остановка";
+        try{update();}catch(RuntimeException ignored){}
+        // MediaRecorder.stop() waits for the encoder to drain and for the MP4 trailer.
+        // Keep the foreground service alive and reject new requests until finalization.
+        new Thread(()->finalizeRecording(recorded,error),"Kadr-finalize").start();
+    }
+    private void finalizeRecording(boolean recorded,String error){
+        boolean valid=false;
+        if(live!=null)try{live.close();}catch(RuntimeException|LinkageError ignored){}
         if(encoder!=null){
-            if(started)try{encoder.stop();valid=true;}catch(Exception ignored){}
-            try{encoder.release();}catch(Exception ignored){}
+            if(recorded)try{encoder.stop();valid=true;}catch(RuntimeException ignored){}
+            try{encoder.release();}catch(RuntimeException ignored){}
         }
         if(display!=null)try{display.release();}catch(RuntimeException ignored){}
         if(surface!=null)try{surface.release();}catch(RuntimeException ignored){}
-        if(projection!=null)try{projection.stop();}catch(Exception ignored){}
-        valid=valid&&temp!=null&&temp.length()>0;
-        if(valid){
-            started=false;state=mix==null?"Проверка записи":"Сведение и проверка";
-            try{update();}catch(RuntimeException ignored){}
-            new Thread(()->{
-                File next=new File(result.getParent(),"mix-"+result.getName()+".tmp.mp4");
-                boolean available=false;
-                try{
-                    if(mix!=null){
-                        mix.merge(temp,next);
-                        if(RecordingCheck.videoDuration(next)<=0)throw new IOException();
-                        available=next.renameTo(result);
-                        if(available)temp.delete();
-                    }
-                }catch(Exception | LinkageError failed){ /* Retain the original video. */ }
-                finally{if(mix!=null)mix.pcm.delete();next.delete();}
-                if(!available)available=temp.renameTo(result);
-                final boolean saved=available;
-                String issue=saved?RecordingCheck.inspect(result,mic||internal):"";
-                final String message=saveMessage(error,saved,true)+(issue.isEmpty()?"":" • "+issue);
-                handler.post(()->{
-                    if(saved&&test)trial=result;
-                    state=message;running=paused=false;changed();toast(state);
-                    stopForeground(true);stopSelf();
-                });
-            },"Kadr-verify").start();
+        if(projection!=null)try{projection.stop();}catch(RuntimeException ignored){}
+        if(!valid||temp==null||temp.length()==0){
+            if(mix!=null)mix.pcm.delete();
+            if(temp!=null)temp.delete();
+            complete(false,live!=null&&error==null?"Эфир завершён":error!=null?error:
+                    recorded?"Слишком короткая запись или сбой":"Запись отменена");
             return;
         }
-        if(mix!=null)mix.pcm.delete();
-        if(temp!=null)temp.delete();
-        state=live!=null&&error==null?"Эфир завершён":error!=null?error:started?"Слишком короткая запись или сбой":"Запись отменена";
-        started=paused=running=false;changed();toast(state);stopForeground(true);stopSelf();
+        handler.post(()->{
+            state=mix==null?"Проверка записи":"Сведение и проверка";
+            try{update();}catch(RuntimeException ignored){}
+        });
+        boolean mixed=false;
+        if(mix!=null){
+            File next=new File(result.getParent(),"mix-"+result.getName()+".tmp.mp4");
+            try{
+                mix.merge(temp,next);
+                if(RecordingCheck.videoDuration(next)>0)mixed=next.renameTo(result);
+                if(mixed)temp.delete();
+            }catch(Exception|LinkageError failed){ /* Preserve original video on audio failure. */ }
+            finally{mix.pcm.delete();next.delete();}
+        }
+        boolean saved=mixed||temp.renameTo(result);
+        String issue=saved?RecordingCheck.inspect(result,mic||internal):"";
+        if(saved&&test){
+            android.content.SharedPreferences config=getSharedPreferences("capture",0);
+            final int[] measured={-1};
+            trialDetails=RecordingCheck.trialInfo(result,(frames,us)->measured[0]=RecordingCheck.pressure(targetFps,frames,us));
+            if(measured[0]>=0&&config.getBoolean("autoQuality",false)){
+                config.edit().putInt("pressure",measured[0]).apply();
+                trialDetails+=measured[0]>0?"\nДля следующей записи снижена нагрузка. Статичный экран может давать мало кадров. Повторите пробу в движении.":"\nОграничение по пробе снято.";
+            }
+        }
+        complete(saved,saveMessage(error,saved,mix==null||mixed)+(issue.isEmpty()?"":" • "+issue));
+    }
+    private void complete(boolean saved,String message){
+        handler.post(()->{
+            if(saved&&test)trial=result;
+            state=message;running=paused=false;changed();toast(state);
+            stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
+        });
     }
     public void onDestroy(){if(!stopping)finish(null);super.onDestroy();}
 }

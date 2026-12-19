@@ -74,7 +74,7 @@ public final class ApkViewer extends Base {
         }else throw new IOException("Выберите APK");
         ApkIndex result=new ApkIndex(file);
         try{
-            PackageInfo info=getPackageManager().getPackageArchiveInfo(file.getPath(),0);
+            PackageInfo info=result.compiledManifest()?getPackageManager().getPackageArchiveInfo(file.getPath(),0):null;
             if(info!=null)headline=info.packageName;
             else if(pkg!=null)headline=pkg;
         }catch(RuntimeException ignored){/* Split APKs may not have standalone metadata. */}

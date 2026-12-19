@@ -22,7 +22,9 @@ final class LedRemote {
         us[66]=560;return us;
     }
     static boolean supported(Context c){
-        try{ConsumerIrManager ir=c.getSystemService(ConsumerIrManager.class);
+        try{
+            if(!c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CONSUMER_IR))return false;
+            ConsumerIrManager ir=c.getSystemService(ConsumerIrManager.class);
             if(ir==null||!ir.hasIrEmitter())return false;
             ConsumerIrManager.CarrierFrequencyRange[] ranges=ir.getCarrierFrequencies();
             if(ranges==null)return true;

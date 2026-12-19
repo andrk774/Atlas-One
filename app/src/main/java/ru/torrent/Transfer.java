@@ -70,7 +70,7 @@ public final class Transfer extends Service {
         if(running){
             PendingIntent pause=PendingIntent.getService(this,23,new Intent(this,Transfer.class).setAction(STOP),
                 PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-            b.addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"Пауза для всех",pause).build());
+            b.addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),"Пауза для всех",pause).build());
         }
         return b.build();
     }

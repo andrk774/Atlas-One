@@ -82,8 +82,8 @@ public final class DriveActivity extends Activity {
         boolean dark=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         bg=dark?0xff0d1723:0xfff3f6f8;card=dark?0xff1c2b3d:0xffffffff;
         ink=dark?0xfff5f8ff:0xff122234;accent=dark?0xff6fe7cc:0xff006957;sub=dark?0xffa8bbce:0xff496275;
-        getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
-        if(!dark)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        ru.tools.SystemBars.colors(getWindow(),bg,bg);
+        if(!dark)ru.tools.SystemBars.lightIconsOnDark(getWindow(),false,false);
         shell=row(true);shell.setBackgroundColor(bg);int pad=dp(15);shell.setPadding(pad,dp(10),pad,dp(10));
         LinearLayout top=row(false);TextView back=button("‹",29,false,this::onBackPressed);back.setContentDescription("Назад");
         top.addView(back,dp(50),dp(50));space(top,10);
@@ -220,6 +220,8 @@ public final class DriveActivity extends Activity {
     @Override public void onBackPressed(){if(!folder.equals(DriveService.ROOT))show(DriveService.ROOT,"Коллекция");else finish();}
     void options(){
         List<String> names=new ArrayList<>();List<Runnable> tasks=new ArrayList<>();
+        names.add("Единая очередь всех категорий"+(settings(this).getBoolean("allTracks",false)?" · вкл":" · выкл"));
+        tasks.add(()->settings(this).edit().putBoolean("allTracks",!settings(this).getBoolean("allTracks",false)).apply());
         // Reading and lessons are separately opt-in for each car profile.
         for(String source:new String[]{"reader","fraza"}){
             String type=source.equals("reader")?"Озвучивать открытую книгу":"Озвучивать карточки и переводы";

@@ -10,6 +10,7 @@ public class Main extends Desk {
     String imageName="",hash="";long length;volatile int generation;
     void init(){
         info.setText("Проверка только для чтения. Образ и содержимое носителя не изменяются.");
+        key("Несколько файлов • SHA-256",()->startActivity(new android.content.Intent(this,ru.atlas.one.DocumentsPage.class).putExtra("task","hash")));
         key("Выбрать образ и вычислить SHA-256",()->pick("*/*",1));
         key("Сравнить с эталоном",()->{
             if(hash.isEmpty()){say("Выберите образ");return;}

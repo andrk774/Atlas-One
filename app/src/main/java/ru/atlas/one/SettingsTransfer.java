@@ -1,0 +1,158 @@
+package ru.atlas.one;
+
+import android.content.*;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.InputType;
+import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.util.*;
+import javax.crypto.*;
+import javax.crypto.spec.*;
+import org.json.JSONObject;
+
+/** A portable, password-protected allowlist. Never serialize account or connection preferences. */
+public final class SettingsTransfer extends SheetPage {
+    static final int LIMIT=65536;
+    static final String HOME="atlas.one.launcher", RULES="atlas.rules";
+    private EditText password;
+    private CheckBox home,rules;
+    private CheckBox include(String label){
+        CheckBox b=new CheckBox(this);b.setText(label);b.setTextColor(0xff24364a);
+        b.setChecked(true);b.setMinHeight(dp(48));page.addView(b);return b;
+    }
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        showPage("Копия настроек","AES-256-GCM · Пароль от 12 символов. Сохраните его отдельно. В копию не входят аккаунты, ключи, журнал и файлы.");
+        home=include("Оформление и расположение плиток");
+        rules=include("Сценарии и расписания");
+        password=new EditText(this);
+        password.setHint("Пароль архива");password.setTextColor(0xff202938);password.setHintTextColor(0xff52627d);
+        password.setSaveEnabled(false);password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        page.addView(password);
+        action("Создать копию",()->pick(true));
+        action("Восстановить выбранное",()->confirm("Заменить настройки?","В выбранных разделах будут заменены настройки из копии. Восстановленные расписания могут запускаться в фоне.",()->pick(false)));
+    }
+    void pick(boolean saving){
+        if(password.length()<12||!home.isChecked()&&!rules.isChecked()){status.setText("Укажите пароль и выберите данные");return;}
+        Intent intent=new Intent(saving?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+                .setType(saving?"application/octet-stream":"*/*").addCategory(Intent.CATEGORY_OPENABLE);
+        if(saving)intent.putExtra(Intent.EXTRA_TITLE,"Atlas-settings.atlas");
+        startActivityForResult(intent,saving?1:2);
+    }
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(result!=RESULT_OK||data==null||data.getData()==null||code!=1&&code!=2)return;
+        if(password.length()<12){status.setText("Введите пароль и повторите выбор файла");return;}
+        boolean desktop=home.isChecked(),automation=rules.isChecked();
+        char[] pass=new char[password.length()];
+        password.getText().getChars(0,pass.length,pass,0);password.setText("");
+        Uri dest=data.getData();
+        work(()->{
+            try{
+                if(code==1){
+                    byte[] plain=exportData(this,desktop,automation).toString().getBytes(StandardCharsets.UTF_8);
+                    byte[] sealed=crypt(true,plain,pass);
+                    try(OutputStream out=getContentResolver().openOutputStream(dest,"wt")){
+                        if(out==null)throw new IOException("Не удалось создать файл");
+                        out.write(sealed);
+                    }
+                    return "Зашифрованная копия сохранена";
+                }
+                byte[] bytes;
+                try(InputStream in=getContentResolver().openInputStream(dest)){
+                    if(in==null)throw new IOException("Файл недоступен");
+                    ByteArrayOutputStream buf=new ByteArrayOutputStream();
+                    byte[] block=new byte[4096];int n;
+                    while((n=in.read(block))!=-1){if(n+buf.size()>LIMIT)throw new IOException("Слишком большой архив");buf.write(block,0,n);}
+                    bytes=buf.toByteArray();
+                }
+                byte[] plain=crypt(false,bytes,pass);
+                apply(this,new JSONObject(new String(plain,StandardCharsets.UTF_8)),desktop,automation);
+                return "Восстановлено. Откройте сценарии и рабочий стол заново.";
+            }catch(GeneralSecurityException ex){throw new IOException("Не удалось проверить пароль или целостность архива");}
+            finally{Arrays.fill(pass,'\0');}
+        },status::setText);
+    }
+    static byte[] crypt(boolean save,byte[] input,char[] pass)throws GeneralSecurityException{
+        byte[] header=new byte[32];
+        if(save){
+            if(input.length>LIMIT-48)throw new GeneralSecurityException();
+            new SecureRandom().nextBytes(header);
+            header[0]='A';header[1]='T';header[2]='L';header[3]=1;
+        }else{
+            if(input.length<48||input.length>LIMIT||input[0]!='A'||input[1]!='T'||input[2]!='L'||input[3]!=1)throw new GeneralSecurityException();
+            System.arraycopy(input,0,header,0,32);
+        }
+        PBEKeySpec params=new PBEKeySpec(pass,Arrays.copyOfRange(header,4,20),600000,256);
+        try{
+            byte[] key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(params).getEncoded();
+            try{
+                Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(save?Cipher.ENCRYPT_MODE:Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,header,20,12));
+                cipher.updateAAD(header);
+                if(!save)return cipher.doFinal(input,32,input.length-32);
+                byte[] encrypted=cipher.doFinal(input),result=Arrays.copyOf(header,32+encrypted.length);
+                System.arraycopy(encrypted,0,result,32,encrypted.length);return result;
+            }finally{Arrays.fill(key,(byte)0);}
+        }finally{params.clearPassword();}
+    }
+    static JSONObject exportData(Context c,boolean home,boolean rules)throws Exception{
+        JSONObject root=new JSONObject();
+        for(String name:new String[]{HOME,RULES}){
+            if(!(name.equals(HOME)?home:rules))continue;
+            JSONObject data=new JSONObject();
+            for(Map.Entry<String,?> entry:c.getSharedPreferences(name,0).getAll().entrySet()){
+                String k=entry.getKey();
+                if(name.equals(HOME)?RuleJob.allowed(k):k.matches("(rule|else)[0-5]"))data.put(k,entry.getValue());
+            }
+            root.put(name,data);
+        }
+        return root;
+    }
+    static boolean valid(String key,Object value,boolean home){
+        if(!home){
+            if(!(value instanceof Integer)||!key.matches("(rule|else)[0-5]"))return false;
+            int n=(Integer)value;
+            if(key.startsWith("else"))return n>=0&&n<=3;
+            return n>=0&&n<40000&&n/1000%10<5&&n/100%10<(n>=10000?3:4)&&n%100<Section.values().length;
+        }
+        if(!RuleJob.allowed(key))return false;
+        if(key.equals("theme"))return Arrays.asList("Светлая","Тёмная","AMOLED","Системная").contains(value);
+        if(key.equals("order")){
+            if(!(value instanceof String)||value.toString().length()>1024)return false;
+            if(value.equals(""))return true;
+            Set<Section> seen=new HashSet<>();
+            for(String name:value.toString().split(",",-1))try{if(!seen.add(Section.valueOf(name)))return false;}catch(IllegalArgumentException ex){return false;}
+            return true;
+        }
+        if(key.contains(".")){
+            try{Section.valueOf(key.substring(key.indexOf('.')+1));}catch(IllegalArgumentException ex){return false;}
+            return value instanceof Boolean;
+        }
+        return value instanceof Integer&&(Integer)value>=0&&(Integer)value<=(key.equals("columns")?6:key.equals("motion")?2:3);
+    }
+    static synchronized void apply(Context c,JSONObject root,boolean home,boolean rules)throws Exception{
+        List<SharedPreferences.Editor> edits=new ArrayList<>();
+        for(String name:new String[]{HOME,RULES}){
+            boolean desktop=HOME.equals(name);
+            if(!(desktop?home:rules)||!root.has(name))continue;
+            SharedPreferences db=c.getSharedPreferences(name,0);
+            SharedPreferences.Editor edit=db.edit();JSONObject group=root.getJSONObject(name);
+            for(String key:db.getAll().keySet())if(desktop?RuleJob.allowed(key):key.matches("(rule|else)[0-5]"))edit.remove(key);
+            for(Iterator<String> it=group.keys();it.hasNext();){
+                String k=it.next();Object v=group.get(k);
+                if(!valid(k,v,desktop))throw new IOException("Некорректные настройки");
+                if(v instanceof Integer)edit.putInt(k,(Integer)v);
+                else if(v instanceof Boolean)edit.putBoolean(k,(Boolean)v);
+                else edit.putString(k,(String)v);
+            }
+            edits.add(edit);
+        }
+        if(edits.isEmpty())throw new IOException("Выбранных разделов в файле нет");
+        for(SharedPreferences.Editor e:edits)if(!e.commit())throw new IOException("Ошибка сохранения");
+        if(rules&&root.has(RULES))RuleJob.recover(c);
+    }
+}

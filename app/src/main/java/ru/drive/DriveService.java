@@ -31,7 +31,8 @@ public class DriveService extends MediaBrowserService {
     String owner;
     SharedPreferences prefs,account,profilePrefs,appData;
     boolean loaded,ready,resumeOnGain,foreground,destroyed,ducked;
-    int revision,request,focusRevision,state=STATE_NONE;
+    volatile int revision;
+    int request,focusRevision,state=STATE_NONE;
     long length,position;
     final SharedPreferences.OnSharedPreferenceChangeListener change=(store,key)->{
         if(key==null||key.equals("shelf")||key.equals("stars")||key.equals("pin")||key.equals("profile")||
@@ -60,7 +61,7 @@ public class DriveService extends MediaBrowserService {
     @Override public void onCreate(){
         super.onCreate();instance=this;
         session=new MediaSession(this,"Drive");
-        session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS|MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        // Media sessions handle transport controls and media buttons by default on API 26+.
         session.setCallback(new MediaSession.Callback(){
             @Override public void onPlay(){resume();}
             @Override public void onPause(){pause(false);}
@@ -96,9 +97,11 @@ public class DriveService extends MediaBrowserService {
     }
     
     @Override public BrowserRoot onGetRoot(String pkg,int uid,Bundle hints){
-        boolean own=uid==android.os.Process.myUid();
+        boolean own=uid==android.os.Process.myUid()&&getPackageName().equals(pkg);
+        String[] callers=getPackageManager().getPackagesForUid(uid);
         boolean platform=uid==android.os.Process.SYSTEM_UID||
-            checkPermission("android.permission.MEDIA_CONTENT_CONTROL",-1,uid)==PackageManager.PERMISSION_GRANTED;
+            (callers!=null&&Arrays.asList(callers).contains(pkg)&&
+            checkPermission("android.permission.MEDIA_CONTENT_CONTROL",-1,uid)==PackageManager.PERMISSION_GRANTED);
         boolean host="com.google.android.projection.gearhead".equals(pkg)||"com.android.car.media".equals(pkg)
             ||"com.google.android.car.media".equals(pkg)||"com.google.android.googlequicksearchbox".equals(pkg)
             ||"com.google.android.apps.automotive.assistant".equals(pkg);
@@ -121,6 +124,8 @@ public class DriveService extends MediaBrowserService {
         prefs.registerOnSharedPreferenceChangeListener(change);profilePrefs.registerOnSharedPreferenceChangeListener(change);
         int generation=++revision;loaded=false;tracks=Collections.emptyList();
         worker.execute(()->{
+            // Multiple preference changes can invalidate a queued library scan.
+            if(generation!=revision)return;
             List<Track> items;
             try{items=Library.read(this);}catch(Exception e){items=Collections.emptyList();}
             final List<Track> result=items;
@@ -227,7 +232,7 @@ public class DriveService extends MediaBrowserService {
         for(int i=0;i<tracks.size();i++,destination+=delta){
             if(auto&&(destination<0||destination>=tracks.size()))break;
             Track next=tracks.get(Math.floorMod(destination,tracks.size()));
-            if(next.group.equals(current.group)){open(next);return;}
+            if(Library.settings(this).getBoolean("allTracks",false)||next.group.equals(current.group)){open(next);return;}
         }
         halt();
     }
@@ -323,7 +328,7 @@ public class DriveService extends MediaBrowserService {
             if(tts!=null){utterance=null;tts.stop();}
             if(player!=null&&ready&&player.isPlaying())player.pause();
             save();main.removeCallbacks(tick);publish(STATE_PAUSED,null);
-            if(!transientLoss){abandon();if(foreground){notification();stopForeground(false);foreground=false;}stopSelf();}
+            if(!transientLoss){abandon();if(foreground){notification();stopForeground(0);foreground=false;}stopSelf();}
             else notification();
         }catch(Exception e){halt();}
     }
@@ -377,7 +382,7 @@ public class DriveService extends MediaBrowserService {
     void halt(){
         request++;release();
         session.setActive(false);session.setMetadata(null);publish(STATE_STOPPED,null);
-        stopForeground(true);getSystemService(NotificationManager.class).cancel(608);foreground=false;stopSelf();
+        stopForeground(STOP_FOREGROUND_REMOVE);getSystemService(NotificationManager.class).cancel(608);foreground=false;stopSelf();
     }
     void fail(String why){halt();publish(STATE_ERROR,why);}
     void metadata(){
@@ -393,7 +398,7 @@ public class DriveService extends MediaBrowserService {
     }
     Notification.Action key(int n,int icon,String caption){
         Intent i=new Intent(this,Keys.class).putExtra("button",n);
-        return new Notification.Action.Builder(icon,caption,PendingIntent.getBroadcast(this,n,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).build();
+        return new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,icon),caption,PendingIntent.getBroadcast(this,n,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).build();
     }
     void notification(){
         boolean play=state==STATE_PAUSED;
@@ -409,6 +414,7 @@ public class DriveService extends MediaBrowserService {
     }
     @Override public void onDestroy(){
         halt();destroyed=true;revision++;worker.shutdownNow();
+        main.removeCallbacksAndMessages(null);waiting.clear();
         for(SharedPreferences store:Arrays.asList(account,appData,cards(this),profilePrefs,prefs))store.unregisterOnSharedPreferenceChangeListener(change);
         unregisterReceiver(noisy);session.release();if(instance==this)instance=null;super.onDestroy();
     }

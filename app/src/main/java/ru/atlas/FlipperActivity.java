@@ -77,7 +77,7 @@ public final class FlipperActivity extends CleanViews {
     private boolean connected(){return rpc!=null&&!rpc.closed;}
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        ru.tools.SystemBars.colors(getWindow(),BG,BG);
         String folder=getIntent().getStringExtra("folder");
         local=folder==null?new File(getFilesDir(),"local"):new File(folder);
         frame=box(false);frame.setBackgroundColor(BG);padding();setContentView(frame);

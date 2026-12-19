@@ -32,9 +32,8 @@ public final class DeviceCenter extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        getWindow().setStatusBarColor(0xff0c1729);
-        getWindow().setNavigationBarColor(0xfff1f5fa);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        ru.tools.SystemBars.colors(getWindow(),0xff0c1729,0xfff1f5fa);
+        ru.tools.SystemBars.lightIconsOnDark(getWindow(),true,false);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff0c1729);
         if(android.os.Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Insets edges=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
@@ -55,6 +54,9 @@ public final class DeviceCenter extends Activity {
             toolbar.addView(item,new LinearLayout.LayoutParams(0,-2,1));
         }
         root.addView(toolbar,-1,-2);
+        TextView rules=new TextView(this);rules.setText("Сценарии на телефоне    ›");rules.setGravity(Gravity.CENTER);
+        rules.setTextSize(16);rules.setMinHeight(Math.round(48*scale));rules.setTextColor(0xff9beedc);rules.setFocusable(true);
+        rules.setOnClickListener(v->startActivity(new android.content.Intent(this,RulesPage.class)));root.addView(rules,-1,-2);
         try{
             browser=new WebView(this);
             browser.setBackgroundColor(0xfff1f5fa);browser.setSaveEnabled(false);

@@ -9,11 +9,25 @@ public class Guard extends Application implements Application.ActivityLifecycleC
     public void onCreate(){
         super.onCreate();registerActivityLifecycleCallbacks(this);
         ru.atlas.one.WifiJournal.attach(this);
+        ru.atlas.one.RuleJob.recover(this);
     }
     final Set<Activity> unlocked=Collections.newSetFromMap(new WeakHashMap<>());
     final Map<Activity,CancellationSignal> asking=new WeakHashMap<>();
     public void onActivityCreated(Activity a,Bundle b){}
+    public static void font(View v,String family){
+        if(v instanceof android.widget.TextView){
+            android.widget.TextView t=(android.widget.TextView)v;
+            android.graphics.Typeface before=t.getTypeface();
+            if(before!=android.graphics.Typeface.MONOSPACE && !(t.getTransformationMethod() instanceof android.text.method.PasswordTransformationMethod))
+                t.setTypeface(android.graphics.Typeface.create(family,before==null?0:before.getStyle()));
+        }else if(v instanceof android.view.ViewGroup && !(v instanceof android.webkit.WebView)){
+            android.view.ViewGroup group=(android.view.ViewGroup)v;
+            for(int i=0;i<group.getChildCount();i++)font(group.getChildAt(i),family);
+        }
+    }
     public void onActivityStarted(Activity a){
+        int choice=getSharedPreferences("atlas.one.launcher",0).getInt("font",0);
+        if(choice>0&&choice<4)font(a.findViewById(android.R.id.content),new String[]{"sans-serif","serif","sans-serif-condensed","monospace"}[choice]);
         if(Build.VERSION.SDK_INT<28||!Hub.prefs(a).getBoolean("lock",false)||unlocked.contains(a)||asking.containsKey(a))return;
         View content=a.findViewById(android.R.id.content);content.setVisibility(View.INVISIBLE);
         a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);

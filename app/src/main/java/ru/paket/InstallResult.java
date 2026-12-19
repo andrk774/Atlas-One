@@ -25,7 +25,7 @@ public class InstallResult extends BroadcastReceiver {
     public void onReceive(Context c,Intent i){
         int status=i.getIntExtra(PackageInstaller.EXTRA_STATUS,-999);
         if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
-            Intent confirm=i.getParcelableExtra(Intent.EXTRA_INTENT);
+            Intent confirm=androidx.core.content.IntentCompat.getParcelableExtra(i,Intent.EXTRA_INTENT,Intent.class);
             if(confirm!=null)try{c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;}catch(Exception ignored){}
         }
         String msg=explain(status);log(c,msg);Toast.makeText(c,msg,Toast.LENGTH_LONG).show();

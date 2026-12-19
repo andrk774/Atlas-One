@@ -46,10 +46,10 @@ public final class LightActivity extends Screen {
             power=state.getBoolean("power",true);devices.kind=state.getString("kind",LedBle.ELK);
         }
         BG=0xff0c111b;WHITE=TXT;CARD=PANEL;MINT=ACCENT;DIM=NOTE;style=2;
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        ru.tools.SystemBars.colors(getWindow(),BG,BG);
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
+            android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);return i;});
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
         root.addView(scroll,new FrameLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels,dp(600)),FULL,Gravity.CENTER_HORIZONTAL));
         list=box(false);list.setPadding(dp(16),dp(8),dp(16),dp(36));scroll.addView(list,FULL,AUTO);

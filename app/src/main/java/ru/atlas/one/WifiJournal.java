@@ -15,6 +15,7 @@ public final class WifiJournal implements Application.ActivityLifecycleCallbacks
     private int started;
     private ConnectivityManager.NetworkCallback listener;
     private Network last;
+    private boolean sessionStart=true;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable stop=()->{if(started==0)unregister();};
     private static WifiJournal shared;
@@ -35,7 +36,7 @@ public final class WifiJournal implements Application.ActivityLifecycleCallbacks
         if(value&&started>0)register();else unregister();
         return enabled();
     }
-    void clear(){prefs.edit().remove("items").apply();}
+    void clear(){sessionStart=true;prefs.edit().remove("items").apply();}
     JSONArray entries(){
         try{return new JSONArray(prefs.getString("items","[]"));}catch(JSONException bad){return new JSONArray();}
     }
@@ -50,22 +51,46 @@ public final class WifiJournal implements Application.ActivityLifecycleCallbacks
             if(old.length()>0){
                 JSONObject recent=old.getJSONObject(0);
                 long delta=time-recent.getLong("at");
-                if(lost==recent.optBoolean("lost")&&delta>=0&&delta<60000&&label.equals(recent.getString("name"))&&band.equals(recent.getString("band")))return;
+                if(!sessionStart&&!lost&&recent.optBoolean("lost")&&delta>=0)recent.put("duration",delta);
+                if(!sessionStart&&lost==recent.optBoolean("lost")&&delta>=0&&delta<60000&&label.equals(recent.getString("name"))&&band.equals(recent.getString("band")))return;
             }
             JSONObject entry=new JSONObject().put("at",time).put("name",label).put("band",band);
+            if(sessionStart&&old.length()>0)entry.put("gap",true);
+            sessionStart=false;
             if(lost)entry.put("lost",true);
             updated.put(entry);
             for(int i=0;i<old.length()&&updated.length()<MAX;i++)updated.put(old.get(i));
             prefs.edit().putString("items",updated.toString()).apply();
         }catch(JSONException ignored){}
     }
+    static String summary(JSONArray items,long since){
+        int count=0,unknown=0,gaps=0;long duration=0;
+        JSONObject after=null;
+        for(int i=0;i<items.length();i++){
+            JSONObject row=items.optJSONObject(i);if(row==null)continue;
+            long at=row.optLong("at",-1);
+            if(at<since)continue;
+            boolean same=after!=null&&!after.optBoolean("gap");
+            if(after!=null&&!same)gaps++;
+            if(row.optBoolean("lost")){
+                count++;
+                if(same&&!after.optBoolean("lost")&&row.optLong("duration",-1)>=0&&after.optLong("at")-at==row.optLong("duration"))duration+=row.optLong("duration");
+                else unknown++;
+            }
+            after=row;
+        }
+        return "Обрывов · "+count+"   /   подтверждено "+duration/1000+" с\nБез данных о длительности · "+unknown+
+            "\nПромежутков без наблюдения · "+gaps;
+    }
     private void register(){
         if(listener!=null||!enabled())return;
+        sessionStart=true;
         ConnectivityManager cm=app.getSystemService(ConnectivityManager.class);
         listener=new ConnectivityManager.NetworkCallback(){
             @Override public void onCapabilitiesChanged(Network network,NetworkCapabilities caps){
                 if(listener!=this||started==0||!enabled())return;
                 if(!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)||caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)){
+                    if(network.equals(last))record("","",System.currentTimeMillis(),true);
                     last=null;return;
                 }
                 if(network.equals(last))return;

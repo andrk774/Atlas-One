@@ -24,10 +24,15 @@ public class LabTest {
         int w=392,h=800;
         view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
         view.layout(0,0,w,h);
-        if(System.getenv("SCREENSHOTS")==null)return;
-        Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);view.draw(new Canvas(b));
-        try(OutputStream out=new FileOutputStream(new File(System.getenv("SCREENSHOTS"),name+".png"))){
-            assertTrue(b.compress(Bitmap.CompressFormat.PNG,100,out));
+        // A scene computes projected coordinates during draw, even in headless CI.
+        Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        try{
+            view.draw(new Canvas(b));
+            String dir=System.getenv("SCREENSHOTS");
+            if(dir==null)return;
+            try(OutputStream out=new FileOutputStream(new File(dir,name+".png"))){
+                assertTrue(b.compress(Bitmap.CompressFormat.PNG,100,out));
+            }
         }finally{b.recycle();}
     }
     @Test public void compareAndDigest()throws Exception{
@@ -67,7 +72,6 @@ public class LabTest {
         }
     }
     @Test public void syntaxBinder()throws Exception{
-        Assume.assumeTrue(System.getenv("SCREENSHOTS")!=null);
         RuntimeEnvironment.setQualifiers("w392dp-h800dp-port-mdpi");
         try(org.robolectric.android.controller.ActivityController<LabActivity> c=Robolectric.buildActivity(LabActivity.class).setup()){
             LabActivity a=c.get();a.editExample("example.py");

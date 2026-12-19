@@ -40,7 +40,7 @@ public class Main extends Base {
             boolean active=Capture.running;
             if(!active&&Capture.trial!=null){
                 File f=Capture.trial;Capture.trial=null;
-                if(f.exists())new ru.tools.FieldDialog(Main.this).setTitle("Проба 5 с").setMessage("Оценка за час • "+Math.round(f.length()*720d/1048576)+" МБ. Проверьте изображение и звук.").setPositiveButton("Смотреть",(d,n)->open(f,0)).setNegativeButton("Закрыть",null).show();
+                if(f.exists())new ru.tools.FieldDialog(Main.this).setTitle("Пробная запись").setMessage(Capture.trialDetails+"\n"+Capture.state).setPositiveButton("Смотреть",(d,n)->open(f,0)).setNegativeButton("Закрыть",null).show();
             }
             if(active!=lastRun){lastRun=active;if(!active)refresh();}
             time.setText(active?Capture.clock():"00:00:00");status.setText(Capture.state);
@@ -73,7 +73,10 @@ public class Main extends Base {
         body.addView(label("Качество видео",18,white));actions=box(true);body.addView(actions);
         option("size",new String[]{"480p","720p","1080p","1440p","2160p"},1);option("fps",new String[]{"24 кадр/с","30 кадр/с","60 кадр/с"},1);option("bits",new String[]{"2 Мбит/с","4 Мбит/с","8 Мбит/с","12 Мбит/с"},1);
         space(body,6);actions=box(true);body.addView(actions);
-        toggle("Подбирать совместимое качество","autoQuality");
+        toggle("Автоподбор по кодеку и пробной записи","autoQuality");
+        body.addView(button("Сбросить результат пробы",false,()->{
+            settings.edit().remove("pressure").apply();toast("Для новой пробы прокручивайте экран");
+        }));
         option("delay",new String[]{"Без отсчёта","Старт через 3 с","Старт через 5 с","Старт через 10 с"},1);
         option("limit",new String[]{"Без таймера","Стоп через 1 мин","Стоп через 5 мин","Стоп через 15 мин","Стоп через 30 мин"},0);
         body.addView(button("В уведомлении • перо или момент",false,()->menu("Если доступно рисование поверх экрана",new String[]{"Перо","Момент"},n->{

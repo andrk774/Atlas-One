@@ -33,14 +33,59 @@ public class Main extends Desk {
         busy=false;
         info.setText("Операция не началась. Подождите завершения текущих задач и повторите.");
     }
+    private boolean securedHere;
+    void showPairing(String message){
+        int flag=android.view.WindowManager.LayoutParams.FLAG_SECURE;
+        if((getWindow().getAttributes().flags&flag)==0){
+            getWindow().addFlags(flag);securedHere=true;
+        }
+        info.setText(message);
+    }
+    String summary(){
+        return sending?"Идёт передача. Код подключения показан на главном экране.":info.getText().toString();
+    }
+    void joinPrompt(){
+        if(busy||sending){say("Сначала завершите текущую передачу");return;}
+        if(isFinishing()||isDestroyed())return;
+        android.widget.EditText field=new android.widget.EditText(this);
+        field.setTag("joinCode");field.setMinHeight(dp(48));
+        field.setHint("Адрес, отпечаток и PIN через пробел");
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                |android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        field.setMaxLines(5);field.setSaveEnabled(false);
+        field.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        field.setImeOptions(field.getImeOptions()|android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        AlertDialog dialog=new ru.tools.FieldDialog(this).setTitle("Подключение").setView(field)
+            .setNegativeButton("Отмена",null).setPositiveButton("Принять",null).create();
+        dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        dialog.setOnDismissListener(d->field.getText().clear());
+        dialog.show();
+        dialog.getButton(-1).setOnClickListener(v->{
+            String value=field.getText().toString().trim();
+            if(value.isEmpty()){field.setError("Введите данные подключения");return;}
+            dialog.dismiss();
+            if(!busy&&!sending&&!isFinishing()&&!isDestroyed())receive(value);
+        });
+    }
     void init(){
         pack=new File(getFilesDir(),"out.zip");partial=new File(getFilesDir(),"in.part");
         info.setText("Подключите оба устройства к одной сети Wi-Fi и сверьте код лично. Во время передачи оставьте приложение открытым.");
+        key("Сверить и синхронизировать папки",()->startActivity(new android.content.Intent(this,ru.atlas.one.DocumentsPage.class).putExtra("task","sync")));
+        key("Обмен папками по Wi-Fi",()->menu("Двусторонний обмен",new String[]{
+            "Предложить папку другому телефону","Принять или продолжить по коду","Сравнить полученное с папкой"},choice->{
+                if(busy||sending){say("Сначала завершите текущую передачу");return;}
+                if(choice==0)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),2);
+                if(choice==1)joinPrompt();
+                if(choice==2){
+                    if(!partial.isFile()||get("tag").isEmpty()){say("Сначала примите папку по коду");return;}
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),4);
+                }
+            }));
         key("Отправить файлы",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),1));
         key("Отправить папку",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),2));
-        key("Принять или продолжить",()->ask("Адрес, отпечаток и PIN через пробел","",s->{if(!busy&&!sending)receive(s);}));
+        key("Принять или продолжить",this::joinPrompt);
         key("Остановить передачу",this::close);
-        key("Состояние и очередь",()->show("Передача",info.getText()+"\n\nПринято на диск • "+partial.length()+" байт\nАрхив отправителя • "+pack.length()+" байт\n\nДля продолжения используйте «Принять или продолжить» и повторно подтвердите передачу у отправителя."));
+        key("Состояние и очередь",()->show("Передача",summary()+"\n\nПринято на диск • "+partial.length()+" байт\nАрхив отправителя • "+pack.length()+" байт\n\nДля продолжения используйте «Принять или продолжить» и повторно подтвердите передачу у отправителя."));
         if(partial.length()>0)info.append("\nЕсть загруженные данные • "+partial.length()+" байт. Сохраните ZIP или продолжите приём.");
         key("Сравнить и извлечь полученные файлы",()->{
             if(!busy&&!sending)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),4);
@@ -156,7 +201,7 @@ public class Main extends Desk {
                     }
                     return serve(job);
                 }finally{busy=false;}
-            },s->{if(job==transferId)info.setText(s);});
+            },s->{if(job==transferId&&sending)showPairing(s);});
         });
     }
     static void pipe(InputStream in,OutputStream out,long remaining)throws IOException{
@@ -221,7 +266,7 @@ public class Main extends Desk {
                 String response="HTTP/1.1 "+(off==0?"200 OK":"206 Partial Content")+"\r\nContent-Length: "+count+"\r\nETag: "+hash+"\r\nConnection: close\r\n\r\n";
                 out.write(response.getBytes("US-ASCII"));
                 try(FileInputStream src=new FileInputStream(pack)){src.getChannel().position(off);Transfer.copy(src,out,count,off,()->job!=transferId,meter(job,"Отправка"));}out.flush();
-                runOnUiThread(()->{if(server==listener){info.setText("Отправлено • "+pack.length()+" байт\n"+address);say("Передано");}});
+                runOnUiThread(()->{if(server==listener){showPairing("Отправлено • "+pack.length()+" байт\n"+address);say("Передано");}});
             }catch(Exception e){lastFailure=e;failed++;}
             runOnUiThread(()->{if(server==listener)close();});
         }).start();
@@ -286,7 +331,11 @@ public class Main extends Desk {
         if(decision!=null)decision.countDown();
         decision=null;
         if(pending!=null)pending.dismiss();
-        pending=null;info.setText("Передача остановлена");
+        address=null;pending=null;info.setText("Передача остановлена");
+        if(securedHere){
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            securedHere=false;
+        }
     }
     protected void onDestroy(){close();super.onDestroy();}
     static final class Item{
@@ -378,7 +427,12 @@ public class Main extends Desk {
                             }
                         }finally{busy=false;}
                         return count;
-                    },count->say("Сохранено и сверено • "+count));
+                    },count->{
+                            info.setText("Сохранено и сверено • "+count);
+                            menu("Проверка завершена",new String[]{"Предложить эту папку в обратную сторону","Завершить"},index->{
+                                if(index==0)prepare(2,new Intent().setData(tree));
+                            });
+                        });
                 }).show();
         });
     }

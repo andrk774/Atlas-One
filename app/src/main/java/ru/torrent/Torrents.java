@@ -69,7 +69,7 @@ public final class Torrents extends Activity {
         super.onCreate(saved);jobs=new Jobs(this);policy=new Policy(this);tools=new Tools(this);
         ScrollView sc=new ScrollView(this);sc.setBackgroundColor(BG);sc.setFillViewport(true);
         if(Build.VERSION.SDK_INT>=35)sc.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
+            android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);return i;});
         LinearLayout root=col();int pad=dp(17);root.setPadding(pad,pad,pad,pad);sc.addView(root,FULL,FIT);
         style=new TransferStyle(this);
         style.bar(root);gap(root,16);style.schedule(root);gap(root,14);style.actions(root);gap(root,15);

@@ -17,7 +17,7 @@ final class Policy {
     int battery(){return prefs.getInt("battery",15);}
     boolean wifi(){return prefs.getBoolean("wifi",false);}
     String tree(){return prefs.getString("tree","");}
-    boolean auto(){return prefs.getBoolean("auto",false);}
+    boolean auto(){return !ru.atlas.one.BackgroundPage.paused(context,3)&&prefs.getBoolean("auto",false);}
     int from(){return prefs.getInt("startMinute",prefs.getInt("from",0)*60);}
     int until(){return prefs.getInt("endMinute",prefs.getInt("until",0)*60);}
     int days(){return prefs.getInt("days",127);}

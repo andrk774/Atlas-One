@@ -4,7 +4,7 @@
     <item type="id" name="field_close" />
     <style name="FieldSheet" parent="android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:colorBackground">@android:color/white</item>
         <item name="android:textColorPrimary">#252C36</item>
         <item name="android:textColorSecondary">#62758C</item>
         <item name="android:colorAccent">#1266DB</item>

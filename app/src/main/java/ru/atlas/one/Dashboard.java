@@ -41,8 +41,8 @@ public final class Dashboard extends Activity {
     private void settings(){
         String[] modes={"Светлая","Тёмная","AMOLED","Системная"};
         ru.tools.ChoiceList menu=new ru.tools.ChoiceList(new String[]{
-                palette,editing?"Завершить перемещение":"Переместить плитки","Открыть рядом","Восстановить","Выбрать раздел","Показать разделы","Акцент панели"})
-                .captions("Тема","Плитки","Второе окно","Порядок","Действие","Видимость","Цвет")
+                palette,editing?"Завершить перемещение":"Переместить плитки","Открыть рядом","Восстановить","Выбрать раздел","Показать разделы","Акцент панели","Гарнитура","Переходы","Число столбцов"})
+                .captions("Тема","Плитки","Второе окно","Порядок","Действие","Видимость","Цвет","Шрифт","Анимация","Сетка")
                 .heading(4,"Виджет быстрого запуска").heading(5,"Персонализация");
         new ru.tools.FieldDialog(this).setTitle("Главный экран").setAdapter(menu,(d,n)->{
             if(n==0)new ru.tools.FieldDialog(this).setTitle("Тема панели").setAdapter(
@@ -62,11 +62,19 @@ public final class Dashboard extends Activity {
             if(n==3){prefs.edit().remove("order").apply();editing=false;render();}
             if(n==4)TileWidget.pick(this);
             if(n==5)modules();
+            if(n==7)style("font","Шрифт",new String[]{"Системный","С засечками","Компактный","Моноширинный"});
+            if(n==8)style("motion","Движение плиток",new String[]{"Обычное","Выключить","Медленное"});
+            if(n==9)style("columns","Столбцы • с учётом ширины",new String[]{"Автоматически","1","2","3","4","5","6"});
             if(n==6)new ru.tools.FieldDialog(this).setTitle("Акцент панели")
                 .setItems(new String[]{"Мята","Синий","Лиловый","Оранжевый"},(dlg,pos)->{
                     prefs.edit().putInt("accent",pos).apply();recreate();
                 }).show();
         }).show();
+    }
+    private void style(String key,String label,String[] choices){
+        new ru.tools.FieldDialog(this).setTitle(label).setAdapter(
+            new ru.tools.ChoiceList(choices).selected(prefs.getInt(key,0)),
+            (d,k)->{prefs.edit().putInt(key,k).apply();recreate();}).show();
     }
     private void modules(){
         Section[] all=Section.values();
@@ -139,23 +147,25 @@ public final class Dashboard extends Activity {
         if(palette.equals("AMOLED")){BG=0xff000000;CARD=0xff101010;}
         if(palette.equals("Светлая")||palette.equals("Системная")&&(getResources().getConfiguration().uiMode&48)==16){
             BG=0xfff0f4fa;CARD=0xffffffff;WHITE=0xff182534;MINT=0xff00695d;MUTED=0xff56667c;
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            ru.tools.SystemBars.lightIconsOnDark(getWindow(),false,false);
         }
         int accent=prefs.getInt("accent",0);
         if(accent>0&&accent<4)MINT=(BG==0xfff0f4fa
             ?new int[]{MINT,0xff095aba,0xff673bb0,0xff973d00}
             :new int[]{MINT,0xff91caff,0xffd1b3ff,0xffffb979})[accent];
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        ru.tools.SystemBars.colors(getWindow(),BG,BG);
         if(state!=null)mode=state.getInt("mode");
         int width=getResources().getConfiguration().screenWidthDp;
         float scale=getResources().getConfiguration().fontScale;
         int inset=width>=600?28:16;
         columns=Math.max(1,Math.min(6,(int)((width-2*inset+10)/(104*Math.max(1,scale)))));
         if(width>=360&&scale<=1.05f)columns=Math.max(3,columns);
+        int requested=prefs.getInt("columns",0);
+        if(requested>0)columns=Math.min(columns,requested);
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
-                i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+            android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,
+                bounds.right,bounds.bottom);return i;
         });
         body=new ScrollView(this);body.setFillViewport(true);body.setVerticalScrollBarEnabled(false);
         root.addView(body,new FrameLayout.LayoutParams(Math.min(dp(900),getResources().getDisplayMetrics().widthPixels),FULL,Gravity.CENTER_HORIZONTAL));
@@ -334,13 +344,13 @@ public final class Dashboard extends Activity {
             TextView tip=text("Готово   ✓   •   Нажмите или перетащите плитку",14,MINT);
             tip.setMinHeight(dp(48));tip.setOnClickListener(v->{editing=false;render();});grid.addView(tip,FULL,WRAP);
         }
-        if(grid.isLaidOut()&&query.isEmpty()&&android.animation.ValueAnimator.areAnimatorsEnabled()){
-            grid.animate().cancel();grid.setAlpha(.68f);grid.animate().alpha(1f).setDuration(165).start();
+        if(prefs.getInt("motion",0)!=1&&grid.isLaidOut()&&query.isEmpty()&&android.animation.ValueAnimator.areAnimatorsEnabled()){
+            grid.animate().cancel();grid.setAlpha(.68f);grid.animate().alpha(1f).setDuration(prefs.getInt("motion",0)==2?340:165).start();
         }
         boolean foundAction=false;
         if(mode==0&&!editing&&!query.trim().isEmpty()){
             for(QuickAction action:QuickAction.values()){
-                if(!action.matches(query))continue;
+                if(!action.matches(query)||action.owner()!=null&&prefs.getBoolean("hide."+action.owner().name(),false))continue;
                 foundAction=true;
                 TextView link=text("↗  "+action.title,16,MINT);
                 touch(link,CARD,16);link.setMinHeight(dp(54));link.setGravity(Gravity.CENTER_VERTICAL);
@@ -349,6 +359,8 @@ public final class Dashboard extends Activity {
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);grid.addView(link,lp);
             }
         }
+        int font=prefs.getInt("font",0);
+        if(font>0&&font<4)grid.post(()->ru.tools.Guard.font(grid,new String[]{"sans-serif","serif","sans-serif-condensed","monospace"}[font]));
         if(visible.isEmpty()&&!foundAction){
             String message=!query.trim().isEmpty()?"В этой вкладке ничего не найдено":mode==1?
                 "Удерживайте плитку в разделе «Все», чтобы добавить её сюда":"Здесь появятся открытые разделы";

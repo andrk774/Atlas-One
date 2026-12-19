@@ -36,7 +36,7 @@ public final class CleanActivity extends CleanViews {
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
         device=new CleanDevice(this);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        ru.tools.SystemBars.colors(getWindow(),BG,BG);
         String path=getIntent().getStringExtra("folder");
         origin=path==null?new File(getFilesDir(),"local"):new File(path);
         folder=saved!=null?new File(saved.getString("scope",origin.getPath())):origin;

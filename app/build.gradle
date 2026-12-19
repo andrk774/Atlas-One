@@ -19,12 +19,12 @@ android {
         if (armOnly) { ndk { abiFilters 'arm64-v8a' } }
         minSdk 26
         targetSdk 35
-        versionCode 24
-        versionName "0.24"
+        versionCode 29
+        versionName "0.27-preview"
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
     }
 }
 // API 26 and 27 use FingerprintManager, absent from the API 37.2 stubs.
@@ -77,9 +77,12 @@ dependencies {
     implementation('io.github.skylot:jadx-dex-input:1.4.7') { transitive = false }
     implementation('io.github.skylot:jadx-plugins-api:1.4.7') { transitive = false }
     implementation 'com.google.code.gson:gson:2.10.1'
-    implementation 'org.slf4j:slf4j-api:1.7.36' 
+    implementation 'org.slf4j:slf4j-api:1.7.36'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:1.7.36'
     implementation 'com.android.tools.build:apksig:8.7.3'
+    implementation 'androidx.core:core:1.10.1'
     implementation 'androidx.car.app:app:1.7.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }

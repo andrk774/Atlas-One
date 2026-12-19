@@ -60,7 +60,7 @@ public class ChoiceTest {
                 new Intent(RuntimeEnvironment.getApplication(),Dashboard.class).putExtra("customize",true)).setup()){
             AlertDialog d=shown();View v=draw(d,354,786,"choice-home");
             assertNotNull(OneTest.find(v,"Главный экран"));assertNotNull(OneTest.find(v,"Тема"));
-            assertNotNull(OneTest.find(v,"Плитки"));assertEquals(7,d.getListView().getCount());
+            assertNotNull(OneTest.find(v,"Плитки"));assertEquals(10,d.getListView().getCount());
             assertNotNull(OneTest.find(v,"Видимость"));assertNotNull(OneTest.find(v,"Цвет"));
             choose(d,0);AlertDialog t=shown();View tv=draw(t,354,786,"choice-theme");
             assertNotNull(OneTest.find(tv,"AMOLED"));

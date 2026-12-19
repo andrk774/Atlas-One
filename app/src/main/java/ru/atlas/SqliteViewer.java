@@ -53,7 +53,7 @@ public final class SqliteViewer extends Activity {
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        ru.tools.SystemBars.colors(getWindow(),BG,BG);
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
         root.setPadding(dp(9),0,dp(9),dp(5));
         LinearLayout title=line();

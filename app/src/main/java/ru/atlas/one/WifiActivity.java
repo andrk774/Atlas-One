@@ -146,7 +146,7 @@ public final class WifiActivity extends Activity {
         super.onCreate(saved);journal=WifiJournal.get(getApplication());
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+            android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);return i;
         });
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
         root.addView(scroll,new FrameLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels,dp(680)),FILL,Gravity.CENTER_HORIZONTAL));
@@ -239,6 +239,16 @@ public final class WifiActivity extends Activity {
                 new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},NAME)).show();
     }
     private void historyDialog(){
+        new ru.tools.FieldDialog(this).setTitle("История Wi-Fi").setItems(
+            new String[]{"За час","За сутки","За 7 дней","Все записи и настройки"},(d,k)->{
+                if(k==3){historyDetails();return;}
+                long start=System.currentTimeMillis()-new long[]{1,24,168}[k]*3600000L;
+                new ru.tools.FieldDialog(this).setTitle("Статистика Wi-Fi")
+                    .setMessage(WifiJournal.summary(journal.entries(),start)+"\n\nТолько видимые приложению сеансы, до 30 записей.")
+                    .setPositiveButton("Настройки",(dlg,i)->historyDetails()).setNegativeButton("Закрыть",null).show();
+            }).show();
+    }
+    private void historyDetails(){
         JSONArray items=journal.entries();
         StringBuilder text=new StringBuilder("Только основные Wi-Fi подключения, замеченные при открытом «Атласе». До 30 записей на устройстве. Сохраняются время, доступное имя сети и диапазон. Пароли и адреса не записываются.\n");
         DateFormat time=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT);

@@ -40,7 +40,7 @@ public class ViewerTest {
         File cache;
         try(ActivityController<ApkViewer> c=Robolectric.buildActivity(ApkViewer.class,new Intent().setData(uri)).setup()){
             ApkViewer v=c.get();settle(v);if(v.apk==null)fail(((TextView)find(v,"error")).getText().toString());cache=v.apk.source;
-            assertTrue(cache.isFile());assertFalse(find(v,"dex").isEnabled());
+            assertTrue(cache.isFile());assertFalse(v.apk.compiledManifest());assertFalse(find(v,"dex").isEnabled());
             find(v,"manifest").performClick();settle(v);
             ((EditText)find(v,"search")).setText("ApPliCaTion");settle(v);
             assertEquals(1,((ListView)find(v,"list")).getCount());
@@ -116,6 +116,14 @@ public class ViewerTest {
                 v.onActivityResult(184,android.app.Activity.RESULT_OK,new Intent().setData(out));settle(v);
                 assertTrue(dest.toString("UTF-8").contains("package ru.paket;"));
                 assertTrue(dest.toString("UTF-8").contains("onCreate("));
+                // D8 encodes the two layout flags as 1/0, never as object arrays.
+                String javaText=dest.toString("UTF-8");
+                for(String line:javaText.split("\n")){
+                    if(line.contains("screenWidthDp")&&line.contains("fontScale")){
+                        assertFalse("Invalid reference flag: "+line,line.contains("Object[]"));
+                        assertFalse("Invalid null branch: "+line,line.contains("? 1 : null"));
+                    }
+                }
                 find(v,"smali").performClick();settle(v);
                 v.onBackPressed();settle(v);assertEquals("ru.paket.Main",((EditText)find(v,"search")).getText().toString());
                 return;

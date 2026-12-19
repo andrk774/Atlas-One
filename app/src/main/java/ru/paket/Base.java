@@ -33,7 +33,7 @@ abstract class Base extends Activity {
         View root=body;if(scroll){ScrollView host=new ScrollView(this);host.addView(body);root=host;}
         root.setBackgroundColor(bg);
         root.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(v==body?dp(18)+i.getSystemWindowInsetLeft():i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop()+(v==body?dp(16):0),i.getSystemWindowInsetRight()+(v==body?dp(18):0),i.getSystemWindowInsetBottom()+(v==body?dp(14):0));return i;
+            android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(v==body?dp(18)+bounds.left:bounds.left,bounds.top+(v==body?dp(16):0),bounds.right+(v==body?dp(18):0),bounds.bottom+(v==body?dp(14):0));return i;
         });
         setContentView(root);heading=box(true);TextView name=label(title,30,white);name.setTypeface(Typeface.DEFAULT_BOLD);
         if(Build.VERSION.SDK_INT>=28)name.setAccessibilityHeading(true);

@@ -6,6 +6,7 @@ import android.content.*;
 import android.os.*;
 public class Reminder extends JobService {
     static void schedule(Desk a,boolean net){
+        if(ru.atlas.one.BackgroundPage.paused(a,1)){a.say("Включите фоновую работу в инструментах");return;}
         if(Build.VERSION.SDK_INT>=33&&a.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},50);
         JobScheduler j=a.getSystemService(JobScheduler.class);
         if(j.getPendingJob(711)!=null){j.cancel(711);a.say("Напоминания отключены");return;}
@@ -15,6 +16,7 @@ public class Reminder extends JobService {
     }
     volatile Thread active;
     public boolean onStartJob(JobParameters p){
+        if(ru.atlas.one.BackgroundPage.paused(this,1))return false;
         active=new Thread(()->{
             try{
                 String msg=Main.check(getSharedPreferences("data.fraza",0));

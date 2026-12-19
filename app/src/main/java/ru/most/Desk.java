@@ -26,10 +26,10 @@ abstract class Desk extends Activity {
         int margin=Math.max(dp(18),(getResources().getDisplayMetrics().widthPixels-dp(660))/2);
         body.setPadding(margin,dp(22),margin,dp(32));page.addView(body);
         page.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
+            android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);
             return i;
         });
-        getWindow().setStatusBarColor(0xff111f2d);getWindow().setNavigationBarColor(0xff0b1422);
+        ru.tools.SystemBars.colors(getWindow(),0xff111f2d,0xff0b1422);
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);
         header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
@@ -80,16 +80,29 @@ abstract class Desk extends Activity {
     }
     void say(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     void error(Exception e){say("Ошибка • "+(e.getMessage()==null?e.getClass().getSimpleName():e.getMessage()));}
-    void show(String title,String msg){TextView t=new TextView(this);t.setText(msg);t.setTextIsSelectable(true);t.setPadding(40,20,40,20);ScrollView v=new ScrollView(this);v.addView(t);new ru.tools.FieldDialog(this).setTitle(title).setView(v).setPositiveButton("Закрыть",null).show();}
+    void show(String title,String msg){
+        if(isFinishing()||isDestroyed())return;
+        TextView text=new TextView(this);
+        text.setText(msg);text.setTextSize(16);text.setTextIsSelectable(true);
+        text.setPaddingRelative(dp(20),dp(10),dp(20),dp(14));
+        ScrollView page=new ScrollView(this);page.addView(text);
+        new ru.tools.FieldDialog(this).setTitle(title).setView(page).setPositiveButton("Закрыть",null).show();
+    }
     void ask(String title,String value,Consumer<String> cb){
-        EditText t=new EditText(this);t.setText(value);t.setMaxLines(7);
-        new ru.tools.FieldDialog(this).setTitle(title).setView(t).setNegativeButton("Отмена",null).setPositiveButton("Готово",(d,n)->{try{cb.accept(t.getText().toString().trim());}catch(Exception e){error(e);}}).show();
+        if(isFinishing()||isDestroyed())return;
+        EditText input=new EditText(this);input.setText(value);input.setMaxLines(7);
+        input.setMinHeight(dp(48));input.setContentDescription(title);
+        new ru.tools.FieldDialog(this).setTitle(title).setView(input).setNegativeButton("Отмена",null)
+            .setPositiveButton("Готово",(dialog,which)->{
+                if(isFinishing()||isDestroyed())return;
+                try{cb.accept(input.getText().toString().trim());}catch(Exception e){error(e);}
+            }).show();
     }
     void menu(String title,String[] items,IntConsumer cb){
         if(items.length==0){say("Пока пусто");return;}
         ru.tools.StudioUI.menu(this,title,items,n->{try{cb.accept(n);}catch(Exception e){error(e);}});
     }
-    void confirm(String msg,Runnable yes){new ru.tools.FieldDialog(this).setMessage(msg).setNegativeButton("Отмена",null).setPositiveButton("Продолжить",(d,i)->yes.run()).show();}
+    void confirm(String msg,Runnable yes){if(isFinishing()||isDestroyed())return;new ru.tools.FieldDialog(this).setMessage(msg).setNegativeButton("Отмена",null).setPositiveButton("Продолжить",(d,i)->{if(!isFinishing()&&!isDestroyed())yes.run();}).show();}
     <T>void work(Callable<T> job,Consumer<T> done){
         if(!ru.tools.StudioUI.submit(this,()->{try{T v=job.call();runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())try{done.accept(v);}catch(Exception e){error(e);}});}
         catch(Exception e){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())error(e);});}}))onQueueFull();

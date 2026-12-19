@@ -1,0 +1,40 @@
+name: Android 9 cold boot
+on:
+  push:
+    branches: [preview-0.27]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  system-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Prepare Android 9 x86 on a KVM runner
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "platform-tools" "system-images;android-28;default;x86"
+      - name: Check four fresh boots without installing the application
+        run: |
+          set -euo pipefail
+          export ATLAS_SDK="$ANDROID_HOME" ATLAS_SCRATCH="$RUNNER_TEMP"
+          python3 -B -m unittest discover -s tests/idle026
+          failed=0
+          for i in 1 2 3 4; do
+            python3 -B tests/idle026/launch.py --check-boot "cold/$i" || failed=1
+          done
+          python3 - <<'PY'
+          import json, pathlib
+          states=[json.loads((pathlib.Path('cold')/str(i)/'supervisor.json').read_text()) for i in range(1,5)]
+          assert all(s['stage']=='boot_passed' and s['acceleration']=='kvm' and not s['boot_anr'] for s in states)
+          assert len({s['guest_boot_id'] for s in states})==4
+          PY
+          exit "$failed"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-9-cold-boot
+          path: cold/

@@ -7,6 +7,7 @@ import android.view.*;
 import android.widget.*;
 import android.animation.ValueAnimator;
 public class Main extends Activity{
+    int mode;
     int bg=0xff071322,mint=0xff7ef6d5,white=0xffeffaff;
     Scope scope;
     TextView button,status;
@@ -17,10 +18,15 @@ public class Main extends Activity{
     }
     public void onCreate(Bundle state){
         super.onCreate(state);
-        getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+        ru.tools.SystemBars.colors(getWindow(),bg,bg);
         LinearLayout root=new LinearLayout(this);root.setBackgroundColor(bg);root.setOrientation(1);root.setPadding(dp(22),dp(16),dp(22),dp(16));
         TextView label=text("L U M E N    /    Д Е М О",13,mint);label.setTypeface(Typeface.MONOSPACE);root.addView(label,-1,dp(26));
-        TextView title=text("Сканер скелета",26,white);title.setTypeface(Typeface.DEFAULT_BOLD);root.addView(title,-1,dp(44));
+        TextView title=text("Сканер скелета",26,white);title.setTypeface(Typeface.DEFAULT_BOLD);root.addView(title,-1,dp(48));
+        String[] models={"Скелет","Орбиты","Двойная спираль"};
+        title.setText(models[0]+"   ▾");title.setFocusable(true);
+        title.setOnClickListener(v->new ru.tools.FieldDialog(this).setTitle("Модель").setItems(models,(d,n)->{
+            mode=n;title.setText(models[n]+"   ▾");scope.invalidate();
+        }).show());
         scope=new Scope();root.addView(scope,new LinearLayout.LayoutParams(-1,0,1));
         status=text("Модель 01     •     Готово",15,white);root.addView(status,-1,dp(44));
         button=text("Запустить сканирование",17,bg);button.setTypeface(Typeface.DEFAULT_BOLD);button.setFocusable(true);
@@ -42,6 +48,30 @@ public class Main extends Activity{
             p.setStrokeWidth(width);c.drawLine(x,y,u,v,p);
         }
         void model(Canvas c,int color){
+            p.setColor(color);
+            if(mode==1){
+                p.setStyle(Paint.Style.FILL);c.drawCircle(0,245,23,p);
+                p.setStrokeWidth(2);
+                for(int i=1;i<=5;i++){
+                    float x=24+i*22,y=32+i*37;
+                    p.setStyle(Paint.Style.STROKE);c.drawOval(-x,245-y,x,245+y,p);
+                    p.setStyle(Paint.Style.FILL);
+                    double t=i*2.1+f*6.28/i;
+                    c.drawCircle(x*(float)Math.sin(t),245+y*(float)Math.cos(t),5+i,p);
+                }
+                return;
+            }
+            if(mode==2){
+                p.setStyle(Paint.Style.FILL);
+                int previous=0;
+                for(int j=0;j<37;j++){
+                    int y=29+j*12,x=(int)(95*Math.cos(j*Math.PI/9+f*6.28));
+                    if(j>0){line(c,previous,y-12,x,y,5);line(c,-previous,y-12,-x,y,5);}
+                    if(j%2==0)line(c,-x,y,x,y,2);
+                    c.drawCircle(x,y,6,p);c.drawCircle(-x,y,6,p);previous=x;
+                }
+                return;
+            }
             p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawOval(-27,21,27,77,p);c.drawRoundRect(-17,54,17,86,6,6,p);
             p.setColor(0xff0b1c2b);c.drawCircle(-11,51,8,p);c.drawCircle(11,51,8,p);line(c,-7,70,7,70,3);
             p.setColor(color);line(c,0,92,0,223,7);

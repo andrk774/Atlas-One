@@ -33,11 +33,12 @@ class Extras {
         if(p.player.isPlaying()&&android.os.SystemClock.elapsedRealtime()>next){
             next=android.os.SystemClock.elapsedRealtime()+2000;
             String current=output();
-            if(!route.equals(current)){route=current;apply();if(p.audio!=null)p.audio.load();}
+            if(!route.equals(current)){route=current;apply();if(p.audio!=null)p.audio.load();if(p.center!=null)p.center.routeChanged();}
         }
     }
     long next;
-    String output(){
+    String output(){return output(p);}
+    static String output(Screen p){
         String manual=p.prefs().getString("fixedRoute","");
         if(!manual.isEmpty())return manual;
         try{

@@ -17,10 +17,27 @@ final class ScheduledQueue {
     int run()throws InterruptedException{
         List<Jobs.Item> all=jobs.list();
         Collections.reverse(all);
+        boolean shortest=policy.prefs.getBoolean("shortest",false);
+        if(shortest)all.sort(Comparator.comparingLong(x->x.total<=0?Long.MAX_VALUE:x.total-Math.max(0,Math.min(x.total,x.have))));
         for(Jobs.Item item:all)if(item.eligible()&&policy.waiting(item.id))next.add(item.id);
         // Give the next time slice to items that did not get a turn when Android stopped the last one.
         String cursor=policy.prefs.getString("cursor","");
-        if(next.contains(cursor)){
+        if(shortest){
+            // Persist the age of every eligible job. Ties retain shortest-first order.
+            Map<String,Integer> age=new HashMap<>();
+            android.content.SharedPreferences.Editor update=policy.prefs.edit();
+            for(String key:policy.prefs.getAll().keySet())
+                if(key.startsWith("wait.")&&!next.contains(key.substring(5)))update.remove(key);
+            for(String id:next){
+                int slices=policy.prefs.getInt("wait."+id,0);
+                age.put(id,slices);
+                update.putInt("wait."+id,Math.min(1000000,slices+1));
+            }
+            update.apply();
+            List<String> order=new ArrayList<>(next);
+            prioritize(order,age);
+            next.clear();next.addAll(order);
+        }else if(next.contains(cursor)){
             String head;
             do{head=next.removeFirst();next.addLast(head);}while(!cursor.equals(head));
         }
@@ -37,6 +54,9 @@ final class ScheduledQueue {
             for(Thread w:workers)if(w.isAlive())w.interrupt();
         }
     }
+    static void prioritize(List<String> order,Map<String,Integer> age){
+        order.sort(Comparator.comparingInt(id->-Math.max(0,age.getOrDefault(id,0)-2)));
+    }
     private synchronized Transfer.Live reserve(){
         while(!next.isEmpty()&&!cancelled&&!Thread.currentThread().isInterrupted()&&policy.auto()&&policy.blocked().isEmpty()){
             String id=next.removeFirst();Jobs.Item item=jobs.get(id);
@@ -46,7 +66,7 @@ final class ScheduledQueue {
                 Transfer.Live live=new Transfer.Live(item);live.scheduled=true;
                 if(!Transfer.reserve(live,policy.parallel()))return null;
                 if(Transfer.active.putIfAbsent(id,live)!=null)continue;
-                started++;policy.prefs.edit().putString("cursor",id).apply();
+                started++;policy.prefs.edit().putString("cursor",id).remove("wait."+id).apply();
                 return live;
             }
         }

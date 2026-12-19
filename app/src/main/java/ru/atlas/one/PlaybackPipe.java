@@ -19,7 +19,7 @@ final class PlaybackPipe {
             AudioFormat fmt=new AudioFormat.Builder().setSampleRate(RATE)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build();
             record=new AudioRecord.Builder().setAudioPlaybackCaptureConfig(config)
-                .setAudioFormat(fmt).setBufferSizeInBytes(MAX).build();
+                .setAudioFormat(fmt).setBufferSizeInBytes(Math.max(MAX,AudioRecord.getMinBufferSize(RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT))).build();
             record.startRecording();
             if(record.getRecordingState()==AudioRecord.RECORDSTATE_RECORDING)return record;
         }catch(RuntimeException ignored){}
@@ -31,8 +31,9 @@ final class PlaybackPipe {
         try{
             AudioFormat fmt=new AudioFormat.Builder().setSampleRate(RATE)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build();
+            int min=AudioTrack.getMinBufferSize(RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             track=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA).build()).setAudioFormat(fmt).setBufferSizeInBytes(MAX).build();
+                .setUsage(AudioAttributes.USAGE_MEDIA).build()).setAudioFormat(fmt).setBufferSizeInBytes(Math.max(min,MAX)).build();
             track.play();return track;
         }catch(RuntimeException e){if(track!=null)track.release();return null;}
     }

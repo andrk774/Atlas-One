@@ -43,12 +43,12 @@ public final class Hub extends Activity {
         bg=light?0xffeff4f9:theme.equals("AMOLED")?Color.BLACK:0xff0c1019;
         card=light?Color.WHITE:theme.equals("AMOLED")?0xff101010:0xff192130;
         accent=light?0xff00695d:0xff85e9d0;
-        getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
-        if(light)getWindow().getDecorView().setSystemUiVisibility(8208);
+        ru.tools.SystemBars.colors(getWindow(),bg,bg);
+        if(light)ru.tools.SystemBars.lightIconsOnDark(getWindow(),false,false);
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(bg);
         ScrollView scroll=new ScrollView(this);
         root.addView(scroll,new FrameLayout.LayoutParams(Math.min(dp(760),getResources().getDisplayMetrics().widthPixels),-1,Gravity.CENTER_HORIZONTAL));
-        if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
+        if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);return i;});
         list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(16),dp(10),dp(16),dp(38));scroll.addView(list);
         setContentView(root);
         home=new HomeLink(this);workbench=new Workbench(this);
@@ -57,6 +57,9 @@ public final class Hub extends Activity {
         list.addView(text("Инструменты",28,fg,true));
         note=text("Выберите действие",14,mid,false);note.setPadding(0,dp(4),0,dp(4));list.addView(note);
         title("Устройства и дом");
+        row("Сценарии","Если → Тогда → Иначе",()->open(RulesPage.class));
+        row("Фоновая работа","Управление заданиями модулей",()->open(BackgroundPage.class));
+        row("Перенос настроек","Копия с паролем · оформление и сценарии",()->open(SettingsTransfer.class));
         row("Управление без ПК","Два телефона в одной сети Wi-Fi",()->open(Peer.class));
         row("Умный дом","Home Assistant, Matter, Aqara и MQTT",home::connect);
         row("Освещение","WLED, комнаты, музыка и эффекты",()->open(ru.volna.LightActivity.class));
@@ -80,6 +83,10 @@ public final class Hub extends Activity {
             String name=getIntent().getStringExtra("action");
             for(QuickAction a:QuickAction.values())if(a.name().equals(name)){
                 switch(a){
+                    case RULES:open(RulesPage.class);finish();break;
+                    case VERSIONS:case HASH:case SYNC:
+                        startActivity(new Intent(this,DocumentsPage.class).putExtra("task",a.name().toLowerCase(Locale.ROOT)));finish();break;
+                    case NAV:open(ru.marshrut.Navigator.class);finish();break;
                     case MAP:workbench.map();break;
                     case HOME:home.connect();break;
                     case WIFI:network();break;
@@ -214,7 +221,7 @@ public final class Hub extends Activity {
         super.onActivityResult(r,result,data);
         if(r==95){if(result==RESULT_OK)vault.list();return;}
         if(result!=RESULT_OK||data==null)return;
-        if(r==92||r==94)run(()->Vision.analyze(this,r==94?(Bitmap)data.getParcelableExtra("data"):null,data.getData()),v->Vision.show(this,v));
+        if(r==92||r==94)run(()->Vision.analyze(this,r==94?androidx.core.content.IntentCompat.getParcelableExtra(data,"data",Bitmap.class):null,data.getData()),v->Vision.show(this,v));
         else if(data.getData()!=null)workbench.result(r,data.getData());
     }
     protected void onStop(){vault.hide();super.onStop();}

@@ -5,6 +5,20 @@ import java.util.*;
 import org.json.*;
 public class Main extends Desk {
     Uri clip;
+    private volatile int generation;
+    private void completeLocally(Uri file){
+        ask("Два слова или начало фразы","Как пройти",text->{
+            int request=++generation;
+            work(()->{
+                try(java.io.InputStream in=file==null?getAssets().open("language/travel.tsv"):getContentResolver().openInputStream(file)){
+                    java.util.function.BooleanSupplier stop=()->generation!=request||Thread.currentThread().isInterrupted();
+                    return LocalLanguage.read(in,stop).generate(text,new Random(),stop);
+                }catch(java.io.InterruptedIOException cancelled){return "";}
+                catch(OutOfMemoryError limit){return "Не хватает памяти. Используйте меньшую модель или поиск по карточкам.";}
+            },result->{if(request==generation)show("Локальное продолжение",result);});
+        });
+    }
+    @Override protected void onDestroy(){generation++;super.onDestroy();}
     static String[] ids(SharedPreferences p,boolean due){
         return p.getAll().keySet().stream().filter(k->k.startsWith("card")&&(!due||p.getLong("at"+k,0)<=System.currentTimeMillis())).sorted().toArray(String[]::new);
     }
@@ -19,6 +33,15 @@ public class Main extends Desk {
                 .putLong("at"+id,prefs.getLong("undoTime",0)).remove("undoId").remove("undoCard").remove("undoTime").remove("undoLevel").apply();
             say("Карточка восстановлена");
         });
+        key("Продолжить фразу офлайн",()->menu("Триграммы · без сети",new String[]{
+            "Пример из путешествий","Загрузить свою модель TSV","Как подготовить модель"},which->{
+            if(which==0)completeLocally(null);
+            if(which==1)pick("*/*",27);
+            if(which==2)show("Модель слов","Четыре столбца TSV в UTF-8 · первое слово, второе слово, следующее слово и частота. Пример в файле\nкак\tпройти\tк\t3\nпройти\tк\tмузею?\t1\nДо 1 МиБ и 20 000 строк.");
+        }));
+        key("Отменить генерацию",()->{generation++;say("Генерация остановлена");});
+        key("Локальный подбор • похожие фразы",()->ask("Поиск по карточкам без сети","",query->
+            work(()->Neighbors.search(query,prefs.getAll()),result->show("Пять ближайших совпадений",result))));
         key("Добавить фразу",()->add("",0,null));
         key("Словарь • импорт TSV",()->confirm("Выберите UTF-8 файл с двумя столбцами через табуляцию. Заменится только импортированный словарь. Карточки сохранятся.",()->pick("*/*",3)));
         key("Словарь • найти",()->ask("Слово или выражение","",s->work(()->lookup(s),t->show(s,t.isEmpty()?"Совпадений нет":t))));
@@ -32,6 +55,7 @@ public class Main extends Desk {
         }
     }
     protected void onActivityResult(int c,int r,Intent i){
+        if(c==27&&r==RESULT_OK&&i!=null&&i.getData()!=null){completeLocally(i.getData());return;}
         if(c==3&&r==RESULT_OK&&i!=null&&i.getData()!=null){
             work(()->{
                 String raw=text(getContentResolver().openInputStream(i.getData()));

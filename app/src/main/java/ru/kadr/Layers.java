@@ -1,11 +1,10 @@
 package ru.kadr;
 import android.graphics.*;
 import android.view.*;
-import android.hardware.Camera;
 class Layers {
     final Capture c;final WindowManager wm;
     TextureView preview;
-    Camera camera;
+    FrontPreview camera;
     View ink;
     Layers(Capture c){this.c=c;wm=c.getSystemService(WindowManager.class);}
     WindowManager.LayoutParams params(int size){
@@ -17,26 +16,19 @@ class Layers {
         preview=new TextureView(c);
         preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
             public void onSurfaceTextureAvailable(SurfaceTexture tex,int w,int h){
-                try{
-                    Camera.CameraInfo info=new Camera.CameraInfo();
-                    for(int i=0;i<Camera.getNumberOfCameras();i++){
-                        Camera.getCameraInfo(i,info);
-                        if(info.facing==Camera.CameraInfo.CAMERA_FACING_FRONT){
-                            camera=Camera.open(i);camera.setDisplayOrientation((360-info.orientation-wm.getDefaultDisplay().getRotation()*90+720)%360);
-                            camera.setPreviewTexture(tex);camera.startPreview();return;
-                        }
-                    }
-                    throw new Exception();
-                }catch(Exception e){closeCamera();c.toast("Камера недоступна");}
+                closeCamera();
+                if(preview==null)return;
+                camera=new FrontPreview(c,preview,tex);
+                camera.start();
             }
             public boolean onSurfaceTextureDestroyed(SurfaceTexture t){closeCamera();return true;}
             public void onSurfaceTextureUpdated(SurfaceTexture t){}
-            public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}
+            public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){if(camera!=null)camera.resize();}
         });
         WindowManager.LayoutParams p=params((int)(144*c.getResources().getDisplayMetrics().density));p.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         wm.addView(preview,p);
     }
-    void closeCamera(){if(camera!=null){camera.release();camera=null;}}
+    void closeCamera(){if(camera!=null){camera.close();camera=null;}}
     void draw(){
         if(ink!=null){wm.removeView(ink);ink=null;return;}
         ink=new View(c){
@@ -52,5 +44,16 @@ class Layers {
         };
         wm.addView(ink,params(-1));c.toast("Отключить рисование можно в уведомлении");
     }
-    void close(){closeCamera();if(preview!=null&&preview.isAttachedToWindow())wm.removeView(preview);if(ink!=null&&ink.isAttachedToWindow())wm.removeView(ink);}
+    void close(){
+        closeCamera();
+        TextureView old=preview;
+        View drawing=ink;
+        preview=null;ink=null;
+        if(old!=null)old.setSurfaceTextureListener(null);
+        for(View view:new View[]{old,drawing}){
+            if(view!=null&&(view.isAttachedToWindow()||view.getParent()!=null)){
+                try{wm.removeView(view);}catch(IllegalArgumentException alreadyDetached){}
+            }
+        }
+    }
 }

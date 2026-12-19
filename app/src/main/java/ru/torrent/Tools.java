@@ -111,6 +111,8 @@ final class Tools {
         LinearLayout g=form();
         Switch auto=check("Возобновлять по расписанию",a.policy.auto()),plug=check("Только при зарядке",p.getBoolean("plug",false));
         g.addView(auto);
+        Switch shortest=check("Сначала с меньшим остатком",p.getBoolean("shortest",false));
+        g.addView(shortest);
         note(g,"Запустите нужные задания один раз. Ручная пауза снимает задание с автозапуска.");
         String[] days={"Пн","Вт","Ср","Чт","Пт","Сб","Вс"};
         ToggleButton[] chosen=new ToggleButton[7];
@@ -163,7 +165,7 @@ final class Tools {
             int finish=enabled?Rules.minute(val(until)):a.policy.until();
             String term=val(filter),url=active?feedUrl(val(feed)):p.getString("feed","");
             if(active&&term.length()<2)throw new IOException("Укажите фильтр для автозагрузки");
-            SharedPreferences.Editor change=p.edit();
+            SharedPreferences.Editor change=p.edit().putBoolean("shortest",shortest.isChecked());
             if(!url.equals(p.getString("feed",""))||!term.equals(p.getString("term",""))||!val(omit).equals(p.getString("exclude","")))
                 change.remove("feedCursor");
             change.putBoolean("auto",enabled).putBoolean("plug",plug.isChecked())

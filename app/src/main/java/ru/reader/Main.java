@@ -11,6 +11,15 @@ public class Main extends Desk {
         key("Открыть TXT, Markdown или EPUB",()->pick("*/*",1));
         key("Воспроизведение / пауза",()->{if(playing)stop();else speak();});
         key("Абзацы",()->paragraphs(pos));
+        key("Найти в книге",()->ask("Поиск со следующего абзаца","",value->{
+            String word=value.trim().toLowerCase(Locale.ROOT);
+            if(word.isEmpty())return;
+            for(int i=1;i<=rows.length;i++){
+                int at=(pos+i)%rows.length;
+                if(rows[at].toLowerCase(Locale.ROOT).contains(word)){stop();pos=at;render();return;}
+            }
+            say("Совпадений нет");
+        }));
         key("Закладки и заметки",this::bookmarks);
         key("Скорость",()->menu("Темп",new String[]{"0,75×","1×","1,25×","1,5×"},n->{prefs.edit().putFloat("rate",.75f+n*.25f).apply();if(playing)speak();}));
         key("В дороге • Android Auto",()->{stop();ru.drive.DriveActivity.launch(this);});

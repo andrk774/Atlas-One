@@ -94,7 +94,7 @@ public class Home extends Screen {
                 getWindow().getDecorView().post(()->Scenes.setup(this,ip));
         }
         history=read("history"); channels=read("channels"); stars=read("stars");
-        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        ru.tools.SystemBars.colors(getWindow(),BG,BG);
         shell=box(false);sidebar=box(false);content=box(false);
         sideScroll=new ScrollView(this){
             protected void onMeasure(int w,int h){
@@ -140,7 +140,8 @@ public class Home extends Screen {
             else stream(url);
         });
         root.addView(paste,FULL,AUTO);gap(root,8);
-        root.addView(actions,FULL,AUTO); gap(root,10);
+        root.addView(actions,FULL,AUTO);gap(root,8);
+        root.addView(button("Аудиоцентр",false,v->openAudioCenter()),FULL,AUTO);gap(root,10);
         LinearLayout bar=box(true);
         for(int i=0;i<3;i++){
             final int pos=i;

@@ -62,6 +62,7 @@ public final class Assets extends ContentProvider {
                 StringBuilder actual=new StringBuilder();for(byte b:digest.digest())actual.append(String.format(Locale.ROOT,"%02x",b&255));
                 if(!sha.isEmpty()&&!sha.equalsIgnoreCase(actual.toString()))throw new IOException("SHA-256 не совпадает");
                 if(!part.renameTo(target))throw new IOException("Ошибка записи");
+                try{ApkCompatibility.validate(target,c);}catch(Exception ex){target.delete();throw ex;}
                 return Uri.parse("content://ru.atlas.one.assets").buildUpon().appendPath(id).appendPath(name).build();
             }finally{h.disconnect();if(part.exists())part.delete();}
         }

@@ -23,7 +23,10 @@ public class DeviceCenterTest {
         try(org.robolectric.android.controller.ActivityController<DeviceCenter> c=Robolectric.buildActivity(DeviceCenter.class).setup()){
             DeviceCenter a=c.get();
             ViewGroup root=a.findViewById(android.R.id.content);
-            WebView v=(WebView)((ViewGroup)root.getChildAt(0)).getChildAt(1);
+            ViewGroup panel=(ViewGroup)root.getChildAt(0);
+            WebView v=null;
+            for(int i=0;i<panel.getChildCount();i++)if(panel.getChildAt(i) instanceof WebView)v=(WebView)panel.getChildAt(i);
+            assertNotNull(v);
             assertEquals(DeviceCenter.ORIGIN+"/center",v.getUrl());
             assertFalse(v.getSettings().getAllowFileAccess());assertFalse(v.getSettings().getAllowContentAccess());
             assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);

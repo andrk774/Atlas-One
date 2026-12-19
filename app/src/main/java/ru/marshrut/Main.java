@@ -13,6 +13,7 @@ public class Main extends Desk {
     void init()throws Exception{
         stops=new JSONArray(prefs.getString("route","[]"));
         info.setText("Автономная схема пути по координатам. Записи и заметки остаются на устройстве.");
+        key("Пешком по карте .osm · офлайн",()->{if(stops.length()<2)say("Добавьте начальную и конечную точки");else pick("*/*",27);});
         key("Карта OSM • MBTiles",()->startActivity(new Intent(this,ru.atlas.one.Hub.class).putExtra("map",true)));
         key("Добавить точку",()->ask("Название и заметка","",note->ask("Широта долгота • например 55.75 37.62","",s->{
             double[] xy=coordinates(s);
@@ -20,6 +21,7 @@ public class Main extends Desk {
             stops.put(new JSONArray().put(note).put(Double.toString(xy[0])).put(Double.toString(xy[1])).put(UUID.randomUUID().toString()));store();
         })));
         key("Мои остановки",this::list);
+        key("Навигация по точкам • GPS",()->startActivity(new Intent(this,Navigator.class)));
         key("Android Auto • показ остановок",()->{
             boolean active=prefs.getBoolean("share_route",false);
             confirm(active?"Скрыть остановки с экрана автомобиля?":"Показывать сохранённые названия и координаты в Android Auto? Выбор точки передаст её установленному навигатору.",()->{
@@ -85,7 +87,7 @@ public class Main extends Desk {
                     if(k==1){
                         if(f.exists()){say("Для этой точки запись уже есть");return;}
                         if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},12);return;}
-                        releaseAudio();current=f.getPath();mic=new MediaRecorder();mic.setAudioSource(1);mic.setOutputFormat(2);mic.setAudioEncoder(3);mic.setOutputFile(current);mic.prepare();mic.start();toggle.setVisibility(View.VISIBLE);
+                        releaseAudio();current=f.getPath();mic=android.os.Build.VERSION.SDK_INT>=31?new MediaRecorder(this):new MediaRecorder();mic.setAudioSource(1);mic.setOutputFormat(2);mic.setAudioEncoder(3);mic.setOutputFile(current);mic.prepare();mic.start();toggle.setVisibility(View.VISIBLE);
                     }
                     if(k==2){
                         if(!f.isFile()||f.length()==0){say("Для этой остановки ещё нет записи");return;}
@@ -108,6 +110,15 @@ public class Main extends Desk {
     protected void onStop(){finishNote();releaseAudio();super.onStop();}
     protected void onActivityResult(int c,int r,Intent data){
         if(r!=RESULT_OK||data==null||data.getData()==null)return;
+        if(c==27){
+            String points=stops.toString();Uri uri=data.getData();
+            work(()->{
+                JSONArray saved=new JSONArray(points);JSONArray a=saved.getJSONArray(0),b=saved.getJSONArray(saved.length()-1);
+                try(InputStream in=getContentResolver().openInputStream(uri)){
+                    return FootPaths.read(in).route(new double[]{a.getDouble(1),a.getDouble(2)},new double[]{b.getDouble(1),b.getDouble(2)});
+                }
+            },summary->show("От первой до последней точки",summary));return;
+        }
         if(c==2){
             String before=stops.toString();
             work(()->preview(text(getContentResolver().openInputStream(data.getData())),before),p->{

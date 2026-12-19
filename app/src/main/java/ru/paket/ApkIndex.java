@@ -41,6 +41,16 @@ final class ApkIndex {
         if(!sizes.containsKey("AndroidManifest.xml"))throw new IOException("В APK отсутствует AndroidManifest.xml");
         Collections.sort(entries);Collections.sort(res);Collections.sort(dex);
     }
+    // Android PackageManager only accepts compiled AXML. Keep plain XML viewable.
+    boolean compiledManifest()throws IOException{
+        try(ZipFile z=new ZipFile(source)){
+            ZipEntry entry=z.getEntry("AndroidManifest.xml");
+            if(entry==null||entry.getSize()<8)return false;
+            try(InputStream in=z.getInputStream(entry)){
+                return in.read()==3 && in.read()==0 && in.read()==8 && in.read()==0;
+            }
+        }
+    }
     byte[] bytes(String name,int limit)throws IOException{
         try(ZipFile z=new ZipFile(source)){
             ZipEntry e=z.getEntry(name);

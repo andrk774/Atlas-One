@@ -1,4 +1,17 @@
-# Атлас One 0.24
+# Атлас One 0.27-preview
+
+Ветка для испытаний · Android 8+ · versionCode 29 · [Изменения и ограничения](PATCH_027_RU.md)
+
+## Архив версии 0.26.1-preview
+
+Локальная тестовая версия для Android 8 и новее. Пакет `ru.atlas.one`, versionCode 28. [Исправления и проверки](PATCH_0261_RU.md) · [Функции 0.26](docs/0.26/README.md)
+
+Быстрый доступ через строку поиска на главном экране. Попробуйте «автоматизация», «версии файлов», «сверить папки», «SHA-256» или «GPS».
+
+## Архив версии 0.24
+
+Ссылки и размеры ниже относятся к ранее опубликованным сборкам.
+
 
 Предварительная версия для Android 8 и новее. В приложении 17 разделов.
 
@@ -17,7 +30,7 @@
   <a href="docs/0.24/reader.png"><img src="docs/0.24/reader.png" width="31%" alt="Чтение EPUB"></a>
 </p>
 
-[Что нового, снимки и проверки 0.24](docs/0.24/README.md) · [Предварительный выпуск](https://github.com/andrk774/Atlas-One/releases/tag/v0.24) · [Исходный код 0.24](https://github.com/andrk774/Atlas-One/archive/refs/tags/v0.24.zip) · [SHA-256](SHA256SUMS.txt)
+[Что нового, снимки и проверки 0.24](docs/0.24/README.md) · [Предварительный выпуск](https://github.com/andrk774/Atlas-One/releases/tag/v0.24) · [Исходный код 0.24](https://github.com/andrk774/Atlas-One/archive/refs/tags/v0.24.zip) · [SHA-256](docs/0.24/SHA256SUMS.txt)
 
 [Выпуск 0.23](https://github.com/andrk774/Atlas-One/releases/tag/v0.23) · [APK 0.23](https://github.com/andrk774/Atlas-One/releases/download/v0.23/Atlas-One.apk) · [SHA-256 для 0.23](docs/0.23/SHA256SUMS.txt)
 

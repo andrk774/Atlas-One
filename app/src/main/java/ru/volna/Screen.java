@@ -12,6 +12,19 @@ abstract class Screen extends Activity {
     static final int FULL=-1, AUTO=-2;
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     View menuAnchor;
+    AudioCenter center;
+    void openAudioCenter(){
+        if(kids()||center!=null||this instanceof Player&&((Player)this).hidden)return;
+        center=new AudioCenter(this);center.show();
+    }
+    @Override public void onRequestPermissionsResult(int id,String[] names,int[] results){
+        super.onRequestPermissionsResult(id,names,results);
+        if(center!=null)center.permission(id,results.length>0&&results[0]==0);
+    }
+    @Override protected void onStop(){
+        if(center!=null)center.dismiss();
+        super.onStop();
+    }
     int style,profile;
     protected void onCreate(android.os.Bundle b){
         super.onCreate(b);
@@ -23,7 +36,7 @@ abstract class Screen extends Activity {
         MINT=0xff000000|(accent==0?colors[2]:accent);
         if(style==11){
             if(this instanceof Home){WHITE=0xff142337;DIM=0xff394965;
-                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);}
+                ru.tools.SystemBars.lightIconsOnDark(getWindow(),false,true);}
             else{CARD=0xff263249;BG=0xff090e1c;MINT=0xff73e9da;}
         }
     }

@@ -316,8 +316,9 @@ public class Player extends Screen {
         if(!kids()&&!hidden)choices.addAll(Arrays.asList("На другой экран","Приём пульта • Bluetooth"));
         if(!kids()&&Playlist.valid(uri.toString()))choices.add(requested?"Остановить запись":"Начать запись");
         if(!kids()&&!hidden)choices.addAll(Arrays.asList("Кино • ИИ и озвучка","Инструменты просмотра"));
-        if(!kids()&&!hidden)choices.add("Очередь воспроизведения");
+        if(!kids()&&!hidden)choices.addAll(Arrays.asList("Очередь воспроизведения","Аудиоцентр"));
         Drop.show(this,menuAnchor,"Воспроизведение",choices.toArray(new String[0]),-1,i->{
+            if(choices.get(i).equals("Аудиоцентр")){openAudioCenter();return;}
             if(choices.get(i).equals("Очередь воспроизведения")){panel.editQueue();return;}
             if(choices.get(i).equals("Инструменты просмотра")){extra.menu();return;}if(choices.get(i).equals("Кино • ИИ и озвучка")){voice.menu();return;}if(i==4){pip();return;}
             if(i==5){panel.audio();return;}
@@ -356,6 +357,7 @@ public class Player extends Screen {
         if(cast.resumeAfterSettings&&player!=null){cast.resumeAfterSettings=false;player.play();}
     }
     protected void onStop(){
+        if(audio!=null)audio.stopRhythm();
         background=true;handler.removeCallbacks(tick);handler.removeCallbacks(hide);panel.flush();
         if(requested&&player!=null){player.record(null);requested=false;}
         art.active(false);
