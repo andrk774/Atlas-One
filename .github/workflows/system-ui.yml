@@ -20,8 +20,9 @@ jobs:
           "$sdk" "emulator" "platform-tools" < /dev/null
           image="system-images;android-28;default;x86"
           # Limit approval to the one requested license, image and preview branch.
-          if ! "$sdk" "$image" </dev/null >"$RUNNER_TEMP/image-install.log" 2>&1; then
-            cat "$RUNNER_TEMP/image-install.log"
+          "$sdk" "$image" </dev/null >"$RUNNER_TEMP/image-install.log" 2>&1 || echo "Checking SDK installation status"
+          cat "$RUNNER_TEMP/image-install.log"
+          if [[ ! -s "$ANDROID_HOME/system-images/android-28/default/x86/system.img" ]]; then
             test "$GITHUB_REF" = refs/heads/preview-0.27
             test "$(grep -oE 'License [a-zA-Z0-9_.-]+:' "$RUNNER_TEMP/image-install.log" | sort -u)" = "License android-sdk-preview-license:"
             "$sdk" "$image" <<< y
