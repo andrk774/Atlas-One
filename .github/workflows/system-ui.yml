@@ -16,7 +16,17 @@ jobs:
           set -euo pipefail
           test -c /dev/kvm
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "platform-tools" "system-images;android-28;default;x86"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdk" "emulator" "platform-tools" < /dev/null
+          image="system-images;android-28;default;x86"
+          # Limit approval to the one requested license, image and preview branch.
+          if ! "$sdk" "$image" </dev/null >"$RUNNER_TEMP/image-install.log" 2>&1; then
+            cat "$RUNNER_TEMP/image-install.log"
+            test "$GITHUB_REF" = refs/heads/preview-0.27
+            test "$(grep -oE 'License [a-zA-Z0-9_.-]+:' "$RUNNER_TEMP/image-install.log" | sort -u)" = "License android-sdk-preview-license:"
+            "$sdk" "$image" <<< y
+          fi
+          test -s "$ANDROID_HOME/system-images/android-28/default/x86/system.img"
       - name: Check four fresh boots without installing the application
         run: |
           set -euo pipefail
