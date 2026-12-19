@@ -51,6 +51,7 @@ public class Schedule extends JobService {
     LibVLC engine;
     JobParameters running;
     public boolean onStartJob(JobParameters params){
+        if(ru.atlas.one.BackgroundPage.paused(this,5))return false;
         PersistableBundle b=params.getExtras();long left=b.getLong("end")-System.currentTimeMillis();
         if(left<=0)return false;
         int profile=b.getInt("profile");

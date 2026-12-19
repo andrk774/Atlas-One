@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           export ATLAS_SDK="$ANDROID_HOME" ATLAS_SCRATCH="$RUNNER_TEMP"
-          python3 -B -m unittest discover -s tests/idle026
+          python3 -B -m unittest discover -s tests/idle028
           failed=0
           for i in 1 2 3 4; do
             # A runner may recreate the KVM node when the last guest exits.
@@ -40,7 +40,7 @@ jobs:
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
             test -r /dev/kvm && test -w /dev/kvm || exit 1
             echo "Android 9 x86 cold boot $i of 4"
-            python3 -B tests/idle026/launch.py --check-boot "cold/$i" || failed=1
+            python3 -B tests/idle028/launch.py --check-boot "cold/$i" || failed=1
           done
           python3 - <<'PY'
           import json, pathlib

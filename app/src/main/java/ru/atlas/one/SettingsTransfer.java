@@ -55,6 +55,7 @@ public final class SettingsTransfer extends SheetPage {
                 if(code==1){
                     byte[] plain=exportData(this,desktop,automation).toString().getBytes(StandardCharsets.UTF_8);
                     byte[] sealed=crypt(true,plain,pass);
+                    RestoreTrial.requireEmpty(getContentResolver(),dest);
                     try(OutputStream out=getContentResolver().openOutputStream(dest,"wt")){
                         if(out==null)throw new IOException("Не удалось создать файл");
                         out.write(sealed);
@@ -106,7 +107,7 @@ public final class SettingsTransfer extends SheetPage {
             JSONObject data=new JSONObject();
             for(Map.Entry<String,?> entry:c.getSharedPreferences(name,0).getAll().entrySet()){
                 String k=entry.getKey();
-                if(name.equals(HOME)?RuleJob.allowed(k):k.matches("(rule|else)[0-5]"))data.put(k,entry.getValue());
+                if(name.equals(HOME)?RuleJob.allowed(k):k.matches("(rule|else|draft)[0-5]"))data.put(k,entry.getValue());
             }
             root.put(name,data);
         }
@@ -114,7 +115,7 @@ public final class SettingsTransfer extends SheetPage {
     }
     static boolean valid(String key,Object value,boolean home){
         if(!home){
-            if(!(value instanceof Integer)||!key.matches("(rule|else)[0-5]"))return false;
+            if(!(value instanceof Integer)||!key.matches("(rule|else|draft)[0-5]"))return false;
             int n=(Integer)value;
             if(key.startsWith("else"))return n>=0&&n<=3;
             return n>=0&&n<40000&&n/1000%10<5&&n/100%10<(n>=10000?3:4)&&n%100<Section.values().length;
@@ -135,13 +136,13 @@ public final class SettingsTransfer extends SheetPage {
         return value instanceof Integer&&(Integer)value>=0&&(Integer)value<=(key.equals("columns")?6:key.equals("motion")?2:3);
     }
     static synchronized void apply(Context c,JSONObject root,boolean home,boolean rules)throws Exception{
-        List<SharedPreferences.Editor> edits=new ArrayList<>();
+        List<SharedPreferences.Editor> edits=new ArrayList<>(),undo=new ArrayList<>();
         for(String name:new String[]{HOME,RULES}){
             boolean desktop=HOME.equals(name);
             if(!(desktop?home:rules)||!root.has(name))continue;
             SharedPreferences db=c.getSharedPreferences(name,0);
             SharedPreferences.Editor edit=db.edit();JSONObject group=root.getJSONObject(name);
-            for(String key:db.getAll().keySet())if(desktop?RuleJob.allowed(key):key.matches("(rule|else)[0-5]"))edit.remove(key);
+            for(String key:db.getAll().keySet())if(desktop?RuleJob.allowed(key):key.matches("(rule|else|draft)[0-5]"))edit.remove(key);
             for(Iterator<String> it=group.keys();it.hasNext();){
                 String k=it.next();Object v=group.get(k);
                 if(!valid(k,v,desktop))throw new IOException("Некорректные настройки");
@@ -149,10 +150,23 @@ public final class SettingsTransfer extends SheetPage {
                 else if(v instanceof Boolean)edit.putBoolean(k,(Boolean)v);
                 else edit.putString(k,(String)v);
             }
-            edits.add(edit);
+            SharedPreferences.Editor restore=db.edit();
+            for(Iterator<String> it=group.keys();it.hasNext();)restore.remove(it.next());
+            for(Map.Entry<String,?> old:db.getAll().entrySet()){
+                String k=old.getKey();Object v=old.getValue();
+                if(!(desktop?RuleJob.allowed(k):k.matches("(rule|else|draft)[0-5]")))continue;
+                if(v instanceof Integer)restore.putInt(k,(Integer)v);
+                else if(v instanceof Boolean)restore.putBoolean(k,(Boolean)v);
+                else if(v instanceof String)restore.putString(k,(String)v);
+            }
+            edits.add(edit);undo.add(restore);
         }
         if(edits.isEmpty())throw new IOException("Выбранных разделов в файле нет");
-        for(SharedPreferences.Editor e:edits)if(!e.commit())throw new IOException("Ошибка сохранения");
+        for(int i=0;i<edits.size();i++)if(!edits.get(i).commit()){
+            boolean ok=true;
+            for(int j=i;j>=0;j--)ok&=undo.get(j).commit();
+            throw new IOException(ok?"Ошибка записи. Изменения отменены":"Ошибка диска. Проверьте настройки");
+        }
         if(rules&&root.has(RULES))RuleJob.recover(c);
     }
 }

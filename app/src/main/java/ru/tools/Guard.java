@@ -26,6 +26,7 @@ public class Guard extends Application implements Application.ActivityLifecycleC
         }
     }
     public void onActivityStarted(Activity a){
+        ru.atlas.one.SectionAppearance.install(a);
         int choice=getSharedPreferences("atlas.one.launcher",0).getInt("font",0);
         if(choice>0&&choice<4)font(a.findViewById(android.R.id.content),new String[]{"sans-serif","serif","sans-serif-condensed","monospace"}[choice]);
         if(Build.VERSION.SDK_INT<28||!Hub.prefs(a).getBoolean("lock",false)||unlocked.contains(a)||asking.containsKey(a))return;

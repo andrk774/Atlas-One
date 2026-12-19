@@ -62,17 +62,7 @@ abstract class Desk extends Activity {
         v.setMinHeight(dp(54));v.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);v.setFocusable(true);
         v.setPaddingRelative(dp(18),dp(13),dp(17),dp(13));v.setCompoundDrawablePadding(dp(10));
         if(first)v.setTypeface(Typeface.DEFAULT_BOLD);
-        Drawable arrow=new Drawable(){
-            final Paint line=new Paint(Paint.ANTI_ALIAS_FLAG);
-            public void draw(Canvas c){
-                c.save();c.translate(getBounds().left,getBounds().top);c.scale(getBounds().width()/20f,getBounds().height()/20f);
-                line.setColor(first?0xff081721:ink);line.setStrokeWidth(2);line.setStrokeCap(Paint.Cap.ROUND);
-                if(first)c.drawLine(3,10,16,10,line);c.drawLine(10,4,16,10,line);c.drawLine(16,10,10,16,line);c.restore();
-            }
-            public void setAlpha(int alpha){line.setAlpha(alpha);}
-            public void setColorFilter(ColorFilter f){line.setColorFilter(f);}
-            public int getOpacity(){return PixelFormat.TRANSLUCENT;}
-        };
+        Drawable arrow=ru.tools.StudioUI.arrow(first?0xff081721:ink,first);
         arrow.setBounds(0,0,dp(18),dp(18));v.setCompoundDrawablesRelative(null,null,arrow,null);
         v.setOnClickListener(x->{try{action.run();}catch(Exception e){error(e);}});
         ((LinearLayout.LayoutParams)v.getLayoutParams()).topMargin=dp(9);return v;

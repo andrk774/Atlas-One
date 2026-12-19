@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
             observe.run(self.o)
     def test_schedule(self):
         self.simulate()
-        (self.o/'supervisor.json').write_text(json.dumps(dict(serial=observe.SERIAL,expected_sha256=observe.EXPECTED,stage='complete')))
+        (self.o/'supervisor.json').write_text(json.dumps(dict(version=observe.VERSION,serial=observe.SERIAL,expected_sha256=observe.EXPECTED,stage='complete')))
         self.assertEqual(review.check(self.o)['verdict'],'complete')
         with self.assertRaises(FileExistsError):self.simulate()
     def fail_at(self,hook,cause):
@@ -36,7 +36,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(json.loads((self.o/'status.json').read_text())['status'],'interrupted')
     def test_system_hang_does_not_pass_after_recovery(self):
         self.simulate()
-        (self.o/'supervisor.json').write_text(json.dumps(dict(serial=observe.SERIAL,expected_sha256=observe.EXPECTED,stage='complete',boot_anr=True)))
+        (self.o/'supervisor.json').write_text(json.dumps(dict(version=observe.VERSION,serial=observe.SERIAL,expected_sha256=observe.EXPECTED,stage='complete',boot_anr=True)))
         result=review.check(self.o)
         self.assertEqual(result['verdict'],'invalid')
         self.assertIn('failed boot',result['errors'])
@@ -68,13 +68,13 @@ class Tests(unittest.TestCase):
     def test_system_ui(self):self.fail_at(lambda:self.ev.add(('T','am_anr','com.android.systemui')),'system_event')
     def test_wrong_reference(self):
         self.simulate()
-        (self.o/'supervisor.json').write_text(json.dumps(dict(serial=observe.SERIAL,expected_sha256='0'*64,stage='complete')))
+        (self.o/'supervisor.json').write_text(json.dumps(dict(version=observe.VERSION,serial=observe.SERIAL,expected_sha256='0'*64,stage='complete')))
         self.assertEqual(review.check(self.o)['verdict'],'invalid')
     def test_old_run_stale(self):
         with self.assertRaisesRegex(RuntimeError,'SIGTERM'):self.simulate(lambda:observe.on_stop(signal.SIGTERM,None))
         s=json.loads((self.o/'status.json').read_text());s['status']='running'
         (self.o/'status.json').write_text(json.dumps(s))
-        (self.o/'supervisor.json').write_text(json.dumps(dict(serial=observe.SERIAL,stage='monitoring',updated_utc=s['updated_utc'],boot_id='old host',host_pid=0,emulator_pid=0)))
+        (self.o/'supervisor.json').write_text(json.dumps(dict(version=observe.VERSION,serial=observe.SERIAL,stage='monitoring',updated_utc=s['updated_utc'],boot_id='old host',host_pid=0,emulator_pid=0)))
         errors=review.check(self.o,self.epoch+timedelta(hours=1))['errors']
         self.assertIn('stale status',errors)
         self.assertIn('host restarted',errors)

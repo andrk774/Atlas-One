@@ -12,6 +12,9 @@ public class Main extends Desk {
             work(()->{
                 try(java.io.InputStream in=file==null?getAssets().open("language/travel.tsv"):getContentResolver().openInputStream(file)){
                     java.util.function.BooleanSupplier stop=()->generation!=request||Thread.currentThread().isInterrupted();
+                    Runtime vm=Runtime.getRuntime();
+                    long spare=vm.maxMemory()-vm.totalMemory()+vm.freeMemory();
+                    if(spare<20L*1024*1024)return "Недостаточно памяти для загрузки. Откройте поиск по карточкам.";
                     return LocalLanguage.read(in,stop).generate(text,new Random(),stop);
                 }catch(java.io.InterruptedIOException cancelled){return "";}
                 catch(OutOfMemoryError limit){return "Не хватает памяти. Используйте меньшую модель или поиск по карточкам.";}

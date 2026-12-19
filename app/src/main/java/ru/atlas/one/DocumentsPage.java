@@ -127,14 +127,16 @@ public final class DocumentsPage extends SheetPage {
             if(items.isEmpty()){status.setText("Снимков пока нет");return;}
             new FieldDialog(this).setTitle("Версии").setItems(items.values().toArray(new String[0]),(d,k)->{
                 String id=new ArrayList<>(items.keySet()).get(k);selected=id;
-                new FieldDialog(this).setTitle(items.get(id)).setItems(new String[]{"Восстановить копию","Удалить снимок"},(x,n)->{
-                    if(n==0)work(()->{
+                new FieldDialog(this).setTitle(items.get(id)).setItems(new String[]{"Восстановить копию","Пробное восстановление","Удалить снимок"},(x,n)->{
+                    if(n<2)work(()->{
                         JSONObject doc=meta(id);
-                        try(InputStream in=new FileInputStream(new File(versions,id))){
-                            if(!digest(in,null).equals(doc.getString("sha")))throw new IOException("Нарушена целостность");
-                        }
-                        return valid(doc.getString("name"));
-                    },name->saveAs(RESTORE,name));
+                        String title=valid(doc.getString("name"));
+                        String check=RestoreTrial.check(getCacheDir(),new File(versions,id),doc.getString("sha"),FileOutputStream::new);
+                        return new String[]{title,check};
+                    },result->{
+                        status.setText(result[1]);
+                        if(n==0)confirm("Сохранить отдельную копию?",result[0]+"\n"+result[1],()->saveAs(RESTORE,result[0]));
+                    });
                     else confirm("Удалить снимок?",items.get(id),()->{
                         File data=new File(versions,id);
                         boolean ok=(!data.exists()||data.delete())&&new File(versions,id+".json").delete();
@@ -284,12 +286,14 @@ public final class DocumentsPage extends SheetPage {
         if(code==SNAP)work(()->snapshot(u),status::setText);
         if(code==RESTORE||code==EXPORT)work(()->{
             if(code==EXPORT&&report.isEmpty())throw new IOException("Выберите файлы повторно");
+            RestoreTrial.requireEmpty(getContentResolver(),u);
             try(OutputStream out=getContentResolver().openOutputStream(u)){
                 if(out==null)throw new IOException("Запись недоступна");
                 if(code==RESTORE)try(InputStream in=new FileInputStream(new File(versions,selected))){
                     if(!digest(in,out).equals(meta(selected).getString("sha")))throw new IOException("Ошибка проверки");
                 }else out.write(report.getBytes("UTF-8"));
             }
+            if(code==RESTORE&&!hash(u).equals(meta(selected).getString("sha")))throw new IOException("Ошибка проверки результата");
             return "Копия записана";
         },status::setText);
         if(code==LEFT){left=u;status.setText("Теперь выберите вторую папку");}

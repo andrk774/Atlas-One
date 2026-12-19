@@ -70,21 +70,24 @@ public final class LightJob extends JobService {
                 plan(this,slot,1-(job-BASE)%2,rule);planned=true;
                 ConnectivityManager cm=getSystemService(ConnectivityManager.class);
                 NetworkCapabilities active=cm.getNetworkCapabilities(cm.getActiveNetwork());
-                if(!fresh(System.currentTimeMillis(),p.getExtras().getLong("target")))report="Время прошло";
+                if(ru.atlas.one.BackgroundPage.paused(this,4))report="Пауза модуля";
+                else if(!fresh(System.currentTimeMillis(),p.getExtras().getLong("target")))report="Время прошло";
                 else if(active==null||!active.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))report="Нет Wi-Fi";
                 else{
                     JSONArray original=rule.getJSONArray("devices");
-                    int done=0;
+                    int done=0;StringBuilder failures=new StringBuilder();
                     for(int i=0;i<original.length();i++){
                         if(Thread.currentThread().isInterrupted()||!raw.equals(store.db.getString(key,"")))break;
                         String d=original.getString(i);
+                        int before=done;
                         if(!store.targets(rule.getString("label")).contains(d)||!LightStore.wled(d))continue;
                         try{
                             boolean on=rule.getBoolean("on");
                             if(Lights.exchange(d,new JSONObject().put("on",on)).getBoolean("on")==on)done++;
                         }catch(Exception ignored){}
+                        if(done==before)failures.append("\nНе подтверждено · ").append(store.label(d));
                     }
-                    report="Подтверждено "+done+" из "+original.length();
+                    report="Подтверждено "+done+" из "+original.length()+failures;
                 }
             }catch(Exception error){report=planned?"Ошибка соединения":"Повтор не запланирован";}
             String text=report;Thread current=Thread.currentThread();

@@ -99,7 +99,7 @@ public class Main extends Desk {
         key("Удалить временные копии",()->confirm("Удалить ZIP и прерванную загрузку?",()->{
             if(!busy&&!sending){
                 if((pack.exists()&&!pack.delete())||(partial.exists()&&!partial.delete())){say("Не удалось удалить все файлы");return;}
-                put("tag","");say("Копии удалены");
+                put("tag","");put("checkpoint","");say("Копии удалены");
             }
         }));
         if("ru.most.SEND".equals(getIntent().getAction()))onActivityResult(1,RESULT_OK,getIntent());
@@ -272,6 +272,13 @@ public class Main extends Desk {
         }).start();
         return "Введите на получателе через пробел\n"+address+"\n\nОжидание до 15 минут • "+pack.length()+" байт";
     }
+    static String checkpoint(File file,String expected)throws Exception{
+        return expected+"/"+file.length()+"/"+digest(file);
+    }
+    static boolean validCheckpoint(File file,String tag,String previous)throws Exception{
+        if(!file.isFile()||!tag.matches("[a-f0-9]{64}"))return false;
+        return previous.isEmpty()?digest(file).equals(tag):previous.equals(checkpoint(file,tag));
+    }
     void receive(String value){receive(value,false);}
     void receive(String value,boolean replace){
         int job=++transferId;
@@ -290,6 +297,7 @@ public class Main extends Desk {
                         throw new java.security.cert.CertificateException("Отпечаток не совпадает");
                     }
                 };
+                if(!replace&&partial.length()>0&&!validCheckpoint(partial,get("tag"),get("checkpoint")))return false;
                 SSLContext ctx=SSLContext.getInstance("TLS");ctx.init(null,new TrustManager[]{pin},null);
                 try(SSLSocket s=(SSLSocket)ctx.getSocketFactory().createSocket()){
                     synchronized(this){if(job!=transferId)return false;active=s;}
@@ -306,15 +314,29 @@ public class Main extends Desk {
                     if(!append&&!status.startsWith("HTTP/1.1 200")||count<0||count>partial.getUsableSpace()-16000000||!tag.matches("[a-f0-9]{64}"))throw new IOException("Ошибка данных или мало места");
                     if(!append&&start>0)return false;
                     if(job!=transferId)return false;
-                    try(OutputStream out=new FileOutputStream(partial,append)){
-                        put("tag",tag);
-                        Transfer.copy(in,out,count,append?start:0,()->job!=transferId,meter(job,"Получение"));
-                    }
-                    if(!digest(partial).equals(tag)){put("tag","");throw new IOException("Не совпала SHA-256");}
+                    File target=replace?File.createTempFile("incoming-",".part",getFilesDir()):partial;
+                    try{
+                        if(!replace)put("tag",tag);
+                        try(FileOutputStream out=new FileOutputStream(target,append)){
+                            Transfer.copy(in,out,count,append?start:0,()->job!=transferId,meter(job,"Получение"));
+                            out.getFD().sync();
+                        }catch(IOException failure){
+                            if(!replace&&target.length()>0)put("checkpoint",checkpoint(target,tag));
+                            throw failure;
+                        }
+                        if(!digest(target).equals(tag)){
+                            if(!replace){put("tag","");put("checkpoint","");}
+                            throw new IOException("Не совпала SHA-256");
+                        }
+                        if(job!=transferId)throw new InterruptedIOException("Остановлено");
+                        if(replace)java.nio.file.Files.move(target.toPath(),partial.toPath(),
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        prefs.edit().putString("tag",tag).remove("checkpoint").apply();
+                    }finally{if(replace)target.delete();}
                 }return true;
             }finally{busy=false;}
         },done->{if(job!=transferId)return;
-            if(!done){info.setText("Другая копия или продолжение недоступно");
+            if(!done){info.setText("Копия изменилась или нет подтверждённой контрольной точки");
                 confirm("Предыдущая загрузка останется на устройстве до подтверждения. Начать заново и заменить временную копию?",()->{if(job==transferId&&!busy&&!sending)receive(value,true);});return;}
             info.setText("SHA-256 совпадает");
             menu("Получено",new String[]{"Сравнить с папкой и извлечь","Сохранить ZIP"},k->{

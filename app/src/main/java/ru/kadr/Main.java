@@ -74,6 +74,7 @@ public class Main extends Base {
         option("size",new String[]{"480p","720p","1080p","1440p","2160p"},1);option("fps",new String[]{"24 кадр/с","30 кадр/с","60 кадр/с"},1);option("bits",new String[]{"2 Мбит/с","4 Мбит/с","8 Мбит/с","12 Мбит/с"},1);
         space(body,6);actions=box(true);body.addView(actions);
         toggle("Автоподбор по кодеку и пробной записи","autoQuality");
+        body.addView(button("Черновики прерванных записей",false,this::drafts));
         body.addView(button("Сбросить результат пробы",false,()->{
             settings.edit().remove("pressure").apply();toast("Для новой пробы прокручивайте экран");
         }));
@@ -157,11 +158,41 @@ public class Main extends Base {
         if(code==9&&exporting!=null&&data.getData()!=null){
             File src=exporting;exporting=null;
             job(()->{
+                ru.atlas.one.RestoreTrial.requireEmpty(getContentResolver(),data.getData());
                 try(InputStream in=new FileInputStream(src);OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
                     if(out==null)throw new IOException("Нет доступа");copy(in,out,Long.MAX_VALUE);
                 }return true;
             },ok->toast("Файл экспортирован"));
         }
+    }
+    static boolean draft(File f){
+        return f.isFile()&&f.length()>0&&f.getName().matches("capture-[0-9]+[.]part")&&!java.nio.file.Files.isSymbolicLink(f.toPath());
+    }
+    void drafts(){
+        if(Capture.running){toast("Сначала завершите запись");return;}
+        job(()->{
+            File[] files=Video.dir(this).listFiles(Main::draft);
+            if(files==null)return new File[0];
+            Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed());
+            return files;
+        },files->{
+            if(files.length==0){toast("Нет незавершённых записей");return;}
+            String[] labels=Arrays.stream(files).map(f->android.text.format.DateFormat.format("dd.MM.yyyy HH:mm:ss",f.lastModified())+" · "+f.length()/1024+" КиБ").toArray(String[]::new);
+            menu("Черновики",labels,i->{
+                File f=files[i];
+                job(()->RecordingCheck.inspect(f,false),issue->{
+                    ru.tools.FieldDialog dialog=new ru.tools.FieldDialog(this).setTitle("Проверка фрагмента");
+                    dialog.setMessage(labels[i]+"\n"+(issue.isEmpty()?"Проверены начальный и конечный кадры. Оригинал останется в черновиках.":issue));
+                    if(RecordingCheck.verified(issue))dialog.setPositiveButton("Восстановить MP4",(d,k)->{
+                        exporting=f;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
+                            .putExtra(Intent.EXTRA_TITLE,"Восстановлено-"+f.lastModified()+".mp4"),9);
+                    });
+                    dialog.setNeutralButton("Удалить…",(d,k)->new ru.tools.FieldDialog(this).setTitle("Удалить черновик?")
+                        .setMessage(labels[i]).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,n)->toast(f.delete()?"Удалён":"Не удалён")).show());
+                    dialog.setNegativeButton("Закрыть",null).show();
+                });
+            });
+        });
     }
     void refresh(){
         int current=++generation;

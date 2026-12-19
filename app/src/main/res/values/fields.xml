@@ -1,4 +1,7 @@
 <resources>
+    <item type="id" name="section_theme" />
+    <item type="id" name="section_surface" />
+    <item type="id" name="sheet_scroll" />
     <item type="id" name="field_label" />
     <item type="id" name="field_title" />
     <item type="id" name="field_close" />

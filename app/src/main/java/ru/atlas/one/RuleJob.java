@@ -19,7 +19,9 @@ public final class RuleJob extends JobService {
             JobInfo.Builder b=new JobInfo.Builder(RulesPage.BASE+slot,new ComponentName(c,RuleJob.class));
             b.setPersisted(true);
             b.setPeriodic(RulesPage.MINUTES[period]*60000L);
-            return c.getSystemService(JobScheduler.class).schedule(b.build())==JobScheduler.RESULT_SUCCESS;
+            if(c.getSystemService(JobScheduler.class).schedule(b.build())!=JobScheduler.RESULT_SUCCESS)return false;
+            c.getSharedPreferences("atlas.rules",0).edit().putLong("due"+slot,System.currentTimeMillis()+RulesPage.MINUTES[period]*60000L).apply();
+            return true;
         }catch(RuntimeException ex){return false;}
     }
     public static void recover(Context c){
@@ -38,7 +40,12 @@ public final class RuleJob extends JobService {
         int value=getSharedPreferences("atlas.rules",0).getInt("rule"+slot,0);
         if(value<10000||BackgroundPage.paused(this,0))return false;
         FutureTask<Void> f=new FutureTask<Void>(()->{
-            evaluate(this,slot,value/1000%10,value/100%10);
+            SharedPreferences db=getSharedPreferences("atlas.rules",0);
+            if(value!=db.getInt("rule"+slot,0)||BackgroundPage.paused(this,0))return null;
+            long now=System.currentTimeMillis(),due=db.getLong("due"+slot,0);
+            db.edit().putLong("due"+slot,now+RulesPage.MINUTES[value/10000]*60000L).apply();
+            evaluate(this,slot,value/1000%10,value/100%10,db.getInt("else"+slot,0),
+                due==0?"Срок неизвестен":"Задержка относительно плана · "+Math.max(0,now-due)/1000+" с");
             return null;
         }){
             @Override protected void done(){getMainExecutorCompat().execute(()->{
@@ -109,10 +116,13 @@ public final class RuleJob extends JobService {
         return evaluate(c,n,cond,op,c.getSharedPreferences("atlas.rules",0).getInt("else"+n,0));
     }
     static synchronized String evaluate(Context c,int n,int cond,int op,int otherwise){
+        return evaluate(c,n,cond,op,otherwise,"Вручную");
+    }
+    private static synchronized String evaluate(Context c,int n,int cond,int op,int otherwise,String timing){
         String result;
         try{result=perform(c,cond,op,otherwise);}catch(Exception ex){result="Ошибка • "+ex.getClass().getSimpleName();}
         SharedPreferences db=c.getSharedPreferences("atlas.rules",0);
-        String log=java.text.DateFormat.getDateTimeInstance().format(new Date())+" · "+(n+1)+"\n"+result+"\n\n"+db.getString("log","");
+        String log=java.text.DateFormat.getDateTimeInstance().format(new Date())+" · "+(n+1)+" · "+timing+"\n"+result+"\n\n"+db.getString("log","");
         db.edit().putString("log",log.substring(0,Math.min(6000,log.length()))).apply();return result;
     }
 }

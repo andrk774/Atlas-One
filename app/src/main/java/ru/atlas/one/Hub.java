@@ -64,12 +64,14 @@ public final class Hub extends Activity {
         row("Умный дом","Home Assistant, Matter, Aqara и MQTT",home::connect);
         row("Освещение","WLED, комнаты, музыка и эффекты",()->open(ru.volna.LightActivity.class));
         title("Локальные инструменты");
+        row("Все загрузки","Релизы, серверы и торренты",()->open(ru.torrent.DownloadPage.class));
         row("Объекты на фото","Камера или файл • распознавание без сети",this::vision);
         row("Карта OpenStreetMap","Открыть растровую карту MBTiles",workbench::map);
         row("Редактор SQLite","Изменить копию базы и сохранить отдельно",workbench::edit);
         row("Мои пароли","Шифрование на устройстве • Android Keystore",vault::unlock);
         row("Файлы и SSH","Вкладки, зашифрованные копии, дубликаты и журнал",()->open(ru.atlas.FilesActivity.class));
         title("Сеть и диагностика");
+        row("Отчёт диагностики","Сначала показать данные",()->PrivateReport.preview(this));
         row("Расход трафика","Приложения за последние 24 часа",this::traffic);
         row("Wi-Fi и DNS","Сигнал, диапазон и системный DNS",this::network);
         row("Профили VPN","Добавить или изменить в Android",()->settings(Settings.ACTION_VPN_SETTINGS));

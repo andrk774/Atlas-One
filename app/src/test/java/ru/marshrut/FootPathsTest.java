@@ -21,4 +21,10 @@ public class FootPathsTest {
         assertTrue(map.route(new double[]{.01,.01},new double[]{0,0}).contains("налево"));
     }
     @Test(expected=IOException.class)public void outside()throws Exception{paths().route(new double[]{5,5},new double[]{0,0});}
+
+    @Test public void deviationFromPathAndNewStartingPoint()throws Exception{
+        assertTrue(Navigator.deviation(.01,0,0,0,.01,.01)>700);
+        assertEquals(0,Navigator.deviation(.005,.005,0,0,.01,.01),.01);
+        assertTrue(paths().route(new double[]{.01,0},new double[]{.01,.01}).contains("1112 м"));
+    }
 }

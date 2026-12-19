@@ -35,6 +35,9 @@ public final class Assets extends ContentProvider {
             &&(h.equals("github.com")||h.equals("gitlab.com")||h.endsWith(".githubusercontent.com"));
     }
     static Uri download(Context c,String url,String sha,long size,String name)throws Exception{
+        return ru.tools.Downloads.run("HTTPS","Кэш релизов / "+name,()->fetch(c,url,sha,size,name));
+    }
+    private static Uri fetch(Context c,String url,String sha,long size,String name)throws Exception{
         File dir=c.getCacheDir();File[] stale=dir.listFiles();
         if(stale!=null)for(File f:stale)if(f.getName().matches("[a-f0-9-]{36}\\.(apk|part)")&&System.currentTimeMillis()-f.lastModified()>TTL)f.delete();
         String id=UUID.randomUUID().toString();File part=new File(dir,id+".part"),target=new File(dir,id+".apk");
@@ -51,7 +54,7 @@ public final class Assets extends ContentProvider {
                 if(len>max||size>max)throw new IOException("Мало места или APK больше 1 ГиБ");
                 if(len<0&&size<0&&sha.isEmpty())throw new IOException("Неизвестны размер и сумма файла");
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                try(InputStream in=h.getInputStream();OutputStream out=new FileOutputStream(part)){
+                try(InputStream in=ru.tools.Downloads.track(h.getInputStream());OutputStream out=new FileOutputStream(part)){
                     byte[] buf=new byte[65536];int n;
                     while((n=in.read(buf))>=0){
                         if((total+=n)>max)throw new IOException("Недостаточно места");

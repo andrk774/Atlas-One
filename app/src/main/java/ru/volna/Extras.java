@@ -41,6 +41,17 @@ class Extras {
     static String output(Screen p){
         String manual=p.prefs().getString("fixedRoute","");
         if(!manual.isEmpty())return manual;
+        String auto=detected(p);
+        return resolveProfile(p.prefs(),auto);
+    }
+    static String resolveProfile(SharedPreferences prefs,String auto){
+        String linked=prefs.getString(binding(auto),"");
+        if(!linked.isEmpty())return linked;
+        if("Общий".equals(auto))return prefs.getString("lastManual",auto);
+        return auto;
+    }
+    static String binding(String identity){return "outputProfile."+identity;}
+    static String detected(Screen p){
         try{
             if(android.os.Build.VERSION.SDK_INT>=33){
                 List<AudioDeviceInfo> list=p.getSystemService(AudioManager.class).getAudioDevicesForAttributes(
@@ -49,7 +60,8 @@ class Extras {
                     AudioDeviceInfo d=list.get(0);
                     if(d.getType()==AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)return "Динамик";
                     String address=d.getAddress();
-                    return d.getType()+" • "+d.getProductName()+(address==null||address.isEmpty()?"":" · "+Integer.toHexString(address.hashCode()));
+                    if(address==null||address.isEmpty()||address.matches("(?i)(00|02)(:00){5}"))return "Общий";
+                    return d.getType()+" • "+d.getProductName()+" · "+Integer.toHexString(address.hashCode());
                 }
             }
         }catch(RuntimeException unavailable){}

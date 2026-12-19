@@ -21,7 +21,7 @@ public abstract class SheetPage extends Activity {
     protected void showPage(String title,String info){
         FrameLayout screen=new FrameLayout(this);
         screen.setBackgroundColor(0xffeef2f8);
-        ScrollView scroller=new ScrollView(this);
+        ScrollView scroller=new ScrollView(this);scroller.setId(R.id.sheet_scroll);
         screen.addView(scroller,new FrameLayout.LayoutParams(getResources().getConfiguration().screenWidthDp>720?dp(720):FrameLayout.LayoutParams.MATCH_PARENT,-1,Gravity.CENTER_HORIZONTAL));
         if(Build.VERSION.SDK_INT>=30)screen.setOnApplyWindowInsetsListener((v,in)->{
             Insets i=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
@@ -33,7 +33,7 @@ public abstract class SheetPage extends Activity {
         back.setFocusable(true);back.setMinHeight(dp(48));back.setGravity(Gravity.CENTER_VERTICAL);back.setOnClickListener(v->finish());header.addView(back);
         TextView h=Fields.heading(this,title);h.setTextSize(23);h.setPadding(0,dp(4),0,dp(16));header.addView(h);
         View rule=new View(this);rule.setBackgroundColor(Fields.RULE);header.addView(rule,-1,Math.max(1,dp(1)));
-        status=Fields.note(this,info);header.addView(status);page.addView(header);setContentView(screen);
+        status=Fields.note(this,info);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);header.addView(status);page.addView(header);setContentView(screen);
     }
     protected TextView choiceRow(String label,Runnable click){
         LinearLayout box=Fields.section(this);
@@ -41,6 +41,12 @@ public abstract class SheetPage extends Activity {
         value.setTextColor(Fields.INK);value.setCompoundDrawablesWithIntrinsicBounds(0,0,android.R.drawable.arrow_down_float,0);
         if(value.getCompoundDrawables()[2]!=null)value.getCompoundDrawables()[2].mutate().setTint(Fields.BLUE);
         value.setCompoundDrawablePadding(dp(8));
+        box.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+            @Override public void onInitializeAccessibilityNodeInfo(View host,android.view.accessibility.AccessibilityNodeInfo node){
+                super.onInitializeAccessibilityNodeInfo(host,node);
+                node.setClassName(Spinner.class.getName());node.setContentDescription(label+", "+value.getText());
+            }
+        });
         box.setFocusable(true);box.setMinimumHeight(dp(58));box.setGravity(Gravity.CENTER_VERTICAL);
         box.setOnClickListener(v->{if(!busy)click.run();});
         box.setOnFocusChangeListener((v,f)->{GradientDrawable d=(GradientDrawable)v.getBackground();d.setStroke(f?dp(2):dp(1),f?Fields.BLUE:Fields.RULE);});

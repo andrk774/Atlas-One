@@ -19,6 +19,19 @@ public final class CastService extends Service {
     private SSLServerSocket server;
     private volatile SSLSocket peer;
     private boolean sound;
+    static final class Grant {
+        final String recipient;
+        final long since=SystemClock.elapsedRealtime();
+        volatile boolean sound,remote;
+        Grant(String who,boolean audio,boolean controls){recipient=who;sound=audio;remote=controls;}
+        void revoke(boolean audio){if(audio)sound=false;else remote=false;}
+        String description(){
+            long seconds=(SystemClock.elapsedRealtime()-since)/1000;
+            return recipient+" · "+seconds/60+" мин "+seconds%60+" с\nЭкран · разрешён\nЗвук · "+(sound?"разрешён":"выключен или недоступен")+"\nПульт · "+(remote?"разрешён":"выключен");
+        }
+    }
+    static volatile Grant active;
+    private Grant grant;
     private long until;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private MediaProjection projection;
@@ -55,6 +68,7 @@ public final class CastService extends Service {
             int w=Math.max(2,(int)(dm.widthPixels*factor)),h=Math.max(2,(int)(dm.heightPixels*factor));
             reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
             display=projection.createVirtualDisplay("Atlas",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,null);
+            active=grant=new Grant(peer.getInetAddress().getHostAddress(),sound,media);
             thread=new Thread(()->send(w,h,m,media),"Atlas cast");thread.start();
         }catch(Exception e){stopSelf();}
         return START_NOT_STICKY;
@@ -93,12 +107,14 @@ public final class CastService extends Service {
         finally{stopSelf();}
     }
     private void stream(int w,int h,int mode,boolean controls,String ticket)throws Exception{
-        AudioRecord audio=sound?PlaybackPipe.capture(projection):null;
+        AudioRecord audio=grant.sound?PlaybackPipe.capture(projection):null;
+        if(audio==null)grant.revoke(true);
+        boolean audioChannel=audio!=null;
         try{
             peer.setSoTimeout(6500);
             DataOutputStream out=new DataOutputStream(new BufferedOutputStream(peer.getOutputStream()));
             DataInputStream in=new DataInputStream(peer.getInputStream());
-            out.writeBoolean(controls);out.writeBoolean(audio!=null);out.writeUTF(ticket);out.flush();
+            out.writeBoolean(controls&&grant.remote);out.writeBoolean(audio!=null);out.writeUTF(ticket);out.flush();
             byte[] pcm=new byte[PlaybackPipe.MAX];
             int maxQuality=58+10*mode,quality=maxQuality,fps=5+mode*5;
             Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),padded=null;
@@ -119,14 +135,22 @@ public final class CastService extends Service {
                 }
                 buf.reset();
                 if(ready)bitmap.compress(Bitmap.CompressFormat.JPEG,quality,buf);
-                if(audio!=null){
-                    int count=audio.read(pcm,0,pcm.length,AudioRecord.READ_NON_BLOCKING);
-                    if(count<0)throw new IllegalStateException("Захват звука остановлен");
+                if(audioChannel){
+                    int count=0;
+                    if(audio!=null&&grant.sound){
+                        try{count=audio.read(pcm,0,pcm.length,AudioRecord.READ_NON_BLOCKING);}
+                        catch(RuntimeException e){count=-1;}
+                        if(count<0)grant.revoke(true);
+                    }
+                    if(!grant.sound){
+                        count=0;
+                        if(audio!=null){audio.release();audio=null;}
+                    }
                     out.writeShort(count);out.write(pcm,0,count);
                 }
                 out.writeInt(buf.size());buf.writeTo(out);out.flush();
                 int cmd=in.readUnsignedByte();
-                if(controls&&cmd!=0){
+                if(controls&&grant.remote&&cmd!=0){
                     AudioManager am=getSystemService(AudioManager.class);
                     if(cmd==1)for(int a:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})am.dispatchMediaKeyEvent(new KeyEvent(a,KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
                     else if(cmd==2||cmd==3)am.adjustStreamVolume(AudioManager.STREAM_MUSIC,cmd==2?1:-1,0);
@@ -138,6 +162,7 @@ public final class CastService extends Service {
         }finally{if(audio!=null)audio.release();}
     }
     public void onDestroy(){
+        if(active==grant)active=null;
         stopped=true;timer.removeCallbacksAndMessages(null);Peer.close(server);Peer.close(peer);if(thread!=null)thread.interrupt();
         if(display!=null)display.release();
         if(reader!=null)reader.close();

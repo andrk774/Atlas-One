@@ -89,6 +89,7 @@ final class FootPaths {
         PriorityQueue<Step> queue=new PriorityQueue<>();
         from.distance=0;queue.add(new Step(from));
         while(!queue.isEmpty()){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
             Step next=queue.remove();Node n=next.n;
             if(next.cost!=n.distance)continue;
             if(n==to)break;

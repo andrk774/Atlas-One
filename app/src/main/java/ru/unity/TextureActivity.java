@@ -193,7 +193,7 @@ public final class TextureActivity extends Activity {
             else if(a.type==83)audio(a);
             else if(a.type==74&&mesh!=null)work("Чтение ключей…",()->new Scene.Clip(catalog.bytes(a)),this::chooseTrack);
             else if(a.type==74)work("Чтение скелета…",()->new Scene.Clip(catalog.bytes(a)),this::bones);
-            else if(a.type==21||a.type==33||a.type==1)work("Чтение связей…",()->MaterialInfo.links(catalog,a),this::error);
+            else if(a.type==21||a.type==33||a.type==1||a.type==137)work("Чтение связей…",()->MaterialInfo.links(catalog,a),this::error);
             else error(a+"\nUnity "+a.version+"\n"+a.node+"\nСмещение  "+a.at+" Б");
         }).setNegativeButton("Закрыть",null).show();
     }
@@ -201,14 +201,15 @@ public final class TextureActivity extends Activity {
         if(active!=null||catalog==null)return;
         String[] values={String.valueOf(catalog.objects.size()),String.valueOf(catalog.counts.getOrDefault("Mesh",0)),
             String.valueOf(catalog.counts.getOrDefault("AnimationClip",0)),String.valueOf(catalog.counts.getOrDefault("AudioClip",0)),
-            catalog.hasProject()?"Проект":String.valueOf(catalog.scripts.size()),"По типам",String.valueOf(catalog.counts.getOrDefault("Material",0))};
+            catalog.hasProject()?"Проект":String.valueOf(catalog.scripts.size()),"По типам",String.valueOf(catalog.counts.getOrDefault("Material",0)),String.valueOf(catalog.counts.getOrDefault("SkinnedMeshRenderer",0))};
         ru.tools.ChoiceList items=new ru.tools.ChoiceList(values)
-            .captions("Все объекты","Модели · OBJ","Анимации","Звук · WAV",catalog.hasProject()?"Код C# и проект":"Код C#","Сводка","Материалы")
+            .captions("Все объекты","Модели · OBJ","Анимации","Звук · WAV",catalog.hasProject()?"Код C# и проект":"Код C#","Сводка","Материалы","Модели и кости")
             .heading(1,"Просмотр и экспорт");
         new ru.tools.FieldDialog(this).setTitle("Структура Unity").setAdapter(items,(d,i)->{
             if(i<4)objects(new int[]{0,43,74,83}[i]);
             else if(i==4)scripts();
             else if(i==6)objects(21);
+            else if(i==7)objects(137);
             else {
                 StringBuilder sb=new StringBuilder("Всего объектов  "+catalog.objectCount+"\n");
                 if(catalog.objectCount>catalog.objects.size())sb.append("Показаны первые 20 000\n");
@@ -680,10 +681,18 @@ public final class TextureActivity extends Activity {
     }
     private void sources(){
         if(active!=null)return;
-        String[] items=initial==null?new String[]{"APK, ZIP, файл","Папка"}:
-            new String[]{"APK, ZIP, файл","Папка","Проверить текущую папку"};
+        String[] items=initial==null?new String[]{"APK, ZIP, файл","Папка","Пример · связи модели"}:
+            new String[]{"APK, ZIP, файл","Папка","Проверить текущую папку","Пример · связи модели"};
         new ru.tools.FieldDialog(this).setTitle("Выберите источник").setItems(items,(d,n)->{
-            if(n==2)load(initial,null,false);else pick(n==0?FILE:TREE);
+            if(n==items.length-1){
+                work("Открытие примера…",()->{
+                    File file=File.createTempFile("rig-",".assets",tempDir);
+                    try(InputStream in=getAssets().open("lab/Rig.assets");OutputStream out=new FileOutputStream(file)){
+                        byte[] b=new byte[4096];int len;while((len=in.read(b))!=-1)out.write(b,0,len);
+                    }
+                    return file;
+                },f->{if(demo!=null)demo.delete();demo=f;load(f,null,false);});
+            }else if(n==2)load(initial,null,false);else pick(n==0?FILE:TREE);
         }).setNegativeButton("Отмена",null).show();
     }
     private void pick(int code){

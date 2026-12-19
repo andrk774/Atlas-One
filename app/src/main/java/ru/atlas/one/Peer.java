@@ -59,7 +59,7 @@ public final class Peer extends Activity {
         scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(0,bounds.top,0,bounds.bottom);return i;});
         button("‹  Центр устройств",this::finish);
         root.addView(ru.tools.Fields.heading(this,"Два телефона • Wi-Fi"));
-        root.addView(ru.tools.Fields.note(this,"Подключите оба телефона к одной сети. На первом покажите QR, на втором отсканируйте его. Передача начнётся после подтверждения Android. Защищённые окна скрыты. Для передачи звука оба телефона должны использовать 0.24. Микрофон не передаётся."));
+        root.addView(ru.tools.Fields.note(this,"Подключите оба телефона к одной сети. На первом покажите QR, на втором отсканируйте его. Передача начнётся после подтверждения Android. Защищённые окна скрыты. Для передачи звука оба телефона должны использовать версию 0.24 или новее. Микрофон не передаётся."));
         media=new CheckBox(ru.tools.Fields.light(this));media.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff1564ce));media.setMinHeight(dp(48));media.setText("Разрешить пульт музыки и громкости");media.setTextColor(0xff214465);root.addView(media);
         sound=permissionBox("Звук приложений и игр • Android 10+");
         sound.setEnabled(Build.VERSION.SDK_INT>=29);
@@ -72,6 +72,7 @@ public final class Peer extends Activity {
         root.addView(ru.tools.Fields.choice("Качество",rate),-1,-2);
         button("Показать мой экран",this::host);
         button("Сканировать QR телефона",this::scan);
+        button("Действующие разрешения сеанса",this::permissionsPanel);
         button("Завершить сеанс",()->{cancel();stopService(new Intent(this,CastService.class));state.setText("Сеанс завершён");});
         state=ru.tools.Fields.note(this,"QR действует две минуты. Показывайте его только второму устройству.");root.addView(state);
         picture=new ImageView(this);picture.setAdjustViewBounds(true);picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -81,6 +82,14 @@ public final class Peer extends Activity {
         LinearLayout form=root;root=remote;
         button("Воспроизведение / пауза",()->control(1));
         button("Громче",()->control(2));button("Тише",()->control(3));root=form;
+    }
+    private void permissionsPanel(){
+        CastService.Grant current=CastService.active;
+        if(current==null){state.setText("Нет активной передачи экрана");return;}
+        new ru.tools.FieldDialog(this).setTitle("Разрешения сеанса").setMessage(current.description()+"\n\nОтключение экрана завершит сеанс. Вернуть разрешения можно только при новом подключении.")
+            .setNegativeButton("Завершить",(d,n)->{if(current==CastService.active)stopService(new Intent(this,CastService.class));})
+            .setNeutralButton("Без звука",(d,n)->{current.revoke(true);state.setText(current.description());})
+            .setPositiveButton("Без пульта",(d,n)->{current.revoke(false);state.setText(current.description());}).show();
     }
     private void control(int c){if(!showing||!commands.offer(c))state.setText("Пульт доступен во время просмотра");}
     static String hex(byte[] raw){

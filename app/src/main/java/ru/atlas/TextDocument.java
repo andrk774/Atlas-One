@@ -188,7 +188,10 @@ final class TextDocument implements Closeable {
             int n=(int)Math.min(buf.length,size);
             in.readFully(buf,0,n);
             if(hash!=null)hash.update(buf,0,n);
-            if(out!=null)out.write(buf,0,n);
+            if(out!=null){
+                out.write(buf,0,n);
+                Ops.Meter meter=Ops.meter.get();if(meter!=null)meter.tick(n);
+            }
             size-=n;
         }
     }

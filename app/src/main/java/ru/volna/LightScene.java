@@ -49,6 +49,17 @@ final class LightScene {
     static LightScene restore(String value){
         try{return read(new JSONObject(value));}catch(Exception bad){return initial();}
     }
+    static boolean confirmed(JSONObject sent,JSONObject reply){
+        if(sent.optInt("bri",-1)!=reply.optInt("bri",-2))return false;
+        try{
+            JSONArray expected=sent.getJSONObject("seg").getJSONArray("col").getJSONArray(0);
+            Object seg=reply.get("seg");
+            JSONObject active=seg instanceof JSONArray?((JSONArray)seg).getJSONObject(0):(JSONObject)seg;
+            JSONArray actual=active.getJSONArray("col").getJSONArray(0);
+            for(int i=0;i<3;i++)if(expected.getInt(i)!=actual.getInt(i))return false;
+            return true;
+        }catch(JSONException|ClassCastException e){return false;}
+    }
     JSONObject wled()throws JSONException{
         JSONArray primary=new JSONArray().put(Color.red(rgb)).put(Color.green(rgb)).put(Color.blue(rgb));
         JSONObject seg=new JSONObject().put("col",new JSONArray().put(primary)).put("fx",IDS[fx])

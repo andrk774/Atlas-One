@@ -6,8 +6,8 @@ import android.widget.TextView;
 import java.io.IOException;
 
 public final class BackgroundPage extends SheetPage {
-    static final String[] NAMES={"Мои сценарии","Фраза","Релизы","Торренты"};
-    static final int[] IDS={RulesPage.BASE,711,712,9417};
+    static final String[] NAMES={"Мои сценарии","Фраза","Релизы","Торренты","Свет","Волна · программа передач","Атлас · задания","Атлас · очистка"};
+    static final int[] IDS={RulesPage.BASE,711,712,9417,-1,-1,-1,-1};
     private final TextView[] rows=new TextView[NAMES.length];
     public static boolean paused(Context c,int index){
         return c.getSharedPreferences("atlas.background",0).getBoolean("paused."+index,false);
@@ -17,6 +17,7 @@ public final class BackgroundPage extends SheetPage {
         SharedPreferences prefs=c.getSharedPreferences("atlas.background",0);
         SharedPreferences.Editor edit=prefs.edit().putBoolean("paused."+index,pause);
         int id=IDS[index];
+        if(id<0){edit.apply();return;}
         if(pause){
             if(index==1||index==2)edit.putBoolean("restore."+index,jobs.getPendingJob(id)!=null);
             edit.apply();
@@ -43,7 +44,7 @@ public final class BackgroundPage extends SheetPage {
             rows[i]=action("",()->{
                 boolean stop=!paused(this,k);
                 confirm((stop?"Приостановить · ":"Возобновить · ")+NAMES[k],
-                    stop?"Плановые задания могут прерваться. Ручные операции продолжатся. Настройки сохранятся.":"Будут восстановлены сохранённые расписания.",
+                    stop&&k>=4?"Уже начатые операции продолжатся. Запуски во время паузы будут пропущены, в том числе разовые.":stop?"Плановые задания могут прерваться. Ручные операции продолжатся. Настройки сохранятся.":"Будут восстановлены сохранённые расписания.",
                     ()->{try{change(this,k,stop);status.setText("Настройки изменены");}
                         catch(Exception ex){status.setText("Не удалось изменить расписание");}render();});
             });

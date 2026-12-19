@@ -69,7 +69,8 @@ final class TransferStyle {
     private LinearLayout card;
     void schedule(LinearLayout root){
         card=a.col();int p=dp(17);card.setPadding(p,dp(15),p,dp(15));
-        card.setBackground(new Waves());click(card,"Автоматизация",a.tools::automation);
+        if(ru.atlas.one.SectionAppearance.mode(a)==0)card.setBackground(new Waves());
+        else card.setBackground(ru.tools.StudioUI.action(card,0xff192131,MINT,dp(19)));click(card,"Автоматизация",a.tools::automation);
         LinearLayout header=a.row();card.addView(header);
         header.addView(icon(R.drawable.bt_clock,MINT,0),dp(20),dp(20));a.gap(header,9);
         a.grow(header,bold("Автоматизация",16,WHITE));header.addView(icon(R.drawable.bt_next,MINT,0),dp(20),dp(20));

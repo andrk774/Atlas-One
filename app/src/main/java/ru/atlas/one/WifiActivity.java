@@ -196,7 +196,7 @@ public final class WifiActivity extends Activity {
         if(signalGraph!=null)signalGraph.append(s);
         title.setText(s.wifi?(s.ssid.isEmpty()?"Wi-Fi подключён":s.ssid):!s.known?"Wi-Fi":s.on?"Нет подключения Wi-Fi":"Wi-Fi выключен");
         subtitle.setText((s.wifi&&!s.mobile&&!s.vpn?"":s.route()+"  ·  ")+s.status());
-        subtitle.setTextColor(s.online?TEAL:AMBER);
+        subtitle.setTextColor(SectionAppearance.mode(this)==1?(s.online?0xff00695d:0xff8b4a05):(s.online?TEAL:AMBER));
         signal.setText(s.rssi!=0?s.rssi+" дБм":"—");frequency.setText(s.band());rate.setText(s.speed>0?String.valueOf(s.speed):"—");
         diagnosticSub.setText(s.wifi&&s.rssi!=0?"Сигнал · "+s.signal().toLowerCase(Locale.ROOT):s.status());
         detailsTitle.setText(s.wifi?"Параметры Wi-Fi":"Параметры основной сети");

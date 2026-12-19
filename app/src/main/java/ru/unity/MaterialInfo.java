@@ -25,6 +25,39 @@ final class MaterialInfo {
     static String links(Catalog catalog,Catalog.Asset selected)throws IOException{
         java.util.Map<Long,Catalog.Asset> local=local(selected,catalog.objects);
         byte[] bytes=catalog.bytes(selected);
+        if(selected.type==137){
+            if(selected.version==null||!selected.version.startsWith("2022.3.")||!selected.little)
+                return "SkinnedMeshRenderer · эта раскладка не поддерживается. Ожидается Unity 2022.3 LE.";
+            try{
+                In rig=Scene.input(bytes);
+                StringBuilder out=new StringBuilder("SkinnedMeshRenderer #"+selected.id+"\n");
+                rig.skip(68);
+                int count=rig.size(256);
+                for(int i=0;i<count;i++){
+                    int at=rig.pos();
+                    out.append("\nМатериал → ").append(pointer(rig,selected,local));
+                    Catalog.Asset material=rig.buf.getInt(at)==0?local.get(rig.buf.getLong(at+4)):null;
+                    if(material!=null&&material.type==21&&i<8&&material.len<=1024*1024)
+                        out.append("\n").append(read(catalog.bytes(material),material.version,material,local));
+                    if(out.length()>24000)throw new IOException("Слишком много свойств материала");
+                }
+                rig.skip(56);
+                out.append("\nMesh → ").append(pointer(rig,selected,local));
+                int bones=rig.size(8192);
+                out.append("\nКостей · ").append(bones);
+                for(int i=0;i<bones;i++){
+                    String bone=pointer(rig,selected,local);
+                    if(i<96)out.append("\n").append(i+1).append(" → ").append(bone);
+                }
+                if(bones>96)out.append("\nПоказаны первые 96");
+                rig.skip(4L*rig.size(65536));
+                out.append("\nКорень → ").append(pointer(rig,selected,local));
+                if(rig.buf.remaining()!=28)throw new IOException("Неизвестная раскладка");
+                return out.toString();
+            }catch(java.nio.BufferUnderflowException|IOException bad){
+                return "Неполные данные или неподдерживаемая структура SkinnedMeshRenderer";
+            }
+        }
         if(selected.type==21)return read(bytes,selected.version,selected,local);
         In r=Scene.input(bytes);
         if(selected.type==33&&bytes.length==24)return "MeshFilter #"+selected.id+"\nGameObject → "+

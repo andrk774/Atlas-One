@@ -57,17 +57,61 @@ final class HomeLink {
                 if(item.optString("entity_id").matches("light[.][a-z0-9_]+"))lights.add(item);
             }return lights;
         },lights->{
-            String[] labels=new String[lights.size()+2];
-            labels[0]="Отправить MQTT через Home Assistant";labels[1]="Обновить список • "+lights.size()+" светильников";
+            String[] labels=new String[lights.size()+3];
+            labels[2]="Комната · выбрать светильники";labels[0]="Отправить MQTT через Home Assistant";labels[1]="Обновить список • "+lights.size()+" светильников";
             for(int i=0;i<lights.size();i++){
                 JSONObject obj=lights.get(i),attr=obj.optJSONObject("attributes");
                 String id=obj.optString("entity_id");
-                labels[i+2]=(attr==null?id:attr.optString("friendly_name",id))+"  ·  "+obj.optString("state");
+                labels[i+3]=(attr==null?id:attr.optString("friendly_name",id))+"  ·  "+obj.optString("state");
             }
             new FieldDialog(h).setTitle("Освещение и MQTT").setItems(labels,(d,k)->{
-                if(k==0)mqtt();else if(k==1)devices();else lamp(lights.get(k-2));
+                if(k==0)mqtt();else if(k==1)devices();else if(k==2)room(lights);else lamp(lights.get(k-3));
             }).setNegativeButton("Отключиться",(d,k)->token=null).show();
         });
+    }
+    static boolean matches(JSONObject state,int level,JSONArray rgb)throws JSONException{
+        if(!"on".equals(state.optString("state")))return false;
+        JSONObject a=state.getJSONObject("attributes");
+        if(Math.abs(a.getInt("brightness")-Math.round(level*255/100f))>1)return false;
+        JSONArray actual=a.getJSONArray("rgb_color");
+        for(int i=0;i<3;i++)if(Math.abs(actual.getInt(i)-rgb.getInt(i))>2)return false;
+        return true;
+    }
+    void room(List<JSONObject> lights){
+        if(lights.isEmpty()){h.message("Нет доступных светильников");return;}
+        String[] names=new String[lights.size()];boolean[] chosen=new boolean[names.length];
+        for(int i=0;i<names.length;i++){
+            JSONObject attrs=lights.get(i).optJSONObject("attributes");
+            String id=lights.get(i).optString("entity_id");names[i]=attrs==null?id:attrs.optString("friendly_name",id);
+        }
+        new FieldDialog(h).setTitle("Светильники одной комнаты").setMultiChoiceItems(names,chosen,(d,n,on)->chosen[n]=on)
+            .setNegativeButton("Отмена",null).setPositiveButton("Далее",(d,n)->{
+                Map<String,String> selected=new LinkedHashMap<>();
+                for(int i=0;i<chosen.length;i++)if(chosen[i])selected.put(lights.get(i).optString("entity_id"),names[i]);
+                if(selected.isEmpty()){h.message("Выберите светильники");return;}
+                LinearLayout box=Fields.body(h);EditText level=h.entry(box,"Яркость, %","1–100",false);
+                EditText rgb=h.entry(box,"Цвет","#RRGGBB",false);
+                new FieldDialog(h).setTitle("Комната · "+selected.size()).setView(box).setNegativeButton("Отмена",null)
+                    .setPositiveButton("Применить",(dlg,k)->{
+                        String pct=level.getText().toString().trim(),color=rgb.getText().toString().trim();
+                        if(!pct.matches("([1-9][0-9]?|100)")||!color.matches("#[0-9a-fA-F]{6}")){h.message("Проверьте цвет и яркость");return;}
+                        int c=android.graphics.Color.parseColor(color),bri=Integer.parseInt(pct);
+                        JSONArray target=new JSONArray().put(c>>16&255).put(c>>8&255).put(c&255);
+                        h.run(()->{
+                            StringBuilder out=new StringBuilder();
+                            for(Map.Entry<String,String> item:selected.entrySet()){
+                                String id=item.getKey();out.append(item.getValue()).append(" · ");
+                                try{
+                                    request("services/light/turn_on",new JSONObject().put("entity_id",id).put("rgb_color",target).put("brightness_pct",bri));
+                                    JSONObject after=new JSONObject(request("states/"+id,null));
+                                    out.append(matches(after,bri,target)?"подтверждено":"отличается или ещё не обновлено");
+                                }catch(Exception unavailable){out.append("нет подтверждения");}
+                                out.append('\n');
+                            }
+                            return out.toString();
+                        },h::message);
+                    }).show();
+            }).show();
     }
     void lamp(JSONObject obj){
         String id=obj.optString("entity_id");

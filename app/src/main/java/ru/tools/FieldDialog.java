@@ -29,7 +29,8 @@ public final class FieldDialog extends AlertDialog.Builder {
     @Override public FieldDialog setMultiChoiceItems(CharSequence[] items,boolean[] checked,DialogInterface.OnMultiChoiceClickListener listener){
         hasChoices=true;super.setMultiChoiceItems(items,checked,listener);return this;
     }
-    public FieldDialog(Context c){super(c,R.style.FieldSheet);}
+    private final View opener;
+    public FieldDialog(Context c){super(c,R.style.FieldSheet);opener=c instanceof android.app.Activity?((android.app.Activity)c).getCurrentFocus():null;}
     @Override public FieldDialog setTitle(CharSequence s){title=s;super.setTitle(s);return this;}
     @Override public FieldDialog setTitle(int res){return setTitle(getContext().getText(res));}
     @Override public FieldDialog setMessage(CharSequence s){message=s;super.setMessage(s);return this;}
@@ -72,6 +73,13 @@ public final class FieldDialog extends AlertDialog.Builder {
             int margin=Math.max(dp(c,12),Math.round(width*.045f));
             w.setBackgroundDrawable(surface(c,PAPER,RULE,16));w.setDimAmount(hasChoices?.74f:.68f);
             w.getDecorView().setClipToOutline(true);
+            if(Build.VERSION.SDK_INT>=28)w.getDecorView().setAccessibilityPaneTitle(title);
+            if(opener!=null)w.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){}
+                public void onViewDetachedFromWindow(View v){
+                    opener.post(()->{if(opener.isAttachedToWindow()&&opener.isShown()&&opener.hasWindowFocus())opener.requestFocus();});
+                }
+            });
             // Installing the themed decor may reset a dialog to WRAP_CONTENT.
             w.setLayout(Math.min(dp(c,534),width-2*margin),WRAP);
         }

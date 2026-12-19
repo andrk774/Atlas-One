@@ -29,7 +29,8 @@ abstract class Screen extends Activity {
     protected void onCreate(android.os.Bundle b){
         super.onCreate(b);
         profile=getSharedPreferences("account",0).getInt("profile",0);
-        style=prefs().getInt("style",0);if(style<0||style>=Style.colors.length)style=0;
+        int global=ru.atlas.one.SectionAppearance.mode(this);
+        style=prefs().getInt("style",global==1?11:global==2?3:0);if(style<0||style>=Style.colors.length)style=0;
         int[] colors=Style.colors[style];
         BG=0xff000000|colors[0];CARD=(style==2?0xaa000000:0xff000000)|colors[1];
         int accent=prefs().getInt("accent",0);

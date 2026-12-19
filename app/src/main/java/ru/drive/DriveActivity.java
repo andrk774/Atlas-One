@@ -79,7 +79,7 @@ public final class DriveActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);owner=profile(this);
         if(!allowed(this)){finish();return;}
-        boolean dark=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+        boolean dark=ru.atlas.one.SectionAppearance.mode(this)!=1;
         bg=dark?0xff0d1723:0xfff3f6f8;card=dark?0xff1c2b3d:0xffffffff;
         ink=dark?0xfff5f8ff:0xff122234;accent=dark?0xff6fe7cc:0xff006957;sub=dark?0xffa8bbce:0xff496275;
         ru.tools.SystemBars.colors(getWindow(),bg,bg);

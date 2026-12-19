@@ -229,7 +229,7 @@ public final class LightActivity extends Screen {
                             JSONObject sent=action==LedBle.APPLY?snapshot.wled():new JSONObject().put("on",action==LedBle.ON);
                             JSONObject reply=Lights.exchange(d,sent);
                             boolean on=reply.getBoolean("on");
-                            if(on!=(action!=LedBle.OFF)||action==LedBle.APPLY&&reply.optInt("bri")!=sent.optInt("bri"))
+                            if(on!=(action!=LedBle.OFF)||action==LedBle.APPLY&&!LightScene.confirmed(sent,reply))
                                 lines.append("состояние отличается от запроса");
                             else lines.append(on?"включено, "+Math.round(reply.getInt("bri")*100f/255)+"%":"выключено");
                         }

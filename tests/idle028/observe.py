@@ -1,7 +1,7 @@
 """Check 721 scheduled observations. Never restore a stopped app, emulator or run."""
 import csv, datetime as dt, json, os, re, signal, subprocess, sys, time, traceback
 from pathlib import Path
-from launch import EXPECTED, SERIAL, phone, now, write, log
+from launch import VERSION, EXPECTED, SERIAL, phone, now, write, log
 PKG='ru.atlas.one'
 STEP,GOAL=120,86400
 def identity():
@@ -24,13 +24,23 @@ def get_pss(pid):
     if not m or not int(m[1]):raise ValueError('missing PSS')
     return int(m[1])
 def on_stop(n,frame):raise RuntimeError('observer received '+signal.Signals(n).name)
+def require_parent():
+    parent=os.environ.get('ATLAS_SUPERVISOR_PID')
+    if parent and str(os.getppid())!=parent:
+        raise RuntimeError('supervisor disappeared')
+def wait_until(deadline):
+    while True:
+        require_parent()
+        remaining=deadline-time.monotonic()
+        if remaining<=0:return
+        time.sleep(min(15,remaining))
 def sample_gap(index,elapsed,wall,prev,prev_wall):
-    if elapsed-prev>STEP+60 or wall-prev_wall>STEP+60 or abs(wall-elapsed)>60 or wall<prev_wall or elapsed-index*STEP>60:
+    if (index and not (0<elapsed-prev<=180 and 0<wall-prev_wall<=180)) or abs(wall-elapsed)>60 or any(abs(t-index*STEP)>60 for t in (elapsed,wall)):
         raise ValueError('observation_gap')
 def run(folder):
     status=folder/'status.json'
     if status.exists() or (folder/'samples.csv').exists():raise FileExistsError('new run required')
-    s=dict(status='initializing',target_s=GOAL,interval_s=STEP,expected_samples=GOAL//STEP+1,
+    s=dict(version=VERSION,status='initializing',target_s=GOAL,interval_s=STEP,expected_samples=GOAL//STEP+1,
            serial=SERIAL,package=PKG,expected_sha256=EXPECTED,observer_pid=os.getpid(),missed=0,samples=0,
            events=[],elapsed_s=0,max_gap_s=0,max_wall_gap_s=0,app_anr=0,app_crash=0)
     def persist():
@@ -41,16 +51,17 @@ def run(folder):
         known.update(fresh)
         m=sorted(e for e in fresh if is_app(e))
         s['events'].extend(sorted(e for e in fresh if is_app(e) or e[2] in ('com.android.systemui','system_server')))
-        if any(e[2] in ('com.android.systemui','system_server') for e in fresh):
-            raise ValueError('system_event')
         anr=sum(e[1]=='am_anr' for e in m)
         crash=sum(e[1]=='am_crash' for e in m)
         s['app_anr']+=anr
         s['app_crash']+=crash
+        if any(e[2] in ('com.android.systemui','system_server') for e in fresh):
+            raise ValueError('system_event')
         return anr,crash,any(e[1]=='am_proc_died' and e[2]==PKG for e in m)
     for sig in (signal.SIGTERM,signal.SIGINT,signal.SIGHUP):signal.signal(sig,on_stop)
     persist()
     try:
+        require_parent()
         s.update(sha256=identity(),model=phone('shell','getprop','ro.product.model'),
                  android=phone('shell','getprop','ro.build.version.release'),
                  abi=phone('shell','getprop','ro.product.cpu.abi'),emulator=phone('shell','getprop','ro.kernel.qemu')=='1')
@@ -68,20 +79,27 @@ def run(folder):
             csvout.writerow('utc elapsed_s pid pss_kib battery_percent new_app_anr new_app_crash error wall_s in_foreground'.split())
             s.update(started_utc=now(),status='running')
             start=time.monotonic();wall0=time.time()
-            s['due_utc']=dt.datetime.fromtimestamp(wall0+GOAL,dt.timezone.utc).isoformat()
+            origin=dt.datetime.fromisoformat(s['started_utc'])
+            s['due_utc']=(origin+dt.timedelta(seconds=GOAL)).isoformat()
             persist()
             prev=prev_wall=0.
+            prior_stamp=None
             for i in range(GOAL//STEP+1):
-                while (remaining:=start+i*STEP-time.monotonic())>0:time.sleep(remaining)
-                elapsed=time.monotonic()-start;wall=time.time()-wall0
-                stamp=now()
-                s.update(elapsed_s=round(elapsed,3),wall_s=round(wall,3),
-                         max_gap_s=max(s['max_gap_s'],round(elapsed-prev,3)),
-                         max_wall_gap_s=max(s['max_wall_gap_s'],round(wall-prev_wall,3)))
+                wait_until(start+i*STEP)
+                # Compute maxima from the exact values readers will see in the CSV.
+                elapsed=round(time.monotonic()-start,3)
+                wall=round(time.time()-wall0,3)
+                stamp=now();utc=dt.datetime.fromisoformat(stamp)
+                utc_gap=(utc-prior_stamp).total_seconds() if prior_stamp else 0.
+                s.update(elapsed_s=elapsed,wall_s=wall,
+                         max_gap_s=max(s['max_gap_s'],round(elapsed-prev,3) if i else 0.),
+                         max_wall_gap_s=max(s['max_wall_gap_s'],round(utc_gap,3)))
                 pid=pss=bat=error=front=''
                 anr=crash=0
                 try:
                     sample_gap(i,elapsed,wall,prev,prev_wall)
+                    if (i and not 0<utc_gap<=180) or abs((utc-origin).total_seconds()-wall)>1:
+                        raise ValueError('observation_gap_utc')
                     anr,crash,died=check_events()
                     pid=getpid()
                     if pid!=base or died:raise ValueError('process_changed')
@@ -102,9 +120,10 @@ def run(folder):
                 log('sample',i,round(elapsed,3),pid,pss,error)
                 if error:raise ValueError(error)
                 persist()
-                prev,prev_wall=elapsed,wall
+                prev,prev_wall,prior_stamp=elapsed,wall,utc
             s['final_sha256']=identity()
             if any(check_events()) or getpid()!=base:raise ValueError('app_event_or_changed_pid_at_end')
+            require_parent()
             if elapsed<GOAL or s['samples']!=s['expected_samples'] or s['missed']:raise ValueError('incomplete coverage')
             s.update(status='complete',finished_utc=now())
             persist()

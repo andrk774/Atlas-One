@@ -40,10 +40,30 @@ public final class RulesPage extends SheetPage {
                 "\n\nИначе · "+(condition==0?"Не используется":ELSE[otherwise])+"\n\nДействия не выполнялись.").show());
         action("▷   Выполнить сейчас",this::run);
         action("Сохранить сценарий",this::save);
+        action("Экспорт сценария",()->{
+            try{
+                EditText out=new EditText(this);out.setText(new RuleFile(when*10000+condition*1000+task*100+section,otherwise).json());
+                out.setSelectAllOnFocus(true);
+                new FieldDialog(this).setTitle("Скопируйте сценарий").setView(out).setNegativeButton("Закрыть",null).show();
+            }catch(Exception e){status.setText("Не удалось подготовить сценарий");}
+        });
+        action("Импорт сценария",()->{
+            EditText in=new EditText(this);in.setHint("Вставьте JSON сценария");
+            new FieldDialog(this).setTitle("Импорт сценария").setView(in).setNegativeButton("Отмена",null)
+                .setPositiveButton("Проверить",(d,i)->{
+                    try{
+                        RuleFile file=RuleFile.read(in.getText().toString());
+                        confirm("Новый сценарий",file.preview(),()->{
+                            try{load(file.add(prefs));status.setText("Выключен до сохранения");}
+                            catch(java.io.IOException e){status.setText(e.getMessage());}
+                        });
+                    }catch(Exception e){status.setText("Проверьте формат и действия сценария");}
+                }).show();
+        });
         action("История запусков",()->new FieldDialog(this).setTitle("История").setMessage(prefs.getString("log","Пока нет записей")).show());
         action("Удалить сценарий",()->confirm("Удалить сценарий?",slotButton.getText().toString(),()->{
             getSystemService(JobScheduler.class).cancel(BASE+slot);
-            prefs.edit().remove("rule"+slot).remove("else"+slot).apply();load(slot);
+            prefs.edit().remove("draft"+slot).remove("rule"+slot).remove("else"+slot).apply();load(slot);
         }));
         action("Вернуть настройки рабочего стола",()->confirm("Восстановить настройки?","Будет применена последняя локальная копия.",()->{
             try{RuleJob.restore(this);status.setText("Откройте главный экран заново");}catch(Exception e){status.setText("Нет доступной копии");}
@@ -62,11 +82,11 @@ public final class RulesPage extends SheetPage {
         new FieldDialog(this).setTitle(name).setItems(choices,(d,i)->action.accept(i)).show();
     }
     void load(int n){
-        slot=n;otherwise=prefs.getInt("else"+n,0);int value=prefs.getInt("rule"+slot,0);
+        slot=n;otherwise=prefs.getInt("else"+n,0);int value=prefs.getInt("rule"+slot,prefs.getInt("draft"+slot,0));
         when=value/10000;condition=value/1000%10;task=value/100%10;section=value%100;render();
     }
     void render(){
-        slotButton.setText("Сценарий "+(slot+1)+(prefs.contains("rule"+slot)?"   •   сохранён":"   •   новый")+"     ▾");
+        slotButton.setText("Сценарий "+(slot+1)+(prefs.contains("draft"+slot)?"   •   выключен":prefs.contains("rule"+slot)?"   •   сохранён":"   •   новый")+"     ▾");
         trigger.setText(WHEN[when]);
         test.setText(IF[condition]);
         ((android.view.View)alternate.getParent().getParent()).setVisibility(condition==0?android.view.View.GONE:android.view.View.VISIBLE);
@@ -78,7 +98,7 @@ public final class RulesPage extends SheetPage {
         JobScheduler scheduler=getSystemService(JobScheduler.class);
         if(when==0)scheduler.cancel(BASE+slot);
         else if(!RuleJob.schedule(this,slot,code)){status.setText("Android отклонил расписание");return;}
-        prefs.edit().putInt("rule"+slot,code).putInt("else"+slot,otherwise).apply();render();status.setText("Сценарий сохранён");
+        prefs.edit().remove("draft"+slot).putInt("rule"+slot,code).putInt("else"+slot,otherwise).apply();render();status.setText("Сценарий сохранён");
     }
     void run(){
         int id=slot,c=condition,t=task;Section target=Section.values()[section];

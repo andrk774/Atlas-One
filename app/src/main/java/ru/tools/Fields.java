@@ -131,7 +131,7 @@ public final class Fields {
             if(value.getVisibility()==GONE){setMeasuredDimension(0,0);return;}
             int width=MeasureSpec.getSize(widthSpec);
             float scale=getResources().getConfiguration().fontScale;
-            boolean stack=width<dp(getContext(),248)*scale;
+            boolean stack=width<dp(getContext(),300)*scale;
             int dir=stack?VERTICAL:HORIZONTAL;
             if(getOrientation()!=dir)setOrientation(dir);
             int split=Math.round(width*.355f);

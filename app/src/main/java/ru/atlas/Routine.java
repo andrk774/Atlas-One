@@ -17,6 +17,7 @@ public class Routine extends JobService{
         p.edit().putString("lastjob",msg).putString(key,log.toString()).apply();
     }
     public boolean onStartJob(JobParameters params){
+        if(ru.atlas.one.BackgroundPage.paused(this,6))return false;
         int id=params.getJobId();
         Thread t=new Thread(()->{
             Thread current=Thread.currentThread();

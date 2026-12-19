@@ -100,6 +100,7 @@
         <activity android:name="ru.atlas.one.WifiActivity" android:exported="false" android:label="Wi-Fi и сети" android:windowSoftInputMode="adjustResize" />
         <service android:name="ru.atlas.one.RuleJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <activity android:name="ru.atlas.one.DocumentsPage" android:exported="false" />
+        <activity android:name="ru.torrent.DownloadPage" android:exported="false" />
         <activity android:name="ru.atlas.one.BackgroundPage" android:exported="false" />
         <activity android:name="ru.atlas.one.SettingsTransfer" android:exported="false" />
         <activity android:name="ru.atlas.one.RulesPage" android:exported="false" />

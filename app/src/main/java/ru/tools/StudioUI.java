@@ -1,5 +1,6 @@
 package ru.tools;
 import android.app.*;
+import android.graphics.*;
 import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
@@ -24,6 +25,15 @@ public final class StudioUI {
         states.addState(new int[]{android.R.attr.state_focused},focus);
         states.addState(new int[]{},card);
         return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x45ffffff),states,null);
+    }
+    public static Drawable arrow(int color,boolean first){
+        Path path=new Path();
+        if(first){path.moveTo(3,10);path.lineTo(16,10);}
+        path.moveTo(10,4);path.lineTo(16,10);path.lineTo(10,16);
+        ShapeDrawable mark=new ShapeDrawable(new android.graphics.drawable.shapes.PathShape(path,20,20));
+        Paint line=mark.getPaint();line.setAntiAlias(true);line.setStyle(Paint.Style.STROKE);
+        line.setColor(color);line.setStrokeWidth(2);line.setStrokeCap(Paint.Cap.ROUND);
+        return mark;
     }
     public static void reveal(View v){
         v.animate().cancel();v.setAlpha(1);v.setTranslationY(0);

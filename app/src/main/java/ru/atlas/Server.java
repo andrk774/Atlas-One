@@ -65,10 +65,11 @@ final class Server {
                 if(entries.get(name)){show(h,dir+name+"/",upload);return;}
                 h.confirm("Скачать "+name+"?",h.dir.getPath(),"Скачать",()->h.task("Загрузка",()->{
                     File out=Ops.child(h.dir,name);
+                    return ru.tools.Downloads.run(kind.equals("https")?"WebDAV":kind.toUpperCase(java.util.Locale.ROOT),out.getPath(),()->{
                     if(kind.equals("https")){resume(h,dir,name,out);return true;}
                     File tmp=File.createTempFile(".server",".part",h.dir);
                     try{transfer(dir,name,null,tmp);Ops.move(tmp,out);}finally{tmp.delete();}
-                    return true;
+                    return true;});
                 },ok->h.go(h.dir)));
             });
         });
@@ -80,7 +81,7 @@ final class Server {
     }
     static void download(InputStream stream,File target)throws IOException{
         if(stream==null)throw new IOException("Нет доступа к файлу");
-        try(InputStream in=stream;OutputStream out=new FileOutputStream(target)){
+        try(InputStream in=ru.tools.Downloads.track(stream);OutputStream out=new FileOutputStream(target)){
             Ops.pipe(in,out,Math.max(0,target.getUsableSpace()-(16L<<20)));
         }
     }
@@ -199,7 +200,7 @@ final class Server {
                 String range=r.header("Content-Range","");
                 if(append&&(start==0||!tag.equals(etag)||!range.startsWith("bytes "+start+"-")||part.length()!=start))throw new IOException("Сервер не подтвердил смещение");
                 if(!append)start=0;
-                try(InputStream in=r.body().byteStream();OutputStream out=new FileOutputStream(part,append)){
+                try(InputStream in=ru.tools.Downloads.track(r.body().byteStream());OutputStream out=new FileOutputStream(part,append)){
                     h.settings.edit().putString(key,tag.startsWith("\"")?tag:"").apply();
                     long got=Ops.pipe(in,out,Math.max(0,part.getUsableSpace()-(16L<<20)));
                     if(r.body().contentLength()>=0&&got!=r.body().contentLength()||append&&!range.endsWith("/"+(start+got)))throw new IOException("Загрузка прервана. Повторно выберите файл");

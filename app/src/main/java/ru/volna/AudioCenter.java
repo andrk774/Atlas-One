@@ -187,6 +187,8 @@ final class AudioCenter extends Dialog {
         TextView route=action(tuning.route+"   ▾",v->profileMenu());route.setTag("output");
         route.setContentDescription("Профиль выхода • "+tuning.route);
         box.addView(route,MATCH_PARENT,WRAP_CONTENT);s.gap(box,6);
+        box.addView(action("Привязать профиль к устройству",v->bindOutput()),MATCH_PARENT,WRAP_CONTENT);
+        s.gap(box,6);
         note(box,p==null?"Настройки применятся при воспроизведении в «Волне».":"Параметры меняют только звук этого плеера.");
         s.gap(box,10);
         LinearLayout list=s.box(true);
@@ -223,6 +225,20 @@ final class AudioCenter extends Dialog {
         if(p!=null&&p.audio!=null)displayIssues(p.audio.eq==null);
         refreshLight();
     }
+    void bindOutput(){
+        String id=Extras.detected(s);
+        if(id.equals("Общий")||id.equals("Динамик")||!id.contains(" · ")){
+            s.hint("Нет однозначного внешнего выхода. Выберите профиль вручную.");return;
+        }
+        String key=Extras.binding(id);
+        String profile=tuning.route;
+        s.choose("Текущий выход · "+id,new String[]{"Применять «"+profile+"» автоматически","Снять привязку"},i->{
+            if(!id.equals(Extras.detected(s))){s.hint("Выход изменился. Повторите выбор.");return;}
+            android.content.SharedPreferences.Editor edit=s.prefs().edit();
+            if(i==0)edit.putString(key,profile);else edit.remove(key);
+            edit.putString("fixedRoute","").apply();routeChanged();select(0);
+        });
+    }
     void profileMenu(){
         ArrayList<String> names=new ArrayList<>(Arrays.asList("Авто • Android 13+","Динамик","Наушники 1","Наушники 2"));
         names.addAll(Arrays.asList("Razer","Sony","JBL","Samsung","Bose","Sennheiser","Xiaomi","Huawei"));
@@ -239,7 +255,9 @@ final class AudioCenter extends Dialog {
         });
     }
     void setProfile(String name){
-        s.prefs().edit().putString("fixedRoute",name).apply();
+        android.content.SharedPreferences.Editor edit=s.prefs().edit().putString("fixedRoute",name);
+        if(!name.isEmpty())edit.putString("lastManual",name);
+        edit.apply();
         routeChanged();if(!tuning.route.equals(Extras.output(s)))select(0);
     }
     void preset(int index){tuning.preset(index);updateBands();apply(true);}
@@ -324,8 +342,8 @@ final class AudioCenter extends Dialog {
         }),MATCH_PARENT,WRAP_CONTENT);
     }
     static String chargeLabel(Integer value){
-        if(value==null)return "Заряд пока не запрошен";
-        return value>=0&&value<=100?"Заряд  •  "+value+" %":"Заряд недоступен";
+        if(value==null)return "Нет данных";
+        return value>=0&&value<=100?"Заряд  •  "+value+" %":"Нет данных";
     }
     static boolean bluetooth(int type){
         return type==AudioDeviceInfo.TYPE_BLUETOOTH_A2DP||type==AudioDeviceInfo.TYPE_BLUETOOTH_SCO

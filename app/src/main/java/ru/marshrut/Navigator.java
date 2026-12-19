@@ -17,7 +17,37 @@ public final class Navigator extends SheetPage implements LocationListener {
     boolean ready,active;
     int index;
     TextView point;
-    long lastSpoken;
+    long lastSpoken,lastPlan=-1;
+    FootPaths graph;
+    TextView directions;
+    int revision;
+    static double deviation(double lat,double lon,double a,double b,double c,double d){
+        double scale=Math.cos(Math.toRadians(lat));
+        double x=(b-lon)*scale,y=a-lat,dx=(d-b)*scale,dy=c-a;
+        double norm=dx*dx+dy*dy;
+        double t=norm==0?0:Math.max(0,Math.min(1,-(x*dx+y*dy)/norm));
+        return 111195*Math.hypot(x+t*dx,y+t*dy);
+    }
+    void reroute(Location loc,JSONArray destination,long now)throws JSONException{
+        if(graph==null||!loc.hasAccuracy()||loc.getAccuracy()>30||lastPlan>=0&&now-lastPlan<30000)return;
+        double lat=loc.getLatitude(),lon=loc.getLongitude();
+        double a=destination.getDouble(1),b=destination.getDouble(2);
+        JSONArray prev=route.getJSONArray(Math.max(0,index-1));
+        if(deviation(lat,lon,prev.getDouble(1),prev.getDouble(2),a,b)<Math.max(45,2*loc.getAccuracy()))return;
+        lastPlan=now;int request=revision;
+        FootPaths local=graph;
+        work(()->{
+            try{return local.route(new double[]{lat,lon},new double[]{a,b});}
+            catch(java.io.IOException missing){return missing.getMessage()+" Выберите OSM с дорогами до точки.";}
+        },text->{if(active&&request==revision)directions.setText(text);});
+    }
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=28||result!=RESULT_OK||data==null||data.getData()==null)return;
+        work(()->{
+            try(java.io.InputStream in=getContentResolver().openInputStream(data.getData())){return FootPaths.read(in);}
+        },map->{graph=map;revision++;lastPlan=-1;directions.setText("Карта загружена. При отклонении от отрезка на 45 м и более появится путь к текущей точке.");});
+    }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         try{route=new JSONArray(getSharedPreferences("data.marshrut",0).getString("route","[]"));}
@@ -27,6 +57,8 @@ public final class Navigator extends SheetPage implements LocationListener {
         manager=getSystemService(LocationManager.class);
         index=b==null?0:Math.max(0,Math.min(b.getInt("index"),route.length()-1));
         point=action("",this::next);
+        action("Перестроение пешком · выбрать карту OSM",()->startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).setType("*/*"),28));
+        directions=ru.tools.Fields.note(this,"");page.addView(directions);
         prompt();
         action("Начать навигацию",this::startGps);
         action("Предыдущая точка",()->{index=Math.max(0,index-1);prompt();});
@@ -45,7 +77,7 @@ public final class Navigator extends SheetPage implements LocationListener {
     void prompt(){
         JSONArray row=route.optJSONArray(index);
         point.setText((index+1)+" из "+route.length()+"  ·  "+(row==null?"—":row.optString(0))+"\nПерейти к следующей   ›");
-        lastSpoken=0;
+        lastSpoken=0;lastPlan=-1;revision++;if(directions!=null)directions.setText("");
     }
     void next(){
         if(index+1<route.length()){index++;prompt();}
@@ -76,7 +108,7 @@ public final class Navigator extends SheetPage implements LocationListener {
             long now=android.os.SystemClock.elapsedRealtime();
             boolean near=arrived(data[0],loc.getAccuracy());
             status.setText(s+"\nТочность GPS ±"+Math.round(loc.getAccuracy())+" м");
-            if(near)next();
+            if(near)next();else reroute(loc,r,now);
             if(ready&&(near||lastSpoken==0||now-lastSpoken>45000)){
                 voice.speak(near?"Точка достигнута":s,TextToSpeech.QUEUE_FLUSH,null,"route");lastSpoken=now;
             }
@@ -86,6 +118,7 @@ public final class Navigator extends SheetPage implements LocationListener {
     public void onProviderEnabled(String p){}
     public void onProviderDisabled(String p){stopGps();status.setText("GPS отключён");}
     void stopGps(){
+        revision++;
         if(active){manager.removeUpdates(this);active=false;}
         if(voice!=null)voice.stop();
         status.setText("Навигация остановлена");

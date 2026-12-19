@@ -211,7 +211,7 @@ public class Capture extends Service {
         if(projection!=null)try{projection.stop();}catch(RuntimeException ignored){}
         if(!valid||temp==null||temp.length()==0){
             if(mix!=null)mix.pcm.delete();
-            if(temp!=null)temp.delete();
+            if(temp!=null&&temp.length()==0)temp.delete();
             complete(false,live!=null&&error==null?"Эфир завершён":error!=null?error:
                     recorded?"Слишком короткая запись или сбой":"Запись отменена");
             return;
@@ -232,6 +232,11 @@ public class Capture extends Service {
         }
         boolean saved=mixed||temp.renameTo(result);
         String issue=saved?RecordingCheck.inspect(result,mic||internal):"";
+        if(saved&&!RecordingCheck.verified(issue)){
+            File draft=new File(result.getParent(),"capture-"+System.currentTimeMillis()+".part");
+            complete(false,result.renameTo(draft)?"Кадры не подтверждены. Запись в черновиках":"Не удалось проверить запись");
+            return;
+        }
         if(saved&&test){
             android.content.SharedPreferences config=getSharedPreferences("capture",0);
             final int[] measured={-1};

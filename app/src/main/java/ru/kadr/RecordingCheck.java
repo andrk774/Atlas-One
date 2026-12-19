@@ -109,6 +109,8 @@ final class RecordingCheck {
         return summary+"\nПри таком же содержимом за час около "+Math.round(bytes/1048576d*3600/seconds)+" МиБ.";
     }
 
+    static final String UNVERIFIED="Проверка MP4 не завершена";
+    static boolean verified(String message){return !UNVERIFIED.equals(message)&&!warning(0,0,false,false).equals(message);}
     static String inspect(File file,boolean sound){
         try{
             long video=-1,audio=-1,v0=-1,a0=-1;
@@ -135,7 +137,7 @@ final class RecordingCheck {
                 }
             }finally{r.release();}
             return timing(video,audio,v0,a0,sound,true);
-        }catch(Exception | OutOfMemoryError failure){return "Проверка MP4 не завершена";}
+        }catch(Exception | OutOfMemoryError failure){return UNVERIFIED;}
     }
 
     // Prefer the user's resolution and frame rate. Only reduce unsupported requests.

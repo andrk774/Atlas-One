@@ -60,7 +60,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.atlas.one.Peer","ru.atlas.one.CastService","ru.atlas.one.Hub","ru.atlas.one.Vault","ru.atlas.one.Workbench","ru.atlas.one.Vision","ru.atlas.one.HomeLink","ru.atlas.one.TileWidget","org.tensorflow.lite.Interpreter"}<=classes
     assert {"ru.tools.ChoiceList","ru.tools.ChoiceSpinner","ru.unity.Catalog","ru.unity.Documents"} <= classes
     assert {"ru.unity."+c for c in ("Il2CppIndex","CSharpArchive","Managed","PortableSources","UnityAudio","VorbisStream","UnityExport")} <= classes
-    for name in ("vorbis.bin","Prism.assets"):
+    for name in ("vorbis.bin","Prism.assets","Rig.assets"):
         assert z.read("assets/lab/"+name)==pathlib.Path("app/src/main/assets/lab",name).read_bytes()
     assert {"ru.unity."+c for c in ("MonoClient","ManagedService","AtlasBridge","SignatureMap","NativeTypes","UnityWorkspace","ArmFlow","TypeOutline","ReviewSolution","ArmExpression","UnitySignatures","ProjectLayout","Il2CppIndex$Part")}<=classes
     assert "net.dot.android.crypto.DotnetProxyTrustManager" in classes
@@ -103,7 +103,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='29' versionName='0.27-preview'" in badging
+    assert "versionCode='30' versionName='0.28-preview'" in badging
     assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes
     assert {"ru.marshrut.Navigator","ru.fraza.Neighbors","ru.unity.BoneView","ru.unity.MaterialInfo"}<=classes
     print("Java, DX, Smali, manifest editing engine and notices present")

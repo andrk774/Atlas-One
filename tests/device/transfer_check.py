@@ -27,7 +27,7 @@ def create(path):
     sub=path/'Длинное имя с пробелами'
     sub.mkdir()
     (sub/'пустой.txt').write_bytes(b'')
-    for parent in [path,sub]:(parent/'заметка.txt').write_text('Атлас One 0.26 '+parent.name,encoding='utf-8')
+    for parent in [path,sub]:(parent/'заметка.txt').write_text('Атлас One 0.28 '+parent.name,encoding='utf-8')
     with (path/'проверка.bin').open('xb') as f:
         for i in range(128):f.write(hashlib.shake_256(str(i).encode()).digest(65536))
     return paths(path)

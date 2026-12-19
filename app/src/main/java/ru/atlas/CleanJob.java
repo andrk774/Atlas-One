@@ -29,6 +29,7 @@ public final class CleanJob extends JobService {
         return true;
     }
     @Override public boolean onStartJob(JobParameters params){
+        if(ru.atlas.one.BackgroundPage.paused(this,7))return false;
         String scope=params.getExtras().getString("scope");
         if(scope==null)return false;
         CleanDevice device=new CleanDevice(this);
