@@ -15,7 +15,6 @@ jobs:
         run: |
           set -euo pipefail
           test -c /dev/kvm
-          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$sdk" "emulator" "platform-tools" < /dev/null
           image="system-images;android-28;default;x86"
@@ -35,6 +34,12 @@ jobs:
           python3 -B -m unittest discover -s tests/idle026
           failed=0
           for i in 1 2 3 4; do
+            # A runner may recreate the KVM node when the last guest exits.
+            sudo udevadm settle --timeout=15
+            test -c /dev/kvm
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            test -r /dev/kvm && test -w /dev/kvm || exit 1
+            echo "Android 9 x86 cold boot $i of 4"
             python3 -B tests/idle026/launch.py --check-boot "cold/$i" || failed=1
           done
           python3 - <<'PY'
