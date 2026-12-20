@@ -51,7 +51,7 @@ public class ChoiceTest {
             assertEquals(1,s.getSelectedItemPosition());
             s.performClick();d=shown();choose(d,2);
             assertFalse(d.isShowing());assertEquals(2,s.getSelectedItemPosition());
-            s.performClick();d=shown();d.onBackPressed();
+            s.performClick();d=shown();d.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_BACK));d.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_BACK));
             assertFalse(d.isShowing());assertEquals(2,s.getSelectedItemPosition());
         }
     }

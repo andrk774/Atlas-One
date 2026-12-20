@@ -54,7 +54,7 @@ final class Policy {
     }
     String blocked(){
         if(auto()){
-            if(!scheduled(java.util.Calendar.getInstance()))return "Вне расписания";
+            if(!scheduled(java.util.Calendar.getInstance()))return "Вне расписания • ближайшее окно "+Rules.time(from())+" – "+Rules.time(until())+" в выбранные дни";
             if(prefs.getBoolean("plug",false)&&!charging())return "Ожидание зарядки";
         }
         boolean onWifi=false;

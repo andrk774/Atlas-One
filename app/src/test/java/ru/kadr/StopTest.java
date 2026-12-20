@@ -18,10 +18,12 @@ public class StopTest {
         AtomicReference<Thread> stopped=new AtomicReference<>();
         AtomicInteger count=new AtomicInteger();
         CountDownLatch released=new CountDownLatch(1);
-        c.encoder=new MediaRecorder(){
+        // The same recorder stub must run on API 28, before the Context constructor.
+        @SuppressWarnings("deprecation") MediaRecorder fake=new MediaRecorder(){
             @Override public void stop(){stopped.set(Thread.currentThread());count.incrementAndGet();}
             @Override public void release(){released.countDown();}
         };
+        c.encoder=fake;
         Capture.running=Capture.started=true;
         c.finish(null);c.finish(null);
         assertTrue(released.await(4,TimeUnit.SECONDS));

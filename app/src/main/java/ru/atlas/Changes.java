@@ -32,18 +32,34 @@ final class Changes {
         }finally{tmp.delete();}
     }
     static Map<File,File> plan(List<File> items,String pattern)throws IOException{
+        return plan(items,pattern,false,new ArrayList<>());
+    }
+    static Map<File,File> plan(List<File> items,String pattern,boolean fallback,List<String> missing)throws IOException{
         Map<File,File> result=new LinkedHashMap<>();Set<File> seen=new HashSet<>();int i=0;
         for(File f:items){
             Ops.regular(f);
             if(!items.get(0).getParentFile().equals(f.getParentFile()))throw new IOException("Выберите объекты в одной папке");
             String s=f.getName();int dot=f.isDirectory()?-1:s.lastIndexOf('.');
             String base=dot>0?s.substring(0,dot):s;
-            String dest=pattern.replace("#",String.format(Locale.ROOT,"%03d",++i)).replace("*",base)+(dot>0?s.substring(dot):"");
+            String fmt=pattern;
+            if(pattern.contains("{дата}")){
+                String date=null;
+                if(f.isFile())try{
+                    android.media.ExifInterface exif=new android.media.ExifInterface(f.getPath());
+                    date=exif.getAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL);
+                }catch(IOException ignored){}
+                if(date==null||!date.matches("[0-9]{4}:[0-9]{2}:[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}")){
+                    missing.add(s);if(!fallback)continue;
+                    date=new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss",Locale.ROOT).format(new Date(f.lastModified()));
+                }
+                fmt=fmt.replace("{дата}",date.replace(':','-').replace(' ','_'));
+            }
+            String dest=fmt.replace("#",String.format(Locale.ROOT,"%03d",++i)).replace("*",base)+(dot>0?s.substring(dot):"");
             if(dest.equals(s))continue;
             File to=Ops.child(f.getParentFile(),dest);
-            if(!seen.add(to))throw new IOException("Повтор имени");result.put(f,to);
+            if(to.exists()||!seen.add(to))throw new IOException("Повтор имени");result.put(f,to);
         }
-        if(result.isEmpty())throw new IOException("Нет изменений");return result;
+        if(result.isEmpty()&&missing.isEmpty())throw new IOException("Нет изменений");return result;
     }
     static void rename(Map<File,File> plan)throws IOException{
         List<File> changed=new ArrayList<>();

@@ -46,7 +46,7 @@ final class ProjectLayout {
         String ns=part.namespace.isEmpty()?"Global":component(part.namespace);
         return unique("Analysis/IL2CPP/"+id+"/Types/"+ns+"/",part.type,".cs.txt");
     }
-    private String cell(String v){
+    static String cell(String v){
         String text=v.replaceAll("[\\p{Cntrl}\\p{Cf}\\p{Zl}\\p{Zp}]"," ").trim();
         return !text.isEmpty()&&"=+-@".indexOf(text.charAt(0))>=0?"'"+text:text;
     }

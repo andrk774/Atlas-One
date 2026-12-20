@@ -61,8 +61,8 @@ public final class LightActivity extends Screen {
         target=tool("","target",devices::select);list.addView(target,FULL,AUTO);
         gap(list,12);
         LinearLayout card=box(false);pad(card,14,14);
-        GradientDrawable surface=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff1b303d,0xff1b2034});
-        surface.setCornerRadius(dp(25));surface.setStroke(dp(1),0xff2c4556);card.setBackground(surface);
+        ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);
+        card.setBackground(ru.atlas.one.Design.banner(this,palette,palette.accent));
         LinearLayout line=box(true);
         caption=strong("",16,TXT);flex(line,caption);
         caption.setTag("hex");caption.setContentDescription("Ввести цвет RGB");caption.setFocusable(true);

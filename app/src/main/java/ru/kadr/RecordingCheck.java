@@ -7,13 +7,14 @@ import java.io.*;
 
 /** Lightweight structural checks. An audio track can still contain silence. */
 final class RecordingCheck {
+    static final String MISSING_AUDIO="Нет звуковой дорожки";
     private static long duration(MediaFormat f) {
         return f.containsKey(MediaFormat.KEY_DURATION) ? f.getLong(MediaFormat.KEY_DURATION) : -1;
     }
 
     static String warning(long videoUs,long soundUs,boolean requested,boolean frames) {
         if(videoUs<=0 || !frames)return "Не удалось проверить кадры MP4";
-        if(requested && soundUs<=0)return "Нет звуковой дорожки";
+        if(requested && soundUs<=0)return MISSING_AUDIO;
         if(soundUs>0 && Math.abs(videoUs-soundUs)>300000)
             return "Длительность звука отличается на "+(Math.abs(videoUs-soundUs)/1000)+" мс";
         return "";
@@ -35,6 +36,13 @@ final class RecordingCheck {
         long delta=elapsedUs-samples*1000000L/44100;
         // Do not generate long silent sections on a stalled device.
         return delta>0&&delta<=2000000?(int)(delta/1000):0;
+    }
+    // At a resume boundary the first unpaused block may straddle a pause.
+    // Positive means pad a gap, negative means discard overlapping samples.
+    static int resumeCorrection(long videoMs,long written,int initialDelay,int samples){
+        long expected=Math.max(0,videoMs-initialDelay)*44100L/1000;
+        long delta=expected-written-samples;
+        return Math.abs(delta)<=88200?(int)delta:0;
     }
     static String filter(long bytes,long durationUs,int delay){
         if(bytes<=0||durationUs<=0)return "anull";
@@ -112,6 +120,22 @@ final class RecordingCheck {
     static final String UNVERIFIED="Проверка MP4 не завершена";
     static boolean verified(String message){return !UNVERIFIED.equals(message)&&!warning(0,0,false,false).equals(message);}
     static String inspect(File file,boolean sound){
+        return inspect(file,sound,null);
+    }
+    static String report(File file){
+        StringBuilder details=new StringBuilder();
+        String warning=inspect(file,false,details);
+        if(!warning.isEmpty())details.append(warning);
+        return details.toString().trim();
+    }
+    static String offsets(long video,long audio,long v0,long a0){
+        if(audio<=0)return "Без звуковой дорожки";
+        if(v0<0||a0<0)return "Нет начальных меток времени";
+        return String.format(java.util.Locale.getDefault(),
+            "Звук относительно видео\nНачало  %+.1f мс   •   Конец  %+.1f мс",
+            (a0-v0)/1000d,(audio-video+a0-v0)/1000d);
+    }
+    static String inspect(File file,boolean sound,StringBuilder details){
         try{
             long video=-1,audio=-1,v0=-1,a0=-1;
             MediaExtractor e=new MediaExtractor();
@@ -128,12 +152,18 @@ final class RecordingCheck {
             MediaMetadataRetriever r=new MediaMetadataRetriever();
             try{
                 r.setDataSource(file.getPath());
-                for(long t:new long[]{0,Math.max(0,video-50000)}){
+                long[] times=video>=1000000?new long[]{0,video/2,video-50000}:new long[]{0,Math.max(0,video-50000)};
+                for(long t:times){
                     Bitmap b=Build.VERSION.SDK_INT>=27
                         ?r.getScaledFrameAtTime(t,MediaMetadataRetriever.OPTION_CLOSEST,160,160)
                         :r.getFrameAtTime(t,MediaMetadataRetriever.OPTION_CLOSEST);
                     if(b==null)return warning(video,audio,sound,false);
                     b.recycle();
+                }
+                if(details!=null){
+                    details.append(times.length==3?"Проверены кадры в начале, середине и конце.\n":"Проверены начальный и конечный кадры.\n");
+                    details.append(offsets(video,audio,v0,a0)).append('\n');
+                    if(audio>0)details.append("Сравниваем метки дорожек. Наличие речи и совпадение с изображением проверьте при просмотре.\n");
                 }
             }finally{r.release();}
             return timing(video,audio,v0,a0,sound,true);

@@ -58,7 +58,9 @@ public final class StopsService extends CarAppService {
             Action back=start==0?Action.APP_ICON:Action.BACK;
             if(stops.size()<=start){
                 String tip=prefs.getBoolean("share_route",false)?"Добавьте остановки на телефоне на стоянке":"На стоянке включите показ остановок в приложении «Маршрут»";
-                return new MessageTemplate.Builder(tip).setTitle("Остановки").setHeaderAction(back).build();
+                MessageTemplate.Builder box=new MessageTemplate.Builder(tip);
+                if(c.getCarAppApiLevel()>=7)box.setHeader(header(back));else legacyHeader(box,back);
+                return box.build();
             }
             int max=5;
             if(c.getCarAppApiLevel()>=2){
@@ -79,7 +81,15 @@ public final class StopsService extends CarAppService {
             }
             if(end<stops.size())items.addItem(new Row.Builder().setTitle("Следующие остановки").setBrowsable(true)
                 .setOnClickListener(()->getScreenManager().push(new Stops(c,end))).build());
-            return new ListTemplate.Builder().setTitle("Остановки").setHeaderAction(back).setSingleList(items.build()).build();
+            ListTemplate.Builder box=new ListTemplate.Builder().setSingleList(items.build());
+            if(c.getCarAppApiLevel()>=7)box.setHeader(header(back));else legacyHeader(box,back);
+            return box.build();
         }
     }
+
+    private static Header header(Action back){return new Header.Builder().setTitle("Остановки").setStartHeaderAction(back).build();}
+    @SuppressWarnings("deprecation") // Older car hosts do not support Header.
+    private static void legacyHeader(MessageTemplate.Builder b,Action a){b.setTitle("Остановки").setHeaderAction(a);}
+    @SuppressWarnings("deprecation")
+    private static void legacyHeader(ListTemplate.Builder b,Action a){b.setTitle("Остановки").setHeaderAction(a);}
 }

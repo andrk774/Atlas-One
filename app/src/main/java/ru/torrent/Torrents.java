@@ -289,7 +289,7 @@ public final class Torrents extends Activity {
             Transfer.Live live=Transfer.status(job.id);
             long total=live!=null?live.total:job.total,have=live!=null?live.have:job.have;
             LinearLayout card=col();int pad=dp(15);card.setPadding(pad,pad,pad,pad);card.setBackground(box(CARD,20));
-            style.progress(card,job,live,have,total,live!=null?live.info:policy.waiting(job.id)?"В расписании • "+job.note:job.note);
+            style.progress(card,job,live,have,total,live!=null?live.info:policy.waiting(job.id)?(policy.blocked().isEmpty()?"Условия выполнены • ожидается запуск Android":policy.blocked()):job.note);
             if(live!=null){
                 card.addView(text("↓ "+size(live.rate)+"/с   ↑ "+size(live.up)+"/с   •   Пиры "+live.peers,13,DIM));
                 if(total>have)card.addView(text("Осталось "+size(total-have)+"   ·   "+Rules.eta(total-have,live.average),14,WHITE));

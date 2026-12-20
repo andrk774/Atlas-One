@@ -57,7 +57,17 @@ public class Home extends Screen {
     protected void onResume(){super.onResume();if(flag("index")&&!kids()&&index.allowed())index.scan(-1);wallpaper.animate(true);foreground=true;refresh();}
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
-        if(level>=TRIM_MEMORY_BACKGROUND||level==TRIM_MEMORY_RUNNING_CRITICAL)Library.cache.evictAll();
+        if(level>=TRIM_MEMORY_UI_HIDDEN){
+            Library.cache.evictAll();
+            if(!foreground&&!index.items.isEmpty()){
+                index.generation++;index.items=new ArrayList<>();index.lastScan=-60000;
+            }
+        }else if(Build.VERSION.SDK_INT<34)trimRunning(level);
+    }
+    // Android 14+ no longer sends the running-low and running-critical callbacks.
+    @SuppressWarnings("deprecation")
+    private static void trimRunning(int level){
+        if(level>=TRIM_MEMORY_RUNNING_CRITICAL)Library.cache.evictAll();
         else if(level>=TRIM_MEMORY_RUNNING_LOW)Library.cache.trimToSize(Library.LOGO_BYTES/3);
     }
     protected void onDestroy(){index.generation++;index.searchId++;super.onDestroy();}
@@ -77,14 +87,14 @@ public class Home extends Screen {
             for(int i=0;i<rows.length();i++){
                 JSONArray r=rows.getJSONArray(i);
                 Item item=new Item(r.getString(0),r.getString(1),r.getString(2),r.optString(3));
-                item.logo=r.optString(4);item.country=r.optString(5);item.catchup=r.optString(6);result.add(item);
+                item.logo=r.optString(4);item.country=r.optString(5);item.catchup=r.optString(6);item.guideName=r.optString(7);result.add(item);
             }
         } catch(JSONException ignored){}
         return result;
     }
     void save(String key,List<Item> items){
         JSONArray rows=new JSONArray();
-        for(Item i:items) rows.put(new JSONArray().put(i.title).put(i.url).put(i.group).put(i.id).put(i.logo).put(i.country).put(i.catchup));
+        for(Item i:items) rows.put(new JSONArray().put(i.title).put(i.url).put(i.group).put(i.id).put(i.logo).put(i.country).put(i.catchup).put(i.guideName));
         prefs().edit().putString(key,rows.toString()).apply();
     }
     Broadcast broadcast;public void onCreate(Bundle state){
@@ -109,11 +119,12 @@ public class Home extends Screen {
         LinearLayout root=sidebar;
         wallpaper=new Style(this);shell.setBackground(wallpaper);shell.setPadding(dp(14),dp(10),dp(14),0);
         LinearLayout header=box(true);
-        ImageView icon=new ImageView(this); icon.setImageResource(R.drawable.wave);
+        ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.atlas_play);
+        icon.setColorFilter(MINT);icon.setBackground(bg(CARD));
         if(!kids()){
             icon.setOnClickListener(v->broadcast.hub.show());icon.setContentDescription("Быстрые действия");icon.setFocusable(true);focus(icon);
         }
-        icon.setPadding(dp(5),dp(5),dp(5),dp(5));header.addView(icon,dp(48),dp(48));gap(header,4);
+        icon.setPadding(dp(11),dp(11),dp(11),dp(11));header.addView(icon,dp(48),dp(48));gap(header,10);
         TextView brand=label("Волна",25,WHITE);
         brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);brand.setSingleLine();
         brand.setAutoSizeTextTypeUniformWithConfiguration(12,25,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -508,7 +519,9 @@ public class Home extends Screen {
                 String data=out.toString("UTF-8");
                 if(data.contains("\uFFFD"))data=out.toString("windows-1251");
                 List<Item> added=Playlist.parse(data,local?null:conn.getURL(),uri.toString());
+                String epg=Playlist.guideUrl(data,local?null:conn.getURL());
                 runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing())return;
                     busy=false;
                     if(added.isEmpty())hint("В плейлисте нет доступных ссылок");
                     else{
@@ -518,6 +531,13 @@ public class Home extends Screen {
                         for(Item x:added)map.put(x.url,x);
                         channels=new ArrayList<>(map.values());save("channels",channels);
                         hint("Обработано каналов: "+added.size());
+                        if(!epg.isEmpty()&&!kids()){
+                            Uri xml=Uri.parse(epg);
+                            new ru.tools.FieldDialog(this).setTitle("Телепрограмма из плейлиста")
+                                .setMessage("Загрузить XMLTV с "+xml.getHost()+" по HTTPS? После проверки новая программа заменит текущую в этом профиле.")
+                                .setNegativeButton("Пропустить",null)
+                                .setPositiveButton("Загрузить",(dialog,index)->{if(!kids())importGuide(xml);}).show();
+                        }
                     }
                     refresh();
                 });

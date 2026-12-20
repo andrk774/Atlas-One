@@ -220,7 +220,7 @@ public final class DocumentsPage extends SheetPage {
         new FieldDialog(this).setTitle("Разные версии · "+paths.size()).setItems(paths.toArray(new String[0]),(dialog,pos)->{
             String path=paths.get(pos);
             Entry first=a.files.get(path),second=b.files.get(path);
-            work(()->new String[]{describe(first),describe(second)},info->{
+            work(()->new String[]{describe(first)+"\nSHA-256  "+first.sha,describe(second)+"\nSHA-256  "+second.sha},info->{
                 String[] options={"Оставить обе в обеих папках","Скопировать первую во вторую\n"+info[0],"Скопировать вторую в первую\n"+info[1],"Пропустить"};
                 new FieldDialog(this).setTitle(path+" · без перезаписи").setItems(options,(d,choice)->{
                     if(choice==3)return;

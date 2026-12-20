@@ -21,7 +21,7 @@ public final class BackgroundPage extends SheetPage {
         if(pause){
             if(index==1||index==2)edit.putBoolean("restore."+index,jobs.getPendingJob(id)!=null);
             edit.apply();
-            for(int i=0;i<(index==0?6:1);i++)jobs.cancel(id+i);
+            for(int i=0;i<(index==0?Sequences.MAX:1);i++)jobs.cancel(id+i);
             return;
         }
         edit.apply();

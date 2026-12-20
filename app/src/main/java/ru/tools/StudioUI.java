@@ -35,12 +35,18 @@ public final class StudioUI {
         line.setColor(color);line.setStrokeWidth(2);line.setStrokeCap(Paint.Cap.ROUND);
         return mark;
     }
+    public static boolean motion(android.content.Context c){
+        PowerManager pm=c.getSystemService(PowerManager.class);
+        return c.getSharedPreferences("atlas.one.launcher",0).getInt("motion",0)!=1
+            && !c.getSharedPreferences("workspace_ui",0).getBoolean("eco",false)
+            && android.animation.ValueAnimator.areAnimatorsEnabled() && (pm==null||!pm.isPowerSaveMode());
+    }
     public static void reveal(View v){
         v.animate().cancel();v.setAlpha(1);v.setTranslationY(0);
-        PowerManager pm=v.getContext().getSystemService(PowerManager.class);
-        if(v.getContext().getSharedPreferences("workspace_ui",0).getBoolean("eco",false)||!android.animation.ValueAnimator.areAnimatorsEnabled()||(pm!=null&&pm.isPowerSaveMode()))return;
+        if(!motion(v.getContext()))return;
+        boolean slow=v.getContext().getSharedPreferences("atlas.one.launcher",0).getInt("motion",0)==2;
         v.setAlpha(.4f);v.setTranslationY(10*v.getResources().getDisplayMetrics().density);
-        v.animate().alpha(1).translationY(0).setDuration(175).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        v.animate().alpha(1).translationY(0).setDuration(slow?345:205).setInterpolator(new android.view.animation.PathInterpolator(.2f,0,.12f,1)).start();
     }
     public static void menu(Activity a,String title,String[] labels,IntConsumer action){
         if(a.isFinishing()||a.isDestroyed())return;

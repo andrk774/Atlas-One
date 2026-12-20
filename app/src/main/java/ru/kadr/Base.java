@@ -35,7 +35,9 @@ abstract class Base extends Activity {
         root.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(v==body?dp(18)+bounds.left:bounds.left,bounds.top+(v==body?dp(16):0),bounds.right+(v==body?dp(18):0),bounds.bottom+(v==body?dp(14):0));return i;
         });
-        setContentView(root);heading=box(true);TextView name=label(title,30,white);name.setTypeface(Typeface.DEFAULT_BOLD);
+        setContentView(root);heading=box(true);
+        heading.addView(ru.atlas.one.Design.back(this,new ru.atlas.one.OnePalette(this),this::finish));
+        TextView name=label(title,26,white);name.setTypeface(Typeface.DEFAULT_BOLD);
         if(Build.VERSION.SDK_INT>=28)name.setAccessibilityHeading(true);
         flex(heading,name);body.addView(heading);
         body.addView(label(sub,14,accent));space(body,12);

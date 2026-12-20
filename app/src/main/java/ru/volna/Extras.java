@@ -8,7 +8,8 @@ class Extras {
     TimedText original=new TimedText();
     Extras(Player p){this.p=p;}
     static String line(Home h,Guide.Show s){
-        return h.flag("sports")?s.line().substring(0,Math.max(0,s.line().length()-s.title.length()))+"Передача • скрыто":s.line();
+        String line=s.line();
+        return h.flag("sports")?line.substring(0,line.length()-s.title.length())+"Передача • скрыто":line;
     }
     static void settings(Home h){
         h.choose("Эфир",new String[]{h.option("sports","Скрывать названия передач"),"Лимит потоков • "+h.prefs().getInt("streams",3)},i->{
@@ -18,6 +19,7 @@ class Extras {
     }
     static boolean conflict(Home h,Guide.Show s){
         for(JobInfo j:h.getSystemService(JobScheduler.class).getAllPendingJobs()){
+            if(!j.getService().equals(new ComponentName(h,Schedule.class)))continue;
             android.os.PersistableBundle b=j.getExtras();
             if(b.getBoolean("rec")&&b.getLong("start",0)<s.stop&&b.getLong("end")>s.start){
                 h.hint("Пересечение • планировщик поддерживает одну запись. Измените расписание.");Schedule.list(h);return true;
@@ -30,11 +32,17 @@ class Extras {
     }
     void tick(long pos){
         if(b>a&&a>=0&&pos>=b&&p.player.isSeekable())p.player.setTime(a);
-        if(p.player.isPlaying()&&android.os.SystemClock.elapsedRealtime()>next){
-            next=android.os.SystemClock.elapsedRealtime()+2000;
-            String current=output();
-            if(!route.equals(current)){route=current;apply();if(p.audio!=null)p.audio.load();if(p.center!=null)p.center.routeChanged();}
+        if(p.player.isPlaying()&&android.os.SystemClock.elapsedRealtime()>next)syncRoute(false);
+    }
+    void syncRoute(boolean resumed){
+        next=android.os.SystemClock.elapsedRealtime()+2000;
+        String current=output();
+        if(!route.equals(current)){
+            route=current;apply();
+            if(p.audio!=null)p.audio.load();
+            if(p.center!=null)p.center.routeChanged();
         }
+        else if(resumed)apply();
     }
     long next;
     String output(){return output(p);}
@@ -51,24 +59,72 @@ class Extras {
         return auto;
     }
     static String binding(String identity){return "outputProfile."+identity;}
+    static String bluetoothId(String address){
+        if(address==null||!address.matches("(?i)[0-9a-f]{2}(:[0-9a-f]{2}){5}")||
+                address.matches("(?i)(00|02)(:00){5}|ff(:ff){5}"))return "Общий";
+        try{
+            byte[] hash=java.security.MessageDigest.getInstance("SHA-256")
+                .digest(address.toUpperCase(Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            StringBuilder key=new StringBuilder("Bluetooth · ");
+            for(int i=0;i<8;i++)key.append(Integer.toHexString(256+(hash[i]&255)),1,3);
+            return key.toString();
+        }catch(java.security.NoSuchAlgorithmException unavailable){return "Общий";}
+    }
+    // Retain settings made with the 0.29 name/type-based key on the first use.
+    static void migrateBluetooth(SharedPreferences db,String old,String id){
+        if("Общий".equals(id)||db.contains("seen:"+id))return;
+        SharedPreferences.Editor update=db.edit().putBoolean("seen:"+id,true);
+        String target=db.getString(binding(old),"");
+        if(!target.isEmpty()&&!target.equals(old)&&!db.contains(binding(id)))update.putString(binding(id),target);
+        if(db.contains("eq:"+old)&&!db.contains("eq:"+id))update.putString("eq:"+id,db.getString("eq:"+old,"[]"));
+        for(String prefix:new String[]{"pan:","space:","delay"})
+            if(db.contains(prefix+old)&&!db.contains(prefix+id))update.putInt(prefix+id,db.getInt(prefix+old,0));
+        update.apply();
+    }
+    static AudioDeviceInfo mediaDevice(AudioManager manager){
+        if(android.os.Build.VERSION.SDK_INT>=33){
+            List<AudioDeviceInfo> list=manager.getAudioDevicesForAttributes(
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build());
+            return list.size()==1?list.get(0):null;
+        }
+        // Older Android exposes connected devices only. Do not guess between
+        // simultaneous outputs, and do not treat a calls-only headset as media.
+        if(android.os.Build.VERSION.SDK_INT<28)return null;
+        AudioDeviceInfo candidate=null;
+        for(AudioDeviceInfo d:manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)){
+            switch(d.getType()){
+                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
+                    if(candidate!=null)return null;
+                    candidate=d;break;
+                case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE:
+                case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER:
+                case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE:
+                case AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
+                case AudioDeviceInfo.TYPE_TELEPHONY:break;
+                default:return null;
+            }
+        }
+        return candidate;
+    }
     static String detected(Screen p){
         try{
-            if(android.os.Build.VERSION.SDK_INT>=33){
-                List<AudioDeviceInfo> list=p.getSystemService(AudioManager.class).getAudioDevicesForAttributes(
-                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build());
-                if(list.size()==1){
-                    AudioDeviceInfo d=list.get(0);
-                    if(d.getType()==AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)return "Динамик";
-                    String address=d.getAddress();
-                    if(address==null||address.isEmpty()||address.matches("(?i)(00|02)(:00){5}"))return "Общий";
-                    return d.getType()+" • "+d.getProductName()+" · "+Integer.toHexString(address.hashCode());
-                }
+            AudioDeviceInfo d=mediaDevice(p.getSystemService(AudioManager.class));
+            if(d==null)return "Общий";
+            if(d.getType()==AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)return "Динамик";
+            String address=d.getAddress();
+            if(address==null||address.isEmpty()||address.matches("(?i)(00|02)(:00){5}"))return "Общий";
+            String old=d.getType()+" • "+d.getProductName()+" · "+Integer.toHexString(address.hashCode());
+            if(AudioCenter.bluetooth(d.getType())){
+                String id=bluetoothId(address);
+                migrateBluetooth(p.prefs(),old,id);
+                return id;
             }
+            return old;
         }catch(RuntimeException unavailable){}
         return "Общий";
     }
     void profiles(){
-        ArrayList<String> choices=new ArrayList<>(Arrays.asList("Авто • Android 13+","Динамик","Наушники 1","Наушники 2","Новый профиль","Сцены WLED"));
+        ArrayList<String> choices=new ArrayList<>(Arrays.asList("Авто • по аудиовыходу","Динамик","Наушники 1","Наушники 2","Новый профиль","Сцены WLED"));
         choices.addAll(p.prefs().getStringSet("namedAudio",Collections.emptySet()));
         p.choose("Эквалайзер и задержка • "+route,choices.toArray(new String[0]),i->{
             if(i==5){Scenes.setup(p,"");return;}

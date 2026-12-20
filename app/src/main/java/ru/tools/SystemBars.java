@@ -7,6 +7,7 @@ import android.view.WindowInsets;
 
 public final class SystemBars {
     private SystemBars(){}
+    @SuppressWarnings("deprecation") // API 26–34 only, see guard below.
     public static void colors(Window w,int top,int bottom){
         // Target 35 draws edge to edge. On older releases keep the legacy bar surfaces.
         if(Build.VERSION.SDK_INT<35){
@@ -26,6 +27,10 @@ public final class SystemBars {
             android.graphics.Insets r=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             return new Rect(r.left,r.top,r.right,r.bottom);
         }
+        return olderEdges(in);
+    }
+    @SuppressWarnings("deprecation")
+    private static Rect olderEdges(WindowInsets in){
         return new Rect(in.getSystemWindowInsetLeft(),in.getSystemWindowInsetTop(),in.getSystemWindowInsetRight(),in.getSystemWindowInsetBottom());
     }
 }

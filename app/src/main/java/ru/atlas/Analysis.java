@@ -64,7 +64,7 @@ final class Analysis {
                 new ru.tools.FieldDialog(h).setTitle("Выберите копии для корзины").setMultiChoiceItems(paths,picks,(d,k,on)->picks[k]=on)
                     .setNegativeButton("Отмена",null).setPositiveButton("Далее",(d,k)->{
                         List<File> chosen=new ArrayList<>();for(int j=0;j<picks.length;j++)if(picks[j])chosen.add(g.get(j));
-                        if(chosen.size()==g.size()||chosen.isEmpty())h.toast("Выберите копии и оставьте оригинал");else h.trash(chosen);
+                        if(chosen.size()==g.size()||chosen.isEmpty())h.toast("Выберите копии и оставьте оригинал");else h.trash(chosen,g.stream().filter(f->!chosen.contains(f)).findFirst().get());
                     }).show();
             });
         });

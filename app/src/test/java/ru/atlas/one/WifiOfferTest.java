@@ -24,7 +24,17 @@ public class WifiOfferTest {
         r.activityInfo.applicationInfo.packageName=r.activityInfo.packageName;
         r.activityInfo.exported=true;
         if(system)r.activityInfo.applicationInfo.flags|=ApplicationInfo.FLAG_SYSTEM;
-        Shadows.shadowOf(app.getPackageManager()).addResolveInfoForIntent(new Intent(Settings.ACTION_WIFI_ADD_NETWORKS),r);
+        PackageInfo pkg=new PackageInfo();
+        pkg.packageName=r.activityInfo.packageName;
+        pkg.applicationInfo=r.activityInfo.applicationInfo;
+        pkg.applicationInfo.enabled=true;
+        r.activityInfo.enabled=true;
+        org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(app.getPackageManager());
+        pm.installPackage(pkg);
+        pm.addOrUpdateActivity(r.activityInfo);
+        IntentFilter filter=new IntentFilter(Settings.ACTION_WIFI_ADD_NETWORKS);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        pm.addIntentFilterForActivity(new ComponentName(pkg.packageName,r.activityInfo.name),filter);
     }
     @Test public void noHandler(){
         try{WifiCode.Android11.add(app,new WifiCode("Test","nopass","",false));fail();}
@@ -42,7 +52,7 @@ public class WifiOfferTest {
             assertEquals(Settings.ACTION_WIFI_ADD_NETWORKS,i.getAction());
             assertEquals("test.settings",i.getComponent().getPackageName());
             assertEquals(1,i.getExtras().size());
-            java.util.ArrayList<WifiNetworkSuggestion> networks=i.getParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST);
+            java.util.ArrayList<WifiNetworkSuggestion> networks=androidx.core.content.IntentCompat.getParcelableArrayListExtra(i,Settings.EXTRA_WIFI_NETWORK_LIST,WifiNetworkSuggestion.class);
             assertEquals(1,networks.size());assertEquals("Test",networks.get(0).getSsid());
         }
     }

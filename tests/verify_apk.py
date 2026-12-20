@@ -85,6 +85,8 @@ with zipfile.ZipFile(apk) as z:
     for asset in pathlib.Path("app/src/main/assets/lab").iterdir():
         assert z.read("assets/lab/"+asset.name)==asset.read_bytes()
     assert "assets/licenses/python-parser.txt" in z.namelist()
+    assert "assets/licenses/asm.txt" in z.namelist()
+    assert z.read("assets/java-center/Orbit.jar")==pathlib.Path("app/src/main/assets/java-center/Orbit.jar").read_bytes()
     assert {"ru.tools.FieldDialog","ru.tools.Fields","ru.tools.Fields$Row"}<=classes
     for asset in ("studio.js","dev.js","style.css","index.html"):
         assert z.read("assets/studio/"+asset)==pathlib.Path("app/src/main/assets/studio",asset).read_bytes()
@@ -103,7 +105,8 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='30' versionName='0.28-preview'" in badging
+    assert "versionCode='35' versionName='0.32-preview'" in badging
+    assert {'ru.atlas.one.JavaCenter','ru.atlas.one.JavaSandbox','ru.atlas.one.PocketVM','org.objectweb.asm.tree.ClassNode'} <= classes
     assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes
     assert {"ru.marshrut.Navigator","ru.fraza.Neighbors","ru.unity.BoneView","ru.unity.MaterialInfo"}<=classes
     print("Java, DX, Smali, manifest editing engine and notices present")
@@ -123,9 +126,9 @@ with zipfile.ZipFile(apk) as z:
     print("ZIP CRC OK. Native libraries",dict(libs))
 print("Distinct DEX classes",len(classes))
 manifest=run("aapt2","dump","xmltree",apk,"--file","AndroidManifest.xml")
-for c in sorted(entries|{launcher,"ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService"}):
+for c in sorted(entries|{launcher,"ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
     assert c in classes and '"'+c+'"' in manifest,c
     print("Manifest + DEX OK",c)
-for suffix in ("assets","files","video","limits"):
+for suffix in ("assets","files","video","limits","javashare"):
     assert "ru.atlas.one."+suffix in manifest
-print("17 entry points, 4 private content authorities, automotive services OK")
+print("17 entry points, 5 private content authorities, automotive services OK")

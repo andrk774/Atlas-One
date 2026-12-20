@@ -107,7 +107,7 @@ final class MediaIndex {
             h.runOnUiThread(()->{
             if(token!=searchId||h.isDestroyed()||h.isFinishing()||h.kids())return;
             if(matches.isEmpty()){h.hint("Нет совпадений. Проверьте XMLTV");return;}
-            h.choose("Эфир и расписание • "+matches.size(),matches.stream().limit(300).map(e->e.getValue().line()+"\n"+e.getKey().title).toArray(String[]::new),n->{
+            h.choose("Эфир и расписание • "+matches.size(),matches.stream().limit(300).map(e->Extras.line(h,e.getValue())+"\n"+e.getKey().title).toArray(String[]::new),n->{
                 Map.Entry<Item,Guide.Show> row=matches.get(n);Schedule.action(h,row.getKey(),row.getValue());
             });
             });

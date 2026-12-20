@@ -44,7 +44,8 @@ public final class CleanActivity extends CleanViews {
         int width=getResources().getConfiguration().screenWidthDp;
         int pad=dp(Math.max(16,(width-640)/2));
         frame.setPadding(pad,dp(5),pad,dp(8));setContentView(frame);
-        home();
+        if(saved==null&&getIntent().getBooleanExtra("photoSearch",false))startScan(true);
+        else home();
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration c){
         super.onConfigurationChanged(c);int pad=dp(Math.max(16,(c.screenWidthDp-640)/2));frame.setPadding(pad,dp(5),pad,dp(8));
@@ -64,7 +65,7 @@ public final class CleanActivity extends CleanViews {
     private void open(Intent i){
         try{startActivity(i);}catch(RuntimeException e){toast("Android не смог открыть этот экран");}
     }
-    @Override public void onBackPressed(){
+    @Override public void navigateBack(){
         if(writing){toast("Подождите завершения операции");return;}
         if(busy){generation++;task.cancel(true);busy=false;home();return;}
         if(category!=-1){home();return;}
@@ -131,13 +132,15 @@ public final class CleanActivity extends CleanViews {
             hint(p,"Проверка ничего не удаляет. Вы сами выбираете файлы.");
             caption(p,"Что проверим");
             p.addView(tile(0,"Кэш и временные файлы","Старые файлы в доступных папках",null,this::startScan),-1,-2);gap(p,7);
-            p.addView(tile(3,"Копии и похожие фото","Сравнение содержимого и снимков",null,this::startScan),-1,-2);gap(p,7);
+            p.addView(tile(3,"Копии и похожие фото","Только изображения · SHA-256 и визуальное сходство",null,()->startScan(true)),-1,-2);gap(p,7);
             p.addView(tile(5,"Загрузки и приложения","Установщики, крупные и старые файлы",null,this::startScan),-1,-2);
         }else{
+            if(report.imagesOnly)hint(p,"Поиск среди фото. Точные копии совпадают по SHA-256. Похожие снимки определены по цветам, пропорциям и яркости. Сравните их перед удалением.");
             if(report.partial)hint(p,"Частичная проверка. Выберите меньшую папку.");
             if(report.skipped>0)hint(p,"Недоступно или пропущено объектов • "+report.skipped);
             if(report.unreadablePhotos>0)hint(p,"Не удалось сравнить фото • "+report.unreadablePhotos);
             if(report.excludedCount>0)hint(p,"Исключено объектов и папок • "+report.excludedCount);
+            if(report.imagesOnly)p.addView(button("Проверить все типы файлов",false,()->startScan(false)),-1,-2);
             if(report.items.isEmpty())hint(p,"В этой папке не найдено файлов для очистки.");
             else{
                 hint(p,"Каждый файл учтён один раз. При точном совпадении одна копия защищена.");
@@ -283,7 +286,8 @@ public final class CleanActivity extends CleanViews {
             }
         });
     }
-    void startScan(){
+    void startScan(){startScan(report!=null&&report.imagesOnly);}
+    private void startScan(boolean imagesOnly){
         if(busy)return;
         report=null;selected.clear();lastUpdate=0;
         File target=folder;
@@ -298,7 +302,7 @@ public final class CleanActivity extends CleanViews {
                 lastUpdate=now;
                 runOnUiThread(()->{if(token==generation&&busy)progress.setText(stage+" · "+count);});
             }
-        }),result->{report=result;home();});
+        },imagesOnly),result->{report=result;home();});
     }
     private long bytes(Collection<Item> items){
         long sum=0;for(Item x:items)sum+=x.bytes;return sum;
@@ -386,6 +390,7 @@ public final class CleanActivity extends CleanViews {
             gap(p,12);
             p.addView(txt(x.same!=null?"Защищённая копия":"Похожий снимок • сравните вручную",14,MINT,true));hint(p,other.file.getPath());
         }
+        if(x.like!=null)hint(p,"Различия отпечатков · "+Long.bitCount(x.photo.hash^x.like.photo.hash)+" из 64 бит. Сходство не гарантирует совпадение содержимого.");
         if(x.has(LEFT))hint(p,"Android может скрывать установленные приложения. Проверьте, нужны ли вам эти данные.");
         AlertDialog dialog=new ru.tools.FieldDialog(this).setTitle("Просмотр файла").setView(view)
             .setPositiveButton(selected.contains(x)?"Снять отметку":"Выбрать",(d,i)->{

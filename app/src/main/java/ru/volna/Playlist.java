@@ -7,7 +7,7 @@ import java.net.*;
 final class Playlist {
     static final class Item {
         final String title, url, group, id;
-        String logo="", country="", catchup="";
+        String logo="", country="", catchup="",guideName="";
         Item(String name, String link, String category) {
             this(name,link,category,"");
         }
@@ -32,13 +32,35 @@ final class Playlist {
                     .contains(u.getScheme().toLowerCase(Locale.ROOT));
         } catch (Exception e) { return false; }
     }
+    private static final Pattern ATTRIBUTE=Pattern.compile("(?:^|\\s)([\\w-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))");
     static String attr(String line,String key){
-        Matcher m=Pattern.compile("(?i)"+key+"\\s*=\\s*\"([^\"]*)\"").matcher(line);
-        return m.find()?m.group(1):"";
+        Matcher m=ATTRIBUTE.matcher(line);
+        while(m.find())if(key.equalsIgnoreCase(m.group(1)))
+            return (m.group(2)!=null?m.group(2):m.group(3)!=null?m.group(3):m.group(4)).trim();
+        return "";
+    }
+    static String guideUrl(String data,URL base){
+        String first=data.substring(0,Math.min(8192,data.length())).trim().replace("\uFEFF","");
+        int end=first.indexOf('\n');
+        if(end>=0)first=first.substring(0,end);
+        if(!first.startsWith("#EXTM3U"))return "";
+        for(String key:new String[]{"x-tvg-url","url-tvg","tvg-url"}){
+            String value=attr(first,key);
+            if(value.isEmpty())continue;
+            for(String candidate:value.split(",")){
+                if(candidate.trim().isEmpty())continue;
+                try{
+                    URL url=new URL(base,candidate.trim());
+                    if("https".equals(url.getProtocol())&&url.getUserInfo()==null&&valid(url.toString()))return url.toString();
+                }catch(MalformedURLException ignored){}
+            }
+        }
+        return "";
     }
     static String archive(Item item,long start,long stop){
-        String url=item.catchup.replace("${start}",""+start/1000).replace("{utc}",""+start/1000)
-            .replace("${end}",""+stop/1000).replace("${duration}",""+(stop-start)/1000)
+        if(start<0||stop<=start)return "";
+        String url=item.catchup.replace("${start}",""+start/1000).replace("{start}",""+start/1000).replace("{utc}",""+start/1000)
+            .replace("${end}",""+stop/1000).replace("{end}",""+stop/1000).replace("${duration}",""+(stop-start)/1000)
             .replace("{duration}",""+(stop-start)/1000);
         if(url.startsWith("?")||url.startsWith("&")){
             int hash=item.url.indexOf('#');
@@ -50,27 +72,29 @@ final class Playlist {
         }
         return valid(url)&&url.matches("(?i)https?://.*")?url:"";
     }
-    static final Pattern ID=Pattern.compile("(?i)tvg-id\\s*=\\s*\"([^\"]*)\"");
-    static final Pattern GROUP=Pattern.compile("(?i)group-title\\s*=\\s*\"([^\"]*)\"");
     static List<Item> parse(String data, URL base, String origin) {
         Map<String,Item> items=new LinkedHashMap<>();
         String title="",group="",id="",meta="";
-        for(String raw:data.split("\n")) {
+        for(int offset=0;offset<data.length();){
+            int end=data.indexOf('\n',offset);
+            if(end<0)end=data.length();
+            String raw=data.substring(offset,end);offset=end+1;
             String s=raw.replace("\uFEFF","").trim();
             if(s.startsWith("#EXT-X-")) {
                 return Collections.singletonList(new Item("HLS",origin,"Прямой поток"));
             }
             if(s.startsWith("#EXTINF:")) {
-                meta=s;Matcher match=ID.matcher(s); id=match.find()?match.group(1):"";
-                Matcher m=GROUP.matcher(s);
-                group=m.find()?m.group(1):"";
+                meta=s;
                 title="";
-                boolean quoted=false;
+                char quoted=0;
                 for(int i=0;i<s.length();i++) {
                     char c=s.charAt(i);
-                    if(c=='"') quoted=!quoted;
-                    if(c==','&&!quoted) { title=s.substring(i+1).trim(); break; }
+                    if(c==quoted)quoted=0;
+                    else if(quoted==0&&(c=='"'||c=='\''))quoted=c;
+                    if(c==','&&quoted==0){meta=s.substring(0,i);title=s.substring(i+1).trim();break;}
                 }
+                id=attr(meta,"tvg-id");group=attr(meta,"group-title");
+                if(title.isEmpty())title=attr(meta,"tvg-name");
             } else if(s.startsWith("#EXTGRP:")) group=s.substring(8).trim();
             else if(!s.isEmpty()&&!s.startsWith("#")) {
                 if(base!=null && !s.contains("://")) {
@@ -79,6 +103,7 @@ final class Playlist {
                 if(valid(s)){ Item item=new Item(title.isEmpty()?URI.create(s).getHost():title,s,
                         group.isEmpty()?"IPTV":group,id);
                     item.logo=attr(meta,"tvg-logo");item.country=attr(meta,"tvg-country");item.catchup=attr(meta,"catchup-source");
+                    item.guideName=attr(meta,"tvg-name");
                     items.put(s,item);
                 }
                 meta="";

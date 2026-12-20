@@ -39,50 +39,41 @@ final class CleanDevice implements CleanScan.Platform {
             Bitmap s=Bitmap.createScaledBitmap(b,9,8,true);
             try{
                 int r=0,g=0,blue=0;long bits=0;
+                byte[] grid=new byte[72];
                 for(int y=0;y<8;y++){
                     int last=0;
                     for(int x=0;x<9;x++){
                         int c=s.getPixel(x,y);
                         r+=Color.red(c);g+=Color.green(c);blue+=Color.blue(c);
                         int light=Color.red(c)*3+Color.green(c)*6+Color.blue(c);
+                        grid[9*y+x]=(byte)(light/10);
                         if(x>0)bits=(bits<<1)|(light>last?1L:0L);
                         last=light;
                     }
                 }
-                return new CleanScan.Photo(bits,r/72,g/72,blue/72,ratio);
+                return new CleanScan.Photo(bits,r/72,g/72,blue/72,ratio,grid);
             }finally{if(b!=s)s.recycle();}
         }finally{b.recycle();}
     }
     Set<String> excluded(){return new HashSet<>(prefs.getStringSet("clean.exclude",Collections.emptySet()));}
     CleanScan scan(File root,CleanScan.Platform platform)throws IOException{
+        return scan(root,platform,false);
+    }
+    CleanScan scan(File root,CleanScan.Platform platform,boolean imagesOnly)throws IOException{
         File f=root.getCanonicalFile();
         if(!root.getAbsoluteFile().equals(f))throw new IOException("Путь к папке изменился");
-        return new CleanScan(platform,System.currentTimeMillis(),excluded()).run(f,f.equals(context.getCacheDir().getCanonicalFile()));
+        CleanScan scan=new CleanScan(platform,System.currentTimeMillis(),excluded());
+        scan.imagesOnly=imagesOnly;
+        return scan.run(f,f.equals(context.getCacheDir().getCanonicalFile()));
     }
     // The record is compatible with FilesActivity.trashMenu. Journal the destination before moving.
     File trash(CleanScan.Item x)throws IOException{
         x.check(excluded());
         File file=x.file;
-        File dir=new File(file.getParentFile(),".AtlasTrash");
-        if(Files.isSymbolicLink(dir.toPath())||(!dir.isDirectory()&&!dir.mkdir()))throw new IOException("Корзина недоступна");
-        String id=UUID.randomUUID().toString();
-        File record=Ops.child(dir,id);
-        if(!record.mkdir())throw new IOException("Не удалось открыть корзину");
-        File dest=new File(record,file.getName());
-        boolean moved=false;
-        try{
-            if(!record.getCanonicalFile().equals(record)||!x.stable())throw new IOException("Файл изменился");
-            if(!prefs.edit().putString("trash:"+id,dest.getPath()).commit())throw new IOException("Не удалось сохранить путь восстановления");
-            Ops.check();
+        ru.atlas.one.AutoVersions.beforeTrash(context,file);
+        return new TrashStore(prefs).move(file,()->{
             if(!x.stable()||CleanScan.ignored(file,excluded()))throw new IOException("Файл изменился");
-            Ops.move(file,dest);moved=true;
-            return dest;
-        }finally{
-            if(!moved){
-                if(!dest.exists())prefs.edit().remove("trash:"+id).commit();
-                record.delete();
-            }
-        }
+        });
     }
     // Only this session's individually confirmed files can be purged. Never recurse.
     void resolve(CleanScan.Item item,File dest,boolean restore)throws IOException{
@@ -99,7 +90,7 @@ final class CleanDevice implements CleanScan.Platform {
             item.checkCopy(dest);
             Files.delete(dest.toPath());
         }
-        record.delete();prefs.edit().remove(key).commit();
+        record.delete();TrashStore.forget(prefs,record.getName());
     }
     static final class Cache {
         final String id;final long bytes;

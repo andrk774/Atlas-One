@@ -1,6 +1,8 @@
 <resources>
     <item type="id" name="section_theme" />
     <item type="id" name="section_surface" />
+    <item type="id" name="design_managed" />
+    <item type="id" name="design_role" />
     <item type="id" name="sheet_scroll" />
     <item type="id" name="field_label" />
     <item type="id" name="field_title" />

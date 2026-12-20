@@ -114,6 +114,7 @@ public final class Navigator extends SheetPage implements LocationListener {
             }
         }catch(JSONException e){stopGps();status.setText("Неверная точка маршрута");}
     }
+    @SuppressWarnings("deprecation") // Required by LocationListener on Android 8.
     public void onStatusChanged(String p,int state,Bundle data){}
     public void onProviderEnabled(String p){}
     public void onProviderDisabled(String p){stopGps();status.setText("GPS отключён");}

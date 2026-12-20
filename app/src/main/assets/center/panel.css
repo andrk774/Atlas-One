@@ -145,3 +145,31 @@ input[type=checkbox]{accent-color:#095cd8;width:20px;height:20px}
 .choiceSheet button:focus-visible{outline:2px solid #1062d5;outline-offset:-2px;background:#edf4ff}
 @media(max-height:540px){.choiceSheet .modalhead{padding:9px 0 5px}.choiceScroll{padding:8px 0 10px}}
 @media(prefers-reduced-motion:no-preference){.choiceSheet[open]{animation:choiceOpen .15s ease-out}@keyframes choiceOpen{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:none}}}
+
+/* The Android host provides navigation. Desktop pairing keeps its own header. */
+html[data-atlas] #entry{margin-top:12px}
+html[data-atlas] main{padding-top:8px}
+html[data-atlas] .top{min-height:48px;padding:6px 0}
+html[data-atlas] .identity{display:none}
+html[data-atlas] header:has(#account[hidden]){display:none}
+html[data-atlas] .paper{border-radius:20px}
+html[data-atlas] .intro h1{font-size:clamp(22px,5vw,30px)}
+html[data-atlas] .wrap{width:calc(100% - 28px)}
+html[data-atlas] input,html[data-atlas] button{min-height:48px}
+html[data-atlas=night],html[data-atlas=oled]{
+  color-scheme:dark;--base:#0c1320;--surface:#192436;--line:#2a384d;--muted:#afc0d6;
+  --accent:#70e5cc;--ink:#f2f6ff;background:var(--base);color:var(--ink)
+}
+html[data-atlas=oled]{--base:#000;--surface:#0a0a0a;--line:#2d2d2d}
+html[data-atlas]:not([data-atlas=day]) :is(.paper,button,input,textarea,select,header){
+  color:var(--ink);background:var(--surface);border-color:var(--line)
+}
+html[data-atlas]:not([data-atlas=day]) :is(.intro p,.hint,.stats,.journalRow small,.field>span:first-child,#log small){color:var(--muted)}
+html[data-atlas]:not([data-atlas=day]) :is(.eyebrow,nav button[aria-selected=true],.choiceClose,#close){color:var(--accent)}
+html[data-atlas]:not([data-atlas=day]) :is(.primary,button[type=submit]){
+  color:var(--base);background:var(--accent);border-color:var(--accent)
+}
+html[data-atlas]:not([data-atlas=day]) :is(button,input,select):is(:focus-visible,:hover){outline:2px solid var(--accent);outline-offset:-2px}
+html[data-atlas]:not([data-atlas=day]) .error{color:#ffb6b9}
+html[data-atlas]:not([data-atlas=day]) .choiceSheet{background:var(--surface);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

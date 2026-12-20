@@ -86,13 +86,19 @@ final class Locker {
                         public void onAuthenticationError(int e,CharSequence msg){h.toast(msg.toString());}
                     });
             }else{
+                legacyFingerprint(h,cipher,next,signal);
+            }
+        }catch(Exception ex){h.toast("Нужна настроенная биометрия и действующий ключ Android Keystore");}
+    }
+
+    // API 26–27 only. BiometricPrompt is used from Android 9 onward.
+    @SuppressWarnings("deprecation")
+    private static void legacyFingerprint(FilesActivity h,Cipher cipher,Runnable next,CancellationSignal signal) {
                 AlertDialog dialog=new ru.tools.FieldDialog(h).setTitle("Приложите палец к датчику").setNegativeButton("Отмена",null).show();
                 dialog.setOnDismissListener(d->signal.cancel());
                 h.getSystemService(FingerprintManager.class).authenticate(new FingerprintManager.CryptoObject(cipher),signal,0,new FingerprintManager.AuthenticationCallback(){
                     public void onAuthenticationSucceeded(FingerprintManager.AuthenticationResult r){dialog.dismiss();if(!h.isDestroyed())next.run();}
                     public void onAuthenticationError(int e,CharSequence msg){dialog.dismiss();h.toast(msg.toString());}
                 },null);
-            }
-        }catch(Exception ex){h.toast("Нужна настроенная биометрия и действующий ключ Android Keystore");}
     }
 }

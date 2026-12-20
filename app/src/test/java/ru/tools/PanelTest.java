@@ -32,11 +32,11 @@ public class PanelTest {
         android.content.Context c=RuntimeEnvironment.getApplication();
         AiRoute.set(c,true);
         assertNull(AiRoute.vpn(c));
-        assertThrows(AiRoute.Offline.class,()->AiRoute.open(c,new URL("https://example.org")));
+        assertThrows(AiRoute.Offline.class,()->AiRoute.open(c,java.net.URI.create("https://example.org").toURL()));
     }
     @Test public void providersOffline() throws Exception{
         for(int i=0;i<5;i++){
-            HttpURLConnection conn=new HttpURLConnection(new URL(PanelAi.BASES[i])){
+            HttpURLConnection conn=new HttpURLConnection(java.net.URI.create(PanelAi.BASES[i]).toURL()){
                 public void connect(){throw new AssertionError("No network");}
                 public void disconnect(){}
                 public boolean usingProxy(){return false;}

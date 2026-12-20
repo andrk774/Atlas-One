@@ -17,7 +17,7 @@ import java.util.zip.*;
 import java.util.concurrent.*;
 import okhttp3.*;
 
-public final class Studio extends Activity {
+public final class Studio extends ru.tools.BackActivity {
     private final LabTools lab=new LabTools(this);
     private WebView editor, preview;
     private boolean pageReady;
@@ -57,8 +57,8 @@ public final class Studio extends Activity {
     }
     private void secure(WebView v){
         WebSettings s=v.getSettings();s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
-        s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
-        s.setBlockNetworkLoads(v!=editor);s.setGeolocationEnabled(false);s.setSaveFormData(false);
+        // File origins are already denied by Android for this target SDK. No file:// URLs are loaded.
+        s.setBlockNetworkLoads(v!=editor);s.setGeolocationEnabled(false);v.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         v.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
             public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
@@ -81,7 +81,7 @@ public final class Studio extends Activity {
         editor.addJavascriptInterface(new Api(),"Atlas");setContentView(editor);editor.loadUrl(ORIGIN+"index.html");
     }
     protected void onPause(){if(editor!=null)editor.evaluateJavascript("if(typeof save==='function')save()",null);super.onPause();}
-    public void onBackPressed(){editor.evaluateJavascript("typeof back==='function' ? (back(),true) : false",r->{if(!"true".equals(r))finish();});}
+    public void navigateBack(){editor.evaluateJavascript("typeof back==='function' ? (back(),true) : false",r->{if(!"true".equals(r))finish();});}
     protected void onDestroy(){
         work.shutdownNow();http.dispatcher().cancelAll();editor.removeJavascriptInterface("Atlas");editor.destroy();storage.close();
         if(preview!=null)preview.destroy();super.onDestroy();

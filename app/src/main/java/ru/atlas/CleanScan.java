@@ -19,12 +19,20 @@ final class CleanScan {
     static final class Photo {
         final long hash;
         final int red,green,blue,ratio;
-        Photo(long hash,int r,int g,int b,int ratio){
-            this.hash=hash;red=r;green=g;blue=b;this.ratio=ratio;
+        final byte[] light;
+        Photo(long hash,int r,int g,int b,int ratio){this(hash,r,g,b,ratio,null);}
+        Photo(long hash,int r,int g,int b,int ratio,byte[] grid){
+            this.hash=hash;red=r;green=g;blue=b;this.ratio=ratio;light=grid;
         }
         boolean similar(Photo b){
-            return Math.abs(ratio-b.ratio)<=4 && Long.bitCount(hash^b.hash)<=3
-                && Math.abs(red-b.red)+Math.abs(green-b.green)+Math.abs(blue-b.blue)<52;
+            if(Math.abs(ratio-b.ratio)>4||Long.bitCount(hash^b.hash)>3
+                ||Math.abs(red-b.red)+Math.abs(green-b.green)+Math.abs(blue-b.blue)>=52)return false;
+            // Horizontal gradients alone cannot distinguish vertical bands of uniform brightness.
+            if(light==null||b.light==null)return true;
+            if(light.length!=b.light.length)return false;
+            int delta=0;
+            for(int i=0;i<light.length;i++)delta+=Math.abs((light[i]&255)-(b.light[i]&255));
+            return delta<=18*light.length;
         }
     }
     static final class Item {
@@ -49,6 +57,7 @@ final class CleanScan {
         void check(Set<String> excluded)throws IOException{
             Ops.check();
             if(keep||tags==0||ignored(file,excluded)||!stable())throw new IOException("Список устарел");
+            if(like!=null&&!like.stable())throw new IOException("Похожий снимок изменился");
             checkCopy(file);
         }
         void checkCopy(File candidate)throws IOException{
@@ -78,7 +87,7 @@ final class CleanScan {
     private final Map<Long,List<Item>> bySize=new HashMap<>();
     private final int budget=(int)Math.min(100000L,Math.max(8000L,Runtime.getRuntime().maxMemory()/2048));
     int scanned,skipped,excludedCount,unreadablePhotos;
-    boolean partial;
+    boolean partial,imagesOnly;
     long volume,review;
     CleanScan(Platform p,long now,Set<String> ignored){
         this.service=p;this.now=now;excluded=new HashSet<>(ignored);
@@ -92,7 +101,7 @@ final class CleanScan {
         int i=name.lastIndexOf('.');
         if(i<0)return false;
         switch(name.substring(i+1).toLowerCase(Locale.ROOT)){
-            case "jpg":case "jpeg":case "webp":case "png":case "heic":case "heif":return true;
+            case "jpg":case "jpeg":case "webp":case "png":case "heic":case "heif":case "avif":case "bmp":return true;
             default:return false;
         }
     }
@@ -108,6 +117,7 @@ final class CleanScan {
         return false;
     }
     private void add(File f,boolean ownCache)throws IOException{
+        if(imagesOnly&&!image(f.getName()))return;
         BasicFileAttributes a=attrs(f);
         if(!a.isRegularFile())return;
         String name=f.getName().toLowerCase(Locale.ROOT),path=f.getParent().toLowerCase(Locale.ROOT)+"/";
@@ -122,6 +132,7 @@ final class CleanScan {
         if(x.bytes>=100L*1024*1024)x.tag(LARGE);
         if(age>=90*DAY)x.tag(OLD);
         if(age>=30*DAY&&unknown(f))x.tag(LEFT);
+        if(imagesOnly)x.tags=0;
         if(x.bytes>0)bySize.computeIfAbsent(x.bytes,k->new ArrayList<>()).add(x);
         items.add(x);
     }
@@ -168,6 +179,8 @@ final class CleanScan {
         bySize.clear();
     }
     private void photos()throws IOException{
+        // Prefer the protected originals as reference photos regardless of directory iteration order.
+        items.sort(Comparator.comparing((Item x)->!x.keep).thenComparing(x->x.file.getPath()));
         // Four 16-bit slices guarantee a shared bucket for hashes differing in at most three bits.
         Map<Integer,List<Item>> buckets=new HashMap<>();
         for(Item x:items){
@@ -182,13 +195,14 @@ final class CleanScan {
                 int key=(j<<16)|(int)((x.photo.hash>>>(j*16))&0xffff);
                 List<Item> bucket=buckets.computeIfAbsent(key,k->new ArrayList<>());
                 for(Item match:bucket)if(x.photo.similar(match.photo)){
-                    x.like=match;x.tag(PHOTO);break;
+                    if(x.keep)continue;
+                    match.keep=true;x.like=match;x.tag(PHOTO);break;
                 }
                 }
             if(x.like==null)for(int j=0;j<4;j++){
                 int key=(j<<16)|(int)((x.photo.hash>>>(j*16))&0xffff);
                 List<Item> bucket=buckets.get(key);
-                if(bucket.size()<48)bucket.add(x);
+                if(bucket.size()<48)bucket.add(x);else partial=true;
             }
         }
     }

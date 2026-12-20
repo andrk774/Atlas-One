@@ -41,6 +41,7 @@ final class Catalog implements Closeable {
         }
         public String toString(){return label()+"  #"+id+"  ·  "+len+" Б\n"+source.path;}
     }
+    final List<Source> descriptors=new ArrayList<>();
     final List<Source> projectFiles=new ArrayList<>(),cpp=new ArrayList<>(),backups=new ArrayList<>();
     private Catalog supplement;
     final List<Source> checks=new ArrayList<>();
@@ -80,16 +81,16 @@ final class Catalog implements Closeable {
         List<Source> keep=new ArrayList<>();
         for(Source f:extra.scripts)if(f.path.toLowerCase(Locale.ROOT).matches(".*[.](cs|pdb)"))keep.add(f);
         keep.addAll(extra.backups);
-        need(!keep.isEmpty()||!extra.projectFiles.isEmpty()||!extra.cpp.isEmpty(),"В копии не найдено файлов Unity или C#");
+        need(!keep.isEmpty()||!extra.descriptors.isEmpty()||!extra.projectFiles.isEmpty()||!extra.cpp.isEmpty(),"В копии не найдено файлов Unity или C#");
         if(supplement!=null){
             backups.removeAll(supplement.scripts);backups.removeAll(supplement.backups);
-            projectFiles.removeAll(supplement.projectFiles);cpp.removeAll(supplement.cpp);
+            descriptors.removeAll(supplement.descriptors);projectFiles.removeAll(supplement.projectFiles);cpp.removeAll(supplement.cpp);
             supplement.close();
         }
-        supplement=extra;backups.addAll(keep);projectFiles.addAll(extra.projectFiles);cpp.addAll(extra.cpp);
+        supplement=extra;descriptors.addAll(extra.descriptors);backups.addAll(keep);projectFiles.addAll(extra.projectFiles);cpp.addAll(extra.cpp);
     }
     boolean hasBackup(){return supplement!=null;}
-    boolean hasProject(){return !projectFiles.isEmpty()||!backups.isEmpty();}
+    boolean hasProject(){return !descriptors.isEmpty()||!projectFiles.isEmpty()||!backups.isEmpty();}
     final List<Source> scripts=new ArrayList<>();
     final List<Asset> objects=new ArrayList<>();
     final Map<String,Integer> counts=new TreeMap<>();
@@ -157,6 +158,7 @@ final class Catalog implements Closeable {
         if(apk)classify(p);
         if(p.endsWith(".cpp")){cpp.add(src);return;}
         if(!apk){
+            if(p.endsWith(".csproj")||p.endsWith(".sln")||p.endsWith(".slnx")){descriptors.add(src);return;}
             if(baseName(p).equals("atlaschecks.tsv")){checks.add(src);return;}
             if(!nested&&baseName(p).matches(".*(sources?|backup|symbols|debug|копия|исходники).*\\.zip")){sourceZip(src);return;}
             if(p.endsWith(".cs.bak")||p.endsWith(".cs.old")||p.endsWith(".cs.orig")||p.endsWith(".cs~")||p.endsWith(".cs.txt")||p.endsWith(".pdb.bak")){backups.add(src);return;}
@@ -179,9 +181,12 @@ final class Catalog implements Closeable {
         }else if(force||candidate(p)||(apk&&p.startsWith("assets/bin/data/")&&
             (p.endsWith("/unity_builtin_extra")||baseName(p).matches("level[0-9]+"))))inputs.add(src);
     }
+    static String projectRoot(String name){
+        return "Assets".equals(name)||"ProjectSettings".equals(name)||"Packages".equals(name)?name+"/":"";
+    }
     void local(File f)throws IOException{
         need(!Files.isSymbolicLink(f.toPath()),"Символическая ссылка не поддерживается");
-        if(f.isDirectory()){walk(f,"",0);return;}
+        if(f.isDirectory()){walk(f,projectRoot(f.getName()),0);return;}
         need(f.isFile()&&f.canRead(),"Нет доступа к файлу");
         Source s=new Source(f.getName(),f,null);
         if(f.getName().toLowerCase(Locale.ROOT).matches(".*[.](apk|zip)")){archive(s);return;}
@@ -257,17 +262,19 @@ final class Catalog implements Closeable {
             for(Source s:inputs){
                 check();if(entries.size()>=MAX_TEXTURES){problem("Достигнут лимит в 20 000 текстур");break;}
                 try{
-                    open(s).scan(new Visitor(){
+                    UnityFile file=open(s);
+                    file.scan(new Visitor(){
                         public void asset(int type,long id,String version,String node,long at,long len,boolean little){
                             objectCount++;
                             if(versions.size()<8&&version!=null&&version.matches("[0-9][a-zA-Z0-9._-]{1,47}"))versions.add(version);
                             if(objects.size()>=20000)return;
-                            Asset a=new Asset();a.source=s;a.node=node;a.type=type;a.id=id;a.version=version;
+                            Asset a=new Asset();a.source=s;a.node=file.nodeName(s.path,node);a.type=type;a.id=id;a.version=version;
                             a.at=at;a.len=len;a.little=little;
                             objects.add(a);String key=a.label();counts.put(key,counts.getOrDefault(key,0)+1);
                         }
                         public void texture(Texture t)throws IOException{
                             if(entries.size()>=MAX_TEXTURES)throw new Limit();
+                            t.node=file.nodeName(s.path,t.node);
                             Source side=null;
                             if(t.sidecar!=null){
                                 String key=(group(s.path)+t.sidecar).toLowerCase(Locale.ROOT);

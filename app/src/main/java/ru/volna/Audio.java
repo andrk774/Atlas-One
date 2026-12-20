@@ -18,8 +18,9 @@ final class Audio {
     boolean spectrumOn;
     Audio(Player owner,List<String> options){
         p=owner;
-        session=p.getSystemService(AudioManager.class).generateAudioSessionId();
-        effects=new PlayerEffects(session);
+        AudioManager manager=p.getSystemService(AudioManager.class);
+        session=manager.generateAudioSessionId();
+        effects=new PlayerEffects(session,manager);
         if(session>0){options.add("--aout=audiotrack");options.add("--audiotrack-session-id="+session);}
         String sound=p.prefs().getString("sound","");
         if(sound.equals("space"))options.add("--audio-filter=spatializer");

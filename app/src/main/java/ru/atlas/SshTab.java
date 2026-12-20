@@ -13,7 +13,8 @@ import java.nio.charset.StandardCharsets;
 
 final class SshTab {
     static final String ORIGIN="https://atlas.invalid/";
-    final String id,name;
+    final String id;
+    String name;
     final FilesActivity h;
     final SshDesk desk;
     final WebView web;

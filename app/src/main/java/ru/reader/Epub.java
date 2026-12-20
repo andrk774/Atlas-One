@@ -12,7 +12,8 @@ final class Epub {
     private final ZipFile zip;
     private int remaining=LIMIT;
     private Epub(ZipFile zip){this.zip=zip;}
-    static String read(File cache,InputStream source)throws Exception{
+    static String read(File cache,InputStream source)throws Exception{return read(cache,source,null);}
+    static String read(File cache,InputStream source,NavigableMap<Integer,Integer> chapters)throws Exception{
         if(source==null)throw new IOException("Нет доступа к книге");
         try(BufferedInputStream in=new BufferedInputStream(source)){
             in.mark(4);int first=in.read(),second=in.read();in.reset();
@@ -26,7 +27,7 @@ final class Epub {
                         out.write(block,0,n);
                     }
                 }
-                try(ZipFile z=new ZipFile(tmp)){return new Epub(z).text();}
+                try(ZipFile z=new ZipFile(tmp)){return new Epub(z).text(chapters);}
             }finally{tmp.delete();}
         }
     }
@@ -41,7 +42,7 @@ final class Epub {
         x.setInput(new StringReader(body.replace("<!DOCTYPE html>","").replace("&nbsp;"," ")));
         return x;
     }
-    private String text()throws Exception{
+    private String text(NavigableMap<Integer,Integer> chapters)throws Exception{
         XmlPullParser x=xml("META-INF/container.xml");
         String opf=null;
         for(int e=x.next();e!=XmlPullParser.END_DOCUMENT;e=x.next())if(e==XmlPullParser.START_TAG&&"rootfile".equals(x.getName())){
@@ -61,11 +62,14 @@ final class Epub {
             if(spine.size()>2000||files.size()>4000)throw new IOException("Слишком много глав");
         }
         StringBuilder result=new StringBuilder();
+        int chapter=0;
         for(String id:spine){
+            ++chapter;
             String ref=files.get(id);if(ref==null)continue;
             URI uri=new URI(null,null,opf,null).resolve(ref);
             if(uri.isAbsolute()||uri.getAuthority()!=null||uri.getPath().startsWith("/"))continue;
             x=xml(uri.getPath());
+            if(chapters!=null)chapters.put(result.length(),chapter);
             boolean body=false;int skip=0;
             for(int e=x.next();e!=XmlPullParser.END_DOCUMENT;e=x.next()){
                 String tag=x.getName();

@@ -27,6 +27,16 @@ final class UnityAudio {
         need(hz>=1000&&hz<=384000&&n>=1&&n<=8,"Недопустимая частота или число каналов");
     }
     interface Decode { void run(String[] args)throws IOException; }
+    /** NativeLoader can wrap UnsatisfiedLinkError in a plain Error. Fail just this entry. */
+    static void decodeChecked(Decode decode,String[] args)throws IOException{
+        try{decode.run(args);}
+        catch(Error failure){
+            if(!(failure instanceof LinkageError) &&
+                    !(failure.getClass()==Error.class && failure.getCause() instanceof LinkageError))
+                throw failure;
+            throw new IOException("Недоступен аудиодекодер FFmpeg для этой системы",failure);
+        }
+    }
     static final int MAX_WAVE=96*MB;
     static boolean starts(byte[] b,String magic){
         if(b.length<magic.length())return false;
@@ -110,7 +120,7 @@ final class UnityAudio {
             File raw=File.createTempFile("atlas-wave-",".raw",dir);
             try{
                 check();
-                decode.run(new String[]{"-nostdin","-y","-v","error","-xerror","-protocol_whitelist","file","-f",fmt,
+                decodeChecked(decode,new String[]{"-nostdin","-y","-v","error","-xerror","-protocol_whitelist","file","-f",fmt,
                     "-i",input.getAbsolutePath(),"-map","0:a:0","-vn","-ac",""+ch,"-ar",""+hz,
                     "-f","s16le","-fs",""+cap,raw.getAbsolutePath()});
                 check();

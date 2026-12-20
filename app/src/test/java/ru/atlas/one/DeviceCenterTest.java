@@ -13,6 +13,21 @@ import static org.junit.Assert.*;
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 @Config(sdk={26,28,35,36})
 public class DeviceCenterTest {
+    @Test public void castAdaptsOnlyToSustainedPressure(){
+        for(int mode=0;mode<=2;mode++){
+            PlaybackPipe.Adaptive rate=new PlaybackPipe.Adaptive(mode);
+            int peak=rate.edge();
+            rate.sample(400);rate.sample(400);rate.sample(20);
+            assertEquals(peak,rate.edge());
+            for(int i=0;i<24;i++)rate.sample(400);
+            assertEquals(360,rate.edge());assertEquals(4,rate.fps());assertEquals(38,rate.jpeg);
+            for(int i=0;i<14;i++)rate.sample(10);
+            assertEquals(360,rate.edge());
+            for(int i=0;i<100;i++)rate.sample(10);
+            assertEquals(peak,rate.edge());assertEquals(5+mode*5,rate.fps());
+            assertEquals(58+mode*10,rate.jpeg);
+        }
+    }
     @Test public void localContentOnly(){
         assertTrue(DeviceCenter.local(Uri.parse("http://127.0.0.1:8765/center")));
         for(String target:new String[]{"https://example.org","http://127.0.0.1:8765@other/","file:///etc","http://127.0.0.1:9876"})assertFalse(DeviceCenter.local(Uri.parse(target)));

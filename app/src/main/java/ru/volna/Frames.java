@@ -16,27 +16,43 @@ final class Frames {
     MediaMetadataRetriever reader;
     long last;
     long position;
-    int generation;
+    volatile int generation;
     Frames(Player player,FrameLayout root){
         p=player;preview=new ImageView(p);preview.setBackgroundColor(0xbb000000);preview.setVisibility(View.GONE);
         root.addView(preview,new FrameLayout.LayoutParams(p.dp(190),p.dp(110),Gravity.CENTER));
     }
     boolean local(){return "content".equals(p.uri.getScheme())||"file".equals(p.uri.getScheme());}
     Bitmap frame(long ms,int w,int h,boolean fast)throws Exception{
-        if(reader==null){reader=new MediaMetadataRetriever();reader.setDataSource(p,p.uri);}
-        return reader.getScaledFrameAtTime(ms*1000,fast?MediaMetadataRetriever.OPTION_CLOSEST_SYNC:MediaMetadataRetriever.OPTION_CLOSEST,w,h);
+        if(reader==null){
+            MediaMetadataRetriever candidate=new MediaMetadataRetriever();
+            try{candidate.setDataSource(p,p.uri);reader=candidate;}
+            finally{if(reader==null)candidate.release();}
+        }
+        int mode=fast?MediaMetadataRetriever.OPTION_CLOSEST_SYNC:MediaMetadataRetriever.OPTION_CLOSEST;
+        if(android.os.Build.VERSION.SDK_INT>=27)return reader.getScaledFrameAtTime(ms*1000,mode,w,h);
+        Bitmap raw=reader.getFrameAtTime(ms*1000,mode);
+        if(raw==null)return null;
+        double ratio=Math.min((double)w/raw.getWidth(),(double)h/raw.getHeight());
+        if(ratio>=1)return raw;
+        try{return Bitmap.createScaledBitmap(raw,Math.max(1,(int)(raw.getWidth()*ratio)),Math.max(1,(int)(raw.getHeight()*ratio)),true);}
+        finally{raw.recycle();}
     }
     void show(long ms){
         if(!local()||p.music||p.flag("eco")||android.os.SystemClock.elapsedRealtime()-last<220)return;
         last=android.os.SystemClock.elapsedRealtime();int ticket=++generation;
         worker.execute(()->{
             try{
+                if(ticket!=generation)return;
                 Bitmap b=frame(ms,380,220,true);
-                p.runOnUiThread(()->{if(ticket==generation&&b!=null){preview.setImageBitmap(b);preview.setVisibility(View.VISIBLE);}});
-            }catch(Exception ignored){}
+                if(b==null)return;
+                p.runOnUiThread(()->{
+                    if(ticket!=generation){b.recycle();return;}
+                    preview.setImageBitmap(b);preview.setVisibility(View.VISIBLE);
+                });
+            }catch(Exception|OutOfMemoryError ignored){}
         });
     }
-    void hide(){generation++;preview.setVisibility(View.GONE);}
+    void hide(){generation++;preview.setVisibility(View.GONE);preview.setImageDrawable(null);}
     void export(boolean gif){
         if(!local()||p.music){p.hint("Выберите видео с устройства");return;}
         position=Math.max(0,p.player.getTime());
@@ -46,23 +62,30 @@ final class Frames {
     }
     void write(Uri dest,boolean animated){
         p.hint("Подготовка кадров…");
+        long start=position;
         worker.execute(()->{
             try(OutputStream stream=new BufferedOutputStream(p.getContentResolver().openOutputStream(dest,"wt"))){
                 if(!animated){
-                    Bitmap b=frame(position,1920,1080,false);
-                    if(b==null||!b.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IOException();
+                    Bitmap b=frame(start,1920,1080,false);
+                    if(b==null)throw new IOException();
+                    try{if(!b.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IOException();}
+                    finally{b.recycle();}
                 }else{
                     Gif gif=null;
+                    int[] pixels=null;
                     for(int i=0;i<20;i++){
-                        Bitmap b=frame(position+150*i,480,320,false);if(b==null)break;
+                        Bitmap b=frame(start+150*i,480,320,false);if(b==null)break;
                         int w=b.getWidth(),h=b.getHeight();
-                        if(gif==null)gif=new Gif(stream,w,h);
-                        int[] pixels=new int[w*h];b.getPixels(pixels,0,w,0,0,w,h);gif.frame(pixels,w,h);
+                        try{
+                            if(gif==null){gif=new Gif(stream,w,h);pixels=new int[w*h];}
+                            b.getPixels(pixels,0,w,0,0,w,h);
+                        }finally{b.recycle();}
+                        gif.frame(pixels,w,h);
                     }
                     if(gif==null)throw new IOException();gif.end();
                 }
                 stream.flush();p.runOnUiThread(()->p.hint("Сохранено"));
-            }catch(Exception e){p.runOnUiThread(()->p.hint("Не удалось извлечь кадр"));}
+            }catch(Exception|OutOfMemoryError e){p.runOnUiThread(()->p.hint("Не удалось извлечь кадр"));}
         });
     }
     void release(){hide();worker.execute(()->{if(reader!=null)try{reader.release();}catch(Exception ignored){}});worker.shutdown();}

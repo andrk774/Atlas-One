@@ -27,7 +27,7 @@ final class SshDesk {
         dialog=new Dialog(h,android.R.style.Theme_Material_NoActionBar);
         Window w=dialog.getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        ru.tools.Platform.resize(w);
         body=h.box(false);body.setBackgroundColor(BG);int p=h.dp(12);body.setPadding(p,p,p,p);
         dialog.setContentView(body);
         dialog.setOnCancelListener(d->{if(!tabs.isEmpty())h.toast("Сеансы открыты. Нажмите SSH для возврата.");});
@@ -81,7 +81,8 @@ final class SshDesk {
         body.addView(line,FULL,AUTO);h.gap(body,10);
         LinearLayout nav=strip();
         add(nav,"Хосты",current==null,()->switchTo(null));
-        for(SshTab t:tabs)add(nav,t.name,t==current,()->switchTo(t));
+        for(SshTab t:tabs)add(nav,(tabs.indexOf(t)+1)+" · "+t.name,t==current,()->switchTo(t));
+        if(current!=null&&tabs.size()<4)add(nav,"＋ Вкладка",false,()->switchTo(null));
         if(current!=null&&tabs.size()>=2)add(nav,split?"Одна панель":"Две панели",split,()->{split=!split;render();});
         if(current==null){
             add(nav,"Termux ↗",false,()->{try{Intent it=h.getPackageManager().getLaunchIntentForPackage("com.termux");if(it==null)it=new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/termux/termux-app/releases"));h.startActivity(it);}catch(Exception e){h.toast("Нет приложения для открытия");}});
@@ -137,7 +138,13 @@ final class SshDesk {
             LinearLayout row=h.box(true);
             h.flex(row,h.button("Терминал",true,()->login(id,false)));h.gap(row,6);
             add(row,"SFTP",false,()->login(id,true));
-            add(row,"•••",false,()->h.choose(name,new String[]{"Изменить",star?"Снять звезду":"В избранное","Удалить профиль"},n->{
+            List<SshTab> active=new ArrayList<>();
+            for(SshTab t:tabs)if(t.id.equals(id))active.add(t);
+            List<String> options=new ArrayList<>(Arrays.asList("Изменить",star?"Снять звезду":"В избранное","Удалить профиль","Создать похожий профиль"));
+            for(SshTab t:active)options.add("Перейти во вкладку "+(tabs.indexOf(t)+1)+" · "+t.name);
+            add(row,"•••",false,()->h.choose(name,options.toArray(new String[0]),n->{
+                if(n>=4){switchTo(active.get(n-4));return;}
+                if(n==3){edit(id,true);return;}
                 if(n==0)edit(id);
                 if(n==1){prefs.edit().putBoolean(id+":fav",!star).apply();refresh();}
                 if(n==2)h.confirm("Удалить профиль?",name,"Удалить",()->{
@@ -166,13 +173,15 @@ final class SshDesk {
         for(String k:prefs.getAll().keySet())if(k.startsWith(prefix)&&!k.contains(":"))list.add(k);
         list.sort((a,b)->val(a,"").compareToIgnoreCase(val(b,"")));return list;
     }
-    void edit(String id){
+    void edit(String id){edit(id,false);}
+    void edit(String id,boolean duplicate){
         LinearLayout form=h.box(false);form.setPadding(h.dp(18),0,h.dp(18),0);
         String[] tips={"Название","Группа","Адрес хоста","Порт","Пользователь","Отпечаток SHA256:…","Папка SFTP"};
         String[] suffix={"",":group",":host",":port",":user",":pin",":path"};
         EditText[] fields=new EditText[tips.length];
         for(int i=0;i<tips.length;i++){
             String s=val(id,suffix[i]);if(s.isEmpty()&&i==3)s="22";if(s.isEmpty()&&i==6)s="/";
+            if(duplicate&&i==0)s="Копия · "+s;
             if(i==2)form.addView(ru.tools.Fields.heading(h,"Подключение"));
             if(i==5)form.addView(ru.tools.Fields.heading(h,"Проверка и файлы"));
             fields[i]=h.field(tips[i],s);form.addView(fields[i]);
@@ -185,7 +194,8 @@ final class SshDesk {
             String[] a=new String[tips.length];for(int i=0;i<a.length;i++)a[i]=fields[i].getText().toString().trim();
             try{SshProfile.address(a[2],a[3],a[4],a[5],a[6]);}catch(Exception e){h.toast("Проверьте адрес, порт, логин, отпечаток SHA256 и путь от /");return;}
             if(a[0].isEmpty())a[0]=a[2];
-            String key=id==null?"host/"+UUID.randomUUID():id;
+            if(a[0].length()>80||a[1].length()>80){h.toast("Название и группа · до 80 символов");return;}
+            String key=id==null||duplicate?"host/"+UUID.randomUUID():id;
             SharedPreferences.Editor e=prefs.edit();for(int i=0;i<a.length;i++)e.putString(key+suffix[i],a[i]);
             e.apply();query="";box.dismiss();render();
         });
@@ -222,7 +232,7 @@ final class SshDesk {
         });
     }
     void login(String id,boolean files){
-        if(val(id,"").isEmpty())return;
+        if(val(id,"").isEmpty()){h.toast("Профиль удалён");return;}
         if(!files&&tabs.size()>=4){h.toast("Закройте одну из четырёх вкладок");return;}
         List<String> keys=records("key/");List<String> modes=new ArrayList<>();modes.add("Пароль");
         for(String k:keys)modes.add("Ключ • "+val(k,""));
@@ -263,9 +273,22 @@ final class SshDesk {
             });
         });
     }
+    void renameTab(SshTab tab){
+        EditText field=h.field("Название вкладки",tab.name);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(48)});
+        AlertDialog prompt=new ru.tools.FieldDialog(h).setTitle("Переименовать вкладку").setView(field)
+            .setPositiveButton("Применить",(d,i)->{
+                String label=field.getText().toString().trim();
+                if(!label.isEmpty()&&tabs.contains(tab)){tab.name=label;render();}
+            }).setNegativeButton("Отмена",null).create();
+        prompt.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);prompt.show();
+    }
     void actions(SshTab t){
-        if(t.id.isEmpty()){theme();return;}
-        h.choose(t.name,new String[]{"Заготовки","Оформление","Открыть SFTP","Переподключиться","Закрыть все вкладки"},n->{
+        if(t.id.isEmpty()){h.choose(t.name,new String[]{"Оформление","Переименовать вкладку"},i->{if(i==0)theme();else renameTab(t);});return;}
+        h.choose(t.name,new String[]{"Заготовки","Оформление","Открыть SFTP","Переподключиться","Закрыть все вкладки","Переименовать вкладку","Новая вкладка этого профиля"},n->{
+            if(n==5)renameTab(t);
+            if(n==6)login(t.id,false);
+            if(n==3&&val(t.id,"").isEmpty()){h.toast("Профиль удалён");return;}
             if(n==0)snippets(t);
             if(n==1)theme();
             if(n==2)login(t.id,true);

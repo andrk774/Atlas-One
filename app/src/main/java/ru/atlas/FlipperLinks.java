@@ -134,7 +134,7 @@ final class FlipperLinks {
         }
         private void subscribe(BluetoothGattCharacteristic c,byte[] mode)throws IOException{
             BluetoothGattDescriptor d=c.getDescriptor(CCC);
-            await(d!=null&&gatt.setCharacteristicNotification(c,true)&&d.setValue(mode)&&gatt.writeDescriptor(d),"subscribe");
+            await(d!=null&&gatt.setCharacteristicNotification(c,true)&&ru.tools.Platform.subscribe(gatt,d,mode),"subscribe");
         }
         private void signal(int status,String event){
             if(done.get())return;
@@ -159,11 +159,19 @@ final class FlipperLinks {
             if(value<0||value>1048576){reason="Неверный размер буфера Bluetooth";close();return;}
             credits=value;notifyAll();
         }
-        @Override public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,int status){
-            if(status==0&&FLOW.equals(c.getUuid()))setCredits(c.getValue());signal(status,"credit");
+        @Override public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] data,int status){
+            if(status==0&&FLOW.equals(c.getUuid()))setCredits(data);signal(status,"credit");
         }
+        // API 26–32 passes the value on the characteristic itself.
+        @SuppressWarnings("deprecation")
+        @Override public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,int status){
+            onCharacteristicRead(g,c,c.getValue(),status);
+        }
+        @SuppressWarnings("deprecation")
         @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c){
-            byte[] data=c.getValue();
+            onCharacteristicChanged(g,c,c.getValue());
+        }
+        @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] data){
             if(FLOW.equals(c.getUuid()))setCredits(data);
             else if(RX.equals(c.getUuid())&&data!=null&&data.length>0&&!incoming.offer(data.clone())){
                 reason="Телефон не успевает принимать данные";close();
@@ -182,7 +190,7 @@ final class FlipperLinks {
             try{
                 for(int offset=0;offset<bytes.length;){
                     Ops.check();int length=take(bytes.length-offset);
-                    await(tx.setValue(Arrays.copyOfRange(bytes,offset,offset+length))&&gatt.writeCharacteristic(tx),"write");
+                    await(ru.tools.Platform.send(gatt,tx,Arrays.copyOfRange(bytes,offset,offset+length),tx.getWriteType()),"write");
                     offset+=length;
                 }
             }catch(SecurityException e){close();throw new IOException("Отозван доступ к Bluetooth");}

@@ -69,8 +69,10 @@ final class TransferStyle {
     private LinearLayout card;
     void schedule(LinearLayout root){
         card=a.col();int p=dp(17);card.setPadding(p,dp(15),p,dp(15));
+        ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(a);
         if(ru.atlas.one.SectionAppearance.mode(a)==0)card.setBackground(new Waves());
-        else card.setBackground(ru.tools.StudioUI.action(card,0xff192131,MINT,dp(19)));click(card,"Автоматизация",a.tools::automation);
+        else card.setBackground(ru.atlas.one.Design.banner(a,palette,palette.accent));
+        click(card,"Автоматизация",a.tools::automation);
         LinearLayout header=a.row();card.addView(header);
         header.addView(icon(R.drawable.bt_clock,MINT,0),dp(20),dp(20));a.gap(header,9);
         a.grow(header,bold("Автоматизация",16,WHITE));header.addView(icon(R.drawable.bt_next,MINT,0),dp(20),dp(20));
@@ -111,6 +113,7 @@ final class TransferStyle {
         }
         public void setAlpha(int alpha){brush.setAlpha(alpha);}
         public void setColorFilter(ColorFilter filter){brush.setColorFilter(filter);}
+        @SuppressWarnings("deprecation") // Drawable.getOpacity is abstract.
         public int getOpacity(){return PixelFormat.TRANSLUCENT;}
     }
     void progress(LinearLayout card,Jobs.Item job,Transfer.Live live,long have,long total,String status){

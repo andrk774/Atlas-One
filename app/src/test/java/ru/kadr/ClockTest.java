@@ -2,6 +2,14 @@ package ru.kadr;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public class ClockTest {
+    @Test public void resumeBalancesOnlySmallGapsAndAccountsForStartup(){
+        assertEquals(0,RecordingCheck.resumeCorrection(1140,44100,120,882));
+        assertEquals(882,RecordingCheck.resumeCorrection(1160,44100,120,882));
+        assertEquals(-441,RecordingCheck.resumeCorrection(1130,44100,120,882));
+        assertEquals(0,RecordingCheck.resumeCorrection(9999,44100,120,882));
+        String report=RecordingCheck.offsets(5000000,5100000,100000,75000);
+        assertTrue(report.contains("-25"));assertTrue(report.contains("+75"));
+    }
     @Test public void separateStartAndEndSkew(){
         assertEquals("",RecordingCheck.timing(5000000,5000000,0,12000,true,true));
         assertTrue(RecordingCheck.timing(5000000,5000000,0,210000,true,true).contains("позже"));

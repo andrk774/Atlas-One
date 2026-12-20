@@ -31,6 +31,7 @@ public final class SettingsTransfer extends SheetPage {
         password=new EditText(this);
         password.setHint("Пароль архива");password.setTextColor(0xff202938);password.setHintTextColor(0xff52627d);
         password.setSaveEnabled(false);password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        ru.tools.Fields.paper(password);
         page.addView(password);
         action("Создать копию",()->pick(true));
         action("Восстановить выбранное",()->confirm("Заменить настройки?","В выбранных разделах будут заменены настройки из копии. Восстановленные расписания могут запускаться в фоне.",()->pick(false)));
@@ -100,6 +101,9 @@ public final class SettingsTransfer extends SheetPage {
             }finally{Arrays.fill(key,(byte)0);}
         }finally{params.clearPassword();}
     }
+    static boolean desktopKey(String key){
+        return RuleJob.allowed(key)||key.matches("layout[.](active|lock|[012])");
+    }
     static JSONObject exportData(Context c,boolean home,boolean rules)throws Exception{
         JSONObject root=new JSONObject();
         for(String name:new String[]{HOME,RULES}){
@@ -107,7 +111,7 @@ public final class SettingsTransfer extends SheetPage {
             JSONObject data=new JSONObject();
             for(Map.Entry<String,?> entry:c.getSharedPreferences(name,0).getAll().entrySet()){
                 String k=entry.getKey();
-                if(name.equals(HOME)?RuleJob.allowed(k):k.matches("(rule|else|draft)[0-5]"))data.put(k,entry.getValue());
+                if(name.equals(HOME)?desktopKey(k):k.matches(Sequences.KEY))data.put(k,entry.getValue());
             }
             root.put(name,data);
         }
@@ -115,10 +119,20 @@ public final class SettingsTransfer extends SheetPage {
     }
     static boolean valid(String key,Object value,boolean home){
         if(!home){
-            if(!(value instanceof Integer)||!key.matches("(rule|else|draft)[0-5]"))return false;
-            int n=(Integer)value;
-            if(key.startsWith("else"))return n>=0&&n<=3;
-            return n>=0&&n<40000&&n/1000%10<5&&n/100%10<(n>=10000?3:4)&&n%100<Section.values().length;
+            return Sequences.valid(key,value);
+        }
+        if(key.equals("layout.lock"))return value instanceof Boolean;
+        if(key.equals("layout.active"))return value instanceof Integer&&(Integer)value>=0&&(Integer)value<3;
+        if(key.matches("layout[.][012]")){
+            if(!(value instanceof String)||value.toString().length()>24000)return false;
+            try{
+                JSONObject o=new JSONObject(value.toString());
+                for(Iterator<String> it=o.keys();it.hasNext();){
+                    String k=it.next();
+                    if(!RuleJob.allowed(k)||!valid(k,o.get(k),true))return false;
+                }
+                return true;
+            }catch(Exception bad){return false;}
         }
         if(!RuleJob.allowed(key))return false;
         if(key.equals("theme"))return Arrays.asList("Светлая","Тёмная","AMOLED","Системная").contains(value);
@@ -131,8 +145,15 @@ public final class SettingsTransfer extends SheetPage {
         }
         if(key.contains(".")){
             try{Section.valueOf(key.substring(key.indexOf('.')+1));}catch(IllegalArgumentException ex){return false;}
-            return value instanceof Boolean;
+            if(key.startsWith("pin.")||key.startsWith("hide."))return value instanceof Boolean;
         }
+        if(key.startsWith("folder.")){
+            if(!(value instanceof String))return false;
+            String folder=(String)value;
+            return !folder.isEmpty()&&folder.length()<=32&&folder.equals(folder.trim())&&
+                folder.chars().noneMatch(Character::isISOControl);
+        }
+        if(key.startsWith("color."))return value instanceof Integer&&((Integer)value>>>24)==255;
         return value instanceof Integer&&(Integer)value>=0&&(Integer)value<=(key.equals("columns")?6:key.equals("motion")?2:3);
     }
     static synchronized void apply(Context c,JSONObject root,boolean home,boolean rules)throws Exception{
@@ -141,8 +162,8 @@ public final class SettingsTransfer extends SheetPage {
             boolean desktop=HOME.equals(name);
             if(!(desktop?home:rules)||!root.has(name))continue;
             SharedPreferences db=c.getSharedPreferences(name,0);
-            SharedPreferences.Editor edit=db.edit();JSONObject group=root.getJSONObject(name);
-            for(String key:db.getAll().keySet())if(desktop?RuleJob.allowed(key):key.matches("(rule|else|draft)[0-5]"))edit.remove(key);
+            SharedPreferences.Editor edit=db.edit();if(desktop)edit.remove("layout.undo");JSONObject group=root.getJSONObject(name);
+            for(String key:db.getAll().keySet())if(desktop?desktopKey(key):key.matches(Sequences.KEY))edit.remove(key);
             for(Iterator<String> it=group.keys();it.hasNext();){
                 String k=it.next();Object v=group.get(k);
                 if(!valid(k,v,desktop))throw new IOException("Некорректные настройки");
@@ -154,7 +175,7 @@ public final class SettingsTransfer extends SheetPage {
             for(Iterator<String> it=group.keys();it.hasNext();)restore.remove(it.next());
             for(Map.Entry<String,?> old:db.getAll().entrySet()){
                 String k=old.getKey();Object v=old.getValue();
-                if(!(desktop?RuleJob.allowed(k):k.matches("(rule|else|draft)[0-5]")))continue;
+                if(!(desktop?desktopKey(k):k.matches(Sequences.KEY)))continue;
                 if(v instanceof Integer)restore.putInt(k,(Integer)v);
                 else if(v instanceof Boolean)restore.putBoolean(k,(Boolean)v);
                 else if(v instanceof String)restore.putString(k,(String)v);
@@ -167,6 +188,11 @@ public final class SettingsTransfer extends SheetPage {
             for(int j=i;j>=0;j--)ok&=undo.get(j).commit();
             throw new IOException(ok?"Ошибка записи. Изменения отменены":"Ошибка диска. Проверьте настройки");
         }
-        if(rules&&root.has(RULES))RuleJob.recover(c);
+        if(rules&&root.has(RULES)){
+            SharedPreferences.Editor runtime=c.getSharedPreferences(RULES,0).edit();
+            for(int slot=0;slot<Sequences.MAX;slot++)RuleJob.clearState(runtime,slot);
+            runtime.apply();
+            RuleJob.recover(c);
+        }
     }
 }

@@ -2,7 +2,6 @@ package ru.atlas.one;
 
 import android.app.job.*;
 import android.content.*;
-import android.net.*;
 import android.os.*;
 import java.io.*;
 import java.util.*;
@@ -14,38 +13,80 @@ public final class RuleJob extends JobService {
     private final Map<Integer,Future<?>> pending=new HashMap<>();
     static boolean schedule(Context c,int slot,int code){
         if(BackgroundPage.paused(c,0))return false;
-        int period=code/10000;
+        if(!RuleFile.validCode(code))return false;
+        int period=code/10000%100;
+        if(period==0)return false;
         try{
             JobInfo.Builder b=new JobInfo.Builder(RulesPage.BASE+slot,new ComponentName(c,RuleJob.class));
             b.setPersisted(true);
             b.setPeriodic(RulesPage.MINUTES[period]*60000L);
             if(c.getSystemService(JobScheduler.class).schedule(b.build())!=JobScheduler.RESULT_SUCCESS)return false;
-            c.getSharedPreferences("atlas.rules",0).edit().putLong("due"+slot,System.currentTimeMillis()+RulesPage.MINUTES[period]*60000L).apply();
+            SharedPreferences prefs=c.getSharedPreferences("atlas.rules",0);
+            SharedPreferences.Editor edit=prefs.edit();
+            clearState(edit,slot);
+            long now=System.currentTimeMillis();
+            edit.putLong("due"+slot,now+RulesPage.MINUTES[period]*60000L);
+            if(period>=RuleFile.CLOCK){
+                RuleFile rule=new RuleFile(code,0);
+                record(rule,slot,prefs,edit,now,RuleSignal.read(c,rule.bluetooth()),true);
+            }
+            edit.apply();
             return true;
-        }catch(RuntimeException ex){return false;}
+        }catch(Exception ex){return false;}
+    }
+    static void clearState(SharedPreferences.Editor edit,int slot){
+        edit.remove("due"+slot).remove("sample"+slot).remove("day"+slot);
+    }
+    static boolean record(RuleFile rule,int slot,SharedPreferences db,SharedPreferences.Editor edit,
+                          long now,RuleSignal signal,boolean initialize){
+        if(rule.when<RuleFile.CLOCK)return !initialize;
+        if(rule.when==RuleFile.CLOCK){
+            long day=RuleSignal.day(now,java.time.ZoneId.systemDefault(),rule.parameter);
+            String key="day"+slot;
+            long previous=initialize?day:db.getLong(key,day);
+            edit.putLong(key,Math.max(previous,day));
+            return day>previous;
+        }
+        String key="sample"+slot;
+        Boolean active=signal.active(rule);
+        if(active==null){edit.remove(key);return false;}
+        boolean entered=!initialize&&active&&!db.getBoolean(key,true);
+        edit.putBoolean(key,active);
+        return entered;
     }
     public static void recover(Context c){
         SharedPreferences prefs=c.getSharedPreferences("atlas.rules",0);
-        for(int i=0;i<6;i++){
+        Set<Integer> scheduled=new HashSet<>();
+        for(JobInfo j:c.getSystemService(JobScheduler.class).getAllPendingJobs())scheduled.add(j.getId());
+        for(int i=0;i<Sequences.MAX;i++){
+            if(!prefs.contains("rule"+i)&&!scheduled.contains(RulesPage.BASE+i))continue;
             int code=prefs.getInt("rule"+i,0);
             JobScheduler scheduler=c.getSystemService(JobScheduler.class);
             JobInfo existing=scheduler.getPendingJob(RulesPage.BASE+i);
-            if(code<10000||BackgroundPage.paused(c,0)){if(existing!=null)scheduler.cancel(RulesPage.BASE+i);continue;}
-            if(existing==null||!existing.isPersisted()||existing.getIntervalMillis()!=RulesPage.MINUTES[code/10000]*60000L)
+            if(!RuleFile.validCode(code)||code/10000%100==0||BackgroundPage.paused(c,0)){if(existing!=null)scheduler.cancel(RulesPage.BASE+i);continue;}
+            if(existing==null||!existing.isPersisted()||existing.getIntervalMillis()!=RulesPage.MINUTES[code/10000%100]*60000L||!prefs.contains("due"+i))
                 schedule(c,i,code);
         }
     }
     @Override public boolean onStartJob(JobParameters params){
         int slot=params.getJobId()-RulesPage.BASE;
         int value=getSharedPreferences("atlas.rules",0).getInt("rule"+slot,0);
-        if(value<10000||BackgroundPage.paused(this,0))return false;
+        if(!RuleFile.validCode(value)||value/10000%100==0||BackgroundPage.paused(this,0))return false;
         FutureTask<Void> f=new FutureTask<Void>(()->{
             SharedPreferences db=getSharedPreferences("atlas.rules",0);
             if(value!=db.getInt("rule"+slot,0)||BackgroundPage.paused(this,0))return null;
+            RuleFile rule=new RuleFile(value,db.getInt("else"+slot,0));
+            RuleSignal signal=RuleSignal.read(this,rule.bluetooth());
             long now=System.currentTimeMillis(),due=db.getLong("due"+slot,0);
-            db.edit().putLong("due"+slot,now+RulesPage.MINUTES[value/10000]*60000L).apply();
-            evaluate(this,slot,value/1000%10,value/100%10,db.getInt("else"+slot,0),
+            SharedPreferences.Editor edit=db.edit().putLong("due"+slot,now+RulesPage.MINUTES[rule.when]*60000L);
+            boolean fire=record(rule,slot,db,edit,now,signal,false);
+            if(Thread.currentThread().isInterrupted()||value!=db.getInt("rule"+slot,0)||BackgroundPage.paused(this,0))return null;
+            edit.apply();
+            if(fire)evaluate(this,slot,rule.condition,rule.task,rule.alternate,signal,
+                rule.when>=RuleFile.CLOCK?RuleFile.trigger(rule.when,rule.parameter):
                 due==0?"Срок неизвестен":"Задержка относительно плана · "+Math.max(0,now-due)/1000+" с");
+            else if(rule.when>RuleFile.CLOCK&&signal.active(rule)==null)
+                log(this,slot,RuleFile.trigger(rule.when,rule.parameter),"Нет данных для проверки. Проверьте доступ к устройству.");
             return null;
         }){
             @Override protected void done(){getMainExecutorCompat().execute(()->{
@@ -60,7 +101,10 @@ public final class RuleJob extends JobService {
     }
     @Override public void onDestroy(){worker.shutdownNow();super.onDestroy();}
     static boolean allowed(String key){
-        return key.matches("theme|accent|font|motion|columns|order|(?:pin|hide)\\.[A-Z_]+");
+        if(key.matches("theme|accent|font|motion|columns|order"))return true;
+        if(!key.matches("(?:pin|hide|folder|color)\\.[A-Z_]+"))return false;
+        try{Section.valueOf(key.substring(key.indexOf('.')+1));return true;}
+        catch(IllegalArgumentException unknown){return false;}
     }
     static void restore(Context c)throws Exception{
         JSONObject obj=new JSONObject(c.getSharedPreferences("atlas.rules",0).getString("desktop",""));
@@ -80,14 +124,15 @@ public final class RuleJob extends JobService {
         return perform(c,condition,task,0);
     }
     static String perform(Context c,int condition,int task,int otherwise)throws Exception{
-        BatteryManager bm=c.getSystemService(BatteryManager.class);
-        int battery=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        ConnectivityManager cm=c.getSystemService(ConnectivityManager.class);
-        NetworkCapabilities net=cm.getNetworkCapabilities(cm.getActiveNetwork());
-        boolean wifi=net!=null&&net.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
-        if(!RulesPage.matches(condition,wifi,bm.isCharging(),battery)){
+        return perform(c,condition,task,otherwise,RuleSignal.read(c,condition>=5&&condition<=7));
+    }
+    private static String perform(Context c,int condition,int task,int otherwise,RuleSignal signal)throws Exception{
+        int battery=signal.battery;boolean wifi=signal.wifi;
+        Boolean matches=signal.condition(condition);
+        if(matches==null)return "Пропуск • Bluetooth недоступен. Проверьте разрешение.";
+        if(!matches){
             if(otherwise<1||otherwise>3)return "Пропуск • условие не выполнено";
-            return "Иначе · "+perform(c,0,otherwise-1,0);
+            return "Иначе · "+perform(c,0,otherwise-1,0,signal);
         }
         if(task==0)return "Заряд "+(battery<0?"—":battery+"%")+" · Wi-Fi "+(wifi?"да":"нет")+" · свободно "+c.getFilesDir().getUsableSpace()/1048576+" МиБ";
         if(task==1){
@@ -105,7 +150,8 @@ public final class RuleJob extends JobService {
         if(task==2){
             JSONObject out=new JSONObject();Map<String,?> settings=c.getSharedPreferences("atlas.one.launcher",0).getAll();
             for(String key:"theme accent font motion columns order".split(" "))out.put(key,JSONObject.NULL);
-            for(Section s:Section.values()){out.put("hide."+s.name(),JSONObject.NULL);out.put("pin."+s.name(),JSONObject.NULL);}
+            for(Section s:Section.values())for(String prefix:new String[]{"hide.","pin.","folder.","color."})
+                out.put(prefix+s.name(),JSONObject.NULL);
             for(String key:settings.keySet())if(allowed(key))out.put(key,settings.get(key));
             if(!c.getSharedPreferences("atlas.rules",0).edit().putString("desktop",out.toString()).commit())throw new IOException();
             return "Сохранены настройки рабочего стола";
@@ -116,13 +162,31 @@ public final class RuleJob extends JobService {
         return evaluate(c,n,cond,op,c.getSharedPreferences("atlas.rules",0).getInt("else"+n,0));
     }
     static synchronized String evaluate(Context c,int n,int cond,int op,int otherwise){
-        return evaluate(c,n,cond,op,otherwise,"Вручную");
+        return evaluate(c,n,cond,op,otherwise,RuleSignal.read(c,cond>=5&&cond<=7),"Вручную");
     }
-    private static synchronized String evaluate(Context c,int n,int cond,int op,int otherwise,String timing){
+    private static synchronized String evaluate(Context c,int n,int cond,int op,int otherwise,RuleSignal signal,String timing){
         String result;
-        try{result=perform(c,cond,op,otherwise);}catch(Exception ex){result="Ошибка • "+ex.getClass().getSimpleName();}
         SharedPreferences db=c.getSharedPreferences("atlas.rules",0);
-        String log=java.text.DateFormat.getDateTimeInstance().format(new Date())+" · "+(n+1)+" · "+timing+"\n"+result+"\n\n"+db.getString("log","");
+        String tail=Boolean.TRUE.equals(signal.condition(cond))?db.getString("tail"+n,""):"";
+        boolean resume=db.getBoolean("resume"+n,false);
+        StringBuilder trace=new StringBuilder();
+        for(int i=0;i<=tail.length();i++){
+            if(Thread.currentThread().isInterrupted())break;
+            boolean failed=false;
+            try{
+                result=i==0?perform(c,cond,op,otherwise,signal):perform(c,0,tail.charAt(i-1)-48,0,signal);
+                failed=result.matches(".*ошибок [1-9][0-9]*");
+            }catch(Exception ex){result="Ошибка • "+ex.getClass().getSimpleName();failed=true;}
+            if(!tail.isEmpty())trace.append(i+1).append(". ");
+            trace.append(result).append("\n");
+            if(failed&&!resume)break;
+        }
+        result=trace.toString().trim();
+        return log(c,n,timing,result);
+    }
+    private static synchronized String log(Context c,int n,String timing,String result){
+        SharedPreferences db=c.getSharedPreferences("atlas.rules",0);
+        String log=java.text.DateFormat.getDateTimeInstance().format(new Date())+" · "+Sequences.name(db,n)+" · "+timing+"\n"+result+"\n\n"+db.getString("log","");
         db.edit().putString("log",log.substring(0,Math.min(6000,log.length()))).apply();return result;
     }
 }

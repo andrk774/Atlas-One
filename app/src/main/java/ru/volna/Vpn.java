@@ -81,10 +81,14 @@ final class Vpn {
         static void change(Home h,boolean start){
             try{
                 VpnManager manager=h.getSystemService(VpnManager.class);
-                if(start)manager.startProvisionedVpnProfile();else manager.stopProvisionedVpnProfile();
+                if(!start)manager.stopProvisionedVpnProfile();
+                else if(android.os.Build.VERSION.SDK_INT>=33)manager.startProvisionedVpnProfileSession();
+                else legacyStart(manager);
                 h.hint(start?"Запрос отправлен. Проверьте статус в настройках Android":"Запрошено отключение");
             }catch(Exception ex){h.hint("Проверьте системный профиль и разрешения Android");}
         }
+        @SuppressWarnings("deprecation") // API 30–32.
+        static void legacyStart(VpnManager manager){manager.startProvisionedVpnProfile();}
         static void configure(Home h,boolean shared){
             LinearLayout fields=h.box(false);ScrollView scroll=new ScrollView(h);scroll.addView(fields);
             EditText host=new EditText(h),id=new EditText(h),user=new EditText(h),secret=new EditText(h);

@@ -217,7 +217,7 @@ public class Player extends Screen {
                     case MediaPlayer.Event.Buffering:
                         if(e.getBuffering()<100&&!extra.buffering&&extra.played)extra.stalls++;
                         extra.buffering=e.getBuffering()<100;break;
-                    case MediaPlayer.Event.Playing:Scenes.play(this,0);extra.played=true;extra.apply();
+                    case MediaPlayer.Event.Playing:Scenes.play(this,0);extra.played=true;extra.syncRoute(true);
                         if(live)prefs().edit().putString("health:"+uri,"В эфире").apply();
                         cast.playing(); if(background)player.pause(); controls(true); break;
                     case MediaPlayer.Event.Paused:Scenes.play(this,1); controls(true); break;
@@ -350,7 +350,14 @@ public class Player extends Screen {
     }
     public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
-        if(focused)getWindow().getDecorView().setSystemUiVisibility(5894);
+        if(focused){
+            Window window=getWindow();
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window,false);
+            androidx.core.view.WindowInsetsControllerCompat bars=
+                androidx.core.view.WindowCompat.getInsetsController(window,window.getDecorView());
+            bars.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+        }
     }
     protected void onStart(){
         super.onStart();ru.drive.DriveService.stopLocal();background=false;handler.removeCallbacks(tick);handler.post(tick);

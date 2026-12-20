@@ -8,6 +8,7 @@ import java.util.*;
 public class Guard extends Application implements Application.ActivityLifecycleCallbacks {
     public void onCreate(){
         super.onCreate();registerActivityLifecycleCallbacks(this);
+        if(android.os.Process.myUid()%100000>=90000)return; // Isolated workers need no alarms or network observers.
         ru.atlas.one.WifiJournal.attach(this);
         ru.atlas.one.RuleJob.recover(this);
     }

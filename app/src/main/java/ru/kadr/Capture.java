@@ -71,7 +71,7 @@ public class Capture extends Service {
             if("draw".equals(action)){if(!running)stopSelf(id);else if(!stopping&&started&&layers!=null)layers.draw();return START_NOT_STICKY;}if("pause".equals(action)){if(live!=null)return START_NOT_STICKY;
                 if(!running)stopSelf();
                 else if(started&&!stopping){
-                    if(paused){encoder.resume();since=SystemClock.elapsedRealtime();paused=false;state="Идёт запись";}
+                    if(paused){encoder.resume();since=SystemClock.elapsedRealtime();if(mix!=null)mix.resumeAt(since,elapsed);paused=false;state="Идёт запись";}
                     else{encoder.pause();elapsed+=SystemClock.elapsedRealtime()-since;paused=true;state="На паузе";}
                     update();
                 }
@@ -113,7 +113,7 @@ public class Capture extends Service {
             File folder=Video.dir(this);
             if(folder.getUsableSpace()<(64L<<20)){finish("Мало свободного места");return;}
             temp=File.createTempFile("capture-",".part",folder);result=new File(folder,"Kadr-"+System.currentTimeMillis()+".mp4");
-            encoder=android.os.Build.VERSION.SDK_INT>=31?new MediaRecorder(this):new MediaRecorder();
+            encoder=ru.tools.Platform.recorder(this);
             if(mic&&!internal)encoder.setAudioSource(MediaRecorder.AudioSource.MIC);
             encoder.setVideoSource(MediaRecorder.VideoSource.SURFACE);encoder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             int w=i.getIntExtra("width",720),h=i.getIntExtra("height",1280);
@@ -221,17 +221,23 @@ public class Capture extends Service {
             try{update();}catch(RuntimeException ignored){}
         });
         boolean mixed=false;
+        StringBuilder details=test?new StringBuilder():null;
+        String issue="";
         if(mix!=null){
             File next=new File(result.getParent(),"mix-"+result.getName()+".tmp.mp4");
             try{
                 mix.merge(temp,next);
-                if(RecordingCheck.videoDuration(next)>0)mixed=next.renameTo(result);
+                issue=RecordingCheck.inspect(next,true,details);
+                if(RecordingCheck.verified(issue)&&!RecordingCheck.MISSING_AUDIO.equals(issue))mixed=next.renameTo(result);
                 if(mixed)temp.delete();
             }catch(Exception|LinkageError failed){ /* Preserve original video on audio failure. */ }
             finally{mix.pcm.delete();next.delete();}
         }
         boolean saved=mixed||temp.renameTo(result);
-        String issue=saved?RecordingCheck.inspect(result,mic||internal):"";
+        if(!mixed){
+            if(details!=null)details.setLength(0);
+            issue=saved?RecordingCheck.inspect(result,mic||internal,details):"";
+        }
         if(saved&&!RecordingCheck.verified(issue)){
             File draft=new File(result.getParent(),"capture-"+System.currentTimeMillis()+".part");
             complete(false,result.renameTo(draft)?"Кадры не подтверждены. Запись в черновиках":"Не удалось проверить запись");
@@ -241,6 +247,7 @@ public class Capture extends Service {
             android.content.SharedPreferences config=getSharedPreferences("capture",0);
             final int[] measured={-1};
             trialDetails=RecordingCheck.trialInfo(result,(frames,us)->measured[0]=RecordingCheck.pressure(targetFps,frames,us));
+            trialDetails+="\n"+details.toString().trim();
             if(measured[0]>=0&&config.getBoolean("autoQuality",false)){
                 config.edit().putInt("pressure",measured[0]).apply();
                 trialDetails+=measured[0]>0?"\nДля следующей записи снижена нагрузка. Статичный экран может давать мало кадров. Повторите пробу в движении.":"\nОграничение по пробе снято.";

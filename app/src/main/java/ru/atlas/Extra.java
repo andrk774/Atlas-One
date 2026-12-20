@@ -7,11 +7,26 @@ import java.io.*;
 import java.util.*;
 final class Extra {
     static void rename(FilesActivity h,List<File> items){
-        h.ask("Имя • * исходное, # номер","* - #",pattern->h.task("Проверка имён",()->Changes.plan(items,pattern),plan->{
+        SharedPreferences p=h.getSharedPreferences("rename",0);
+        h.ask("* имя · # номер · {дата} съёмка",p.getString("format","* - #"),pattern->{
+            if(pattern.isEmpty())return;
+            p.edit().putString("format",pattern).apply();preview(h,items,pattern,false,false);
+        });
+    }
+    static void preview(FilesActivity h,List<File> items,String pattern,boolean fallback,boolean skip){
+        List<String> missing=new ArrayList<>();
+        h.task("Проверка имён",()->Changes.plan(items,pattern,fallback,missing),plan->{
+            if(!missing.isEmpty()&&!fallback&&!skip){
+                h.choose("Нет EXIF • "+missing.size()+" · "+missing.get(0),new String[]{"Взять дату изменения","Пропустить без даты","Отмена"},n->{
+                    if(n!=2)preview(h,items,pattern,n==0,n==1);
+                });return;
+            }
+            if(plan.isEmpty()){h.toast("Нет изменений");return;}
             StringBuilder preview=new StringBuilder();
+            if(!missing.isEmpty())preview.append(fallback?"Дата изменения • ":"Пропущено • ").append(missing.size()).append("\n");
             for(File f:plan.keySet())preview.append(f.getName()).append(" → ").append(plan.get(f).getName()).append("\n");
             h.confirm("Переименовать • "+plan.size(),preview.toString(),"Применить",()->h.task("Переименование",()->{Changes.rename(plan);return true;},ok->h.go(h.dir)));
-        }));
+        });
     }
     static void edit(FilesActivity h,File src){
         if(!src.getName().toLowerCase(Locale.ROOT).endsWith(".zip")){h.toast("Правка доступна для ZIP");return;}

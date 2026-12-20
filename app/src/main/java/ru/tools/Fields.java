@@ -11,21 +11,30 @@ import ru.atlas.one.R;
 
 /** Shared visual language for Atlas forms and read-only property lists. */
 public final class Fields {
-    public static final int INK=0xff282f39, LABEL=0xff60738b, BLUE=0xff1062d5,
-            RULE=0xffd9e1eb, PAPER=Color.WHITE, TINT=0xffedf4ff;
+    public static final int INK=0xff252c36, LABEL=0xff586e86, BLUE=0xff0961d6,
+            RULE=0xffd9e2ed, PAPER=Color.WHITE, TINT=0xffecf4ff;
     static final int FULL=-1, WRAP=-2;
     private Fields(){}
     static int dp(Context c,int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
-    static int inset(Context c){return dp(c,c.getResources().getConfiguration().screenWidthDp>=520?26:19);}
+    static int inset(Context c){return dp(c,c.getResources().getConfiguration().screenWidthDp>=520?28:22);}
     static GradientDrawable surface(Context c,int fill,int edge,int radius){
         GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp(c,radius));
         if(edge!=0)g.setStroke(Math.max(1,dp(c,1)),edge);
         return g;
     }
+    private static final class FieldStates extends StateListDrawable {}
+    private static final class PaperSection extends LinearLayout {
+        PaperSection(Context c){super(c);}
+    }
+    public static boolean hasPaperSurface(View v){
+        return v instanceof PaperSection || v instanceof Row || v instanceof ChoiceSpinner
+            || v.getBackground() instanceof FieldStates;
+    }
     static StateListDrawable focus(Context c,boolean inline){
-        StateListDrawable bg=new StateListDrawable();
+        StateListDrawable bg=new FieldStates();
         bg.addState(new int[]{android.R.attr.state_focused},surface(c,inline?PAPER:0xfff4f8ff,BLUE,inline?14:8));
         bg.addState(new int[]{android.R.attr.state_pressed},surface(c,TINT,0,8));
+        bg.addState(new int[]{android.R.attr.state_activated},surface(c,TINT,BLUE,10));
         bg.addState(new int[0],surface(c,inline?PAPER:Color.TRANSPARENT,inline?RULE:0,inline?14:8));
         return bg;
     }
@@ -44,12 +53,13 @@ public final class Fields {
         layout.setTag(Fields.class);return layout;
     }
     public static LinearLayout section(Context c){
-        LinearLayout box=new LinearLayout(c);box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(surface(c,PAPER,RULE,16));int pad=inset(c);
+        LinearLayout box=new PaperSection(c);box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(surface(c,PAPER,RULE,20));int pad=inset(c);
         box.setPadding(pad,dp(c,10),pad,dp(c,12));return box;
     }
     public static TextView heading(Context c,String title){
-        TextView v=text(c,title,INK,15,true);v.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView v=text(c,title,INK,16,true);v.setTypeface(Typeface.DEFAULT_BOLD);
+        if(android.os.Build.VERSION.SDK_INT>=28)v.setAccessibilityHeading(true);
         v.setPadding(0,dp(c,18),0,dp(c,10));return v;
     }
     public static TextView note(Context c,String value){
@@ -57,8 +67,9 @@ public final class Fields {
         v.setLineSpacing(dp(c,2),1);v.setPadding(0,dp(c,9),0,dp(c,10));return v;
     }
     public static TextView detail(LinearLayout box,String name,CharSequence value){
-        TextView v=text(box.getContext(),TextUtils.isEmpty(value)?"Не указано":value,INK,15,false);
-        v.setTextIsSelectable(true);v.setPadding(dp(v.getContext(),6),0,0,0);
+        TextView v=text(box.getContext(),TextUtils.isEmpty(value)?"Не указано":value,INK,16,false);
+        v.setTextIsSelectable(true);v.setLineSpacing(dp(v.getContext(),2),1);
+        v.setPaddingRelative(0,dp(v.getContext(),7),0,dp(v.getContext(),7));
         box.addView(new Row(name,v),FULL,WRAP);return v;
     }
     /** The keyed tag never replaces the app's own field identifier. */
@@ -73,15 +84,34 @@ public final class Fields {
             e.setTextCursorDrawable(caret);
         }
     }
+    static void searchSurface(View shell,EditText e){
+        Context c=e.getContext();
+        ru.atlas.one.OnePalette p=new ru.atlas.one.OnePalette(c);
+        e.setTextColor(p.ink);e.setHintTextColor(p.muted);e.setHighlightColor(0x48000000|(p.accent&0xffffff));
+        if(android.os.Build.VERSION.SDK_INT>=29 && e.getTextCursorDrawable()!=null)e.getTextCursorDrawable().mutate().setTint(p.accent);
+        StateListDrawable states=new FieldStates();
+        GradientDrawable ring=surface(c,p.card,0,17);ring.setStroke(dp(c,2),p.accent);
+        states.addState(new int[]{android.R.attr.state_focused},ring);
+        states.addState(new int[0],surface(c,p.card,p.edge,17));shell.setBackground(states);
+        if(shell instanceof LinearLayout){
+            LinearLayout box=(LinearLayout)shell;
+            for(int i=0;i<box.getChildCount();i++)if(box.getChildAt(i) instanceof ImageView)
+                ((ImageView)box.getChildAt(i)).setColorFilter(p.accent);
+        }
+    }
     public static void search(EditText e){
-        Context c=e.getContext();paper(e);e.setPadding(dp(c,14),dp(c,8),dp(c,14),dp(c,8));
+        Context c=e.getContext();paper(e);searchSurface(e,e);
+        if(e.getCompoundDrawablesRelative()[0]==null){
+            ru.atlas.one.OnePalette p=new ru.atlas.one.OnePalette(c);
+            e.setCompoundDrawablesRelative(ru.atlas.one.Design.glyph(c,R.drawable.one_search,p.muted,20),null,null,null);
+            e.setCompoundDrawablePadding(dp(c,9));
+        }
+        e.setPadding(dp(c,14),dp(c,8),dp(c,14),dp(c,8));
     }
     public static void searchBar(LinearLayout shell,EditText e){
         paper(e);e.setBackground(null);shell.setBackground(focus(e.getContext(),true));
         shell.setAddStatesFromChildren(true);
-        for(int i=0;i<shell.getChildCount();i++){
-            View v=shell.getChildAt(i);if(v instanceof ImageView)((ImageView)v).setColorFilter(BLUE);
-        }
+        searchSurface(shell,e);
     }
     public static Context light(Context c){return new ContextThemeWrapper(c,R.style.FieldSheet);}
     public static Spinner spinner(Context c){
@@ -92,7 +122,8 @@ public final class Fields {
     }
     public static View choice(String name,Spinner spinner){
         if(spinner.getTag(R.id.field_label)==null)label(spinner,name);
-        spinner.setBackgroundTintList(ColorStateList.valueOf(BLUE));spinner.setMinimumHeight(dp(spinner.getContext(),48));
+        if(!(spinner instanceof ChoiceSpinner))spinner.setBackgroundTintList(ColorStateList.valueOf(BLUE));
+        spinner.setMinimumHeight(dp(spinner.getContext(),52));
         return new Row(name,spinner);
     }
     static View field(View field){
@@ -106,7 +137,7 @@ public final class Fields {
             if(!TextUtils.isEmpty(hint)){caption=hint;hint="";}
             else caption="Значение";
         }
-        paper(e);e.setTextSize(15);e.setMinHeight(dp(c,48));
+        paper(e);e.setTextSize(16);e.setMinHeight(dp(c,52));
         e.setPadding(dp(c,6),dp(c,9),dp(c,6),dp(c,9));e.setBackground(focus(c,false));
         e.setHint(TextUtils.isEmpty(hint)?"Введите":hint);
         e.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
@@ -120,21 +151,21 @@ public final class Fields {
         final LayoutParams right=new LayoutParams(0,WRAP);
         Row(CharSequence label,View control){
             super(control.getContext());value=control;
-            name=text(getContext(),label,LABEL,15,false);
+            name=text(getContext(),label,LABEL,16,false);
             if(control.getId()==NO_ID)control.setId(generateViewId());
             name.setLabelFor(control.getId());
             setGravity(Gravity.CENTER_VERTICAL);setBaselineAligned(false);
-            setMinimumHeight(dp(getContext(),control instanceof EditText||control instanceof Spinner?50:42));
+            setMinimumHeight(dp(getContext(),control instanceof EditText||control instanceof Spinner?58:49));
             addView(name,left);addView(control,right);
         }
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             if(value.getVisibility()==GONE){setMeasuredDimension(0,0);return;}
             int width=MeasureSpec.getSize(widthSpec);
             float scale=getResources().getConfiguration().fontScale;
-            boolean stack=width<dp(getContext(),300)*scale;
+            boolean stack=width<dp(getContext(),286)*scale;
             int dir=stack?VERTICAL:HORIZONTAL;
             if(getOrientation()!=dir)setOrientation(dir);
-            int split=Math.round(width*.355f);
+            int split=Math.round(width*.373f);
             left.width=stack?FULL:split;right.width=stack?FULL:width-split;
             name.setPaddingRelative(0,dp(getContext(),stack?10:6),dp(getContext(),stack?0:7),dp(getContext(),stack?4:6));
             right.bottomMargin=stack?dp(getContext(),8):0;

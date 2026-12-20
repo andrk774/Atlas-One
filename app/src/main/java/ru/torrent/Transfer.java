@@ -121,8 +121,8 @@ public final class Transfer extends Service {
         for(Live l:queue){
             if(l.running||l.manual)continue;
             if(!why.isEmpty()){l.info=why;continue;}
-            if(l.seeding?seeds>=2:!Rules.slot(slots,policy.parallel())){l.info=l.seeding?"В очереди раздачи":"В очереди";continue;}
-            if(!l.seeding&&!reserve(l,policy.parallel())){l.info="В очереди";continue;}
+            if(l.seeding?seeds>=2:!Rules.slot(slots,policy.parallel())){l.info=l.seeding?"Заняты 2 раздачи • до освобождения места":"Занято "+slots+" из "+policy.parallel()+" • до завершения или паузы";continue;}
+            if(!l.seeding&&!reserve(l,policy.parallel())){l.info="Ожидание свободного места в очереди • лимит "+policy.parallel();continue;}
             if(l.seeding)seeds++;else slots++;
             l.running=true;l.hold=false;l.verified=false;l.info="Подключение";
             pool.execute(()->transfer(this,jobs,policy,l,this::returned));

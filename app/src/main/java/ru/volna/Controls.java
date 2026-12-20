@@ -69,8 +69,9 @@ final class Controls {
         if(changing||p.isFinishing()||p.isDestroyed())return;
         changing=true;
         p.startActivity(new Intent(p,Player.class).putExtra("live",p.live).putExtra("title",titles.get(n)).putExtra("url",urls.get(n))
-            .putExtra("sleep",p.until));
-        p.finish();p.overridePendingTransition(android.R.anim.fade_in,android.R.anim.fade_out);
+            .putExtra("sleep",p.until),android.app.ActivityOptions.makeCustomAnimation(
+                p,android.R.anim.fade_in,android.R.anim.fade_out).toBundle());
+        p.finish();
     }
     void tick(long pos,long len){
         long now=android.os.SystemClock.elapsedRealtime();

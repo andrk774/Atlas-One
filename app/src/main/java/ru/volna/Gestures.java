@@ -19,7 +19,7 @@ final class Gestures extends GestureDetector.SimpleOnGestureListener implements 
         scale=new ScaleGestureDetector(p,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             public boolean onScale(ScaleGestureDetector d){
                 if(subtitle){
-                    float sp=p.lyric.getTextSize()/p.getResources().getDisplayMetrics().scaledDensity;
+                    float sp=sp(p.lyric);
                     p.lyric.setTextSize(Math.max(12f,Math.min(54f,sp*d.getScaleFactor())));return true;
                 }
                 if(p.player==null||p.music)return false;
@@ -100,5 +100,12 @@ final class Gestures extends GestureDetector.SimpleOnGestureListener implements 
             msg="Громкость   "+audio.getStreamVolume(AudioManager.STREAM_MUSIC)*100/max+"%";
         }
         p.feedback.setText(msg);p.feedback.setVisibility(View.VISIBLE);return true;
+    }
+
+    @SuppressWarnings("deprecation") // Android 14 introduced nonlinear font scaling.
+    private static float sp(android.widget.TextView view){
+        android.util.DisplayMetrics m=view.getResources().getDisplayMetrics();
+        return android.os.Build.VERSION.SDK_INT>=34?android.util.TypedValue.deriveDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP,view.getTextSize(),m):view.getTextSize()/m.scaledDensity;
     }
 }

@@ -189,6 +189,8 @@ final class ApkProject {
         try{
             Map<String,byte[]> fingerprints=new HashMap<>();pack(unsigned,fingerprints);ApkIndex.alive();
             result=File.createTempFile("export-",".apk",dir);
+            // Keep the Android-compatible apksig 8.7 API declared by Gradle.
+            @SuppressWarnings("deprecation")
             ApkSigner.SignerConfig signer=new ApkSigner.SignerConfig.Builder("ATLAS",key,Collections.singletonList(cert)).build();
             new ApkSigner.Builder(Collections.singletonList(signer))
                 .setInputApk(unsigned).setOutputApk(result).setMinSdkVersion(26)

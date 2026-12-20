@@ -28,6 +28,26 @@ public final class Lights extends AppWidgetProvider {
         if(!ip.isSiteLocalAddress()||(bytes[3]&255)==255)throw new IOException("Укажите адрес контроллера в своей локальной сети");
         return ip;
     }
+    /** Share the WLED address book with the light editor and the room panel. */
+    public static Set<String> controllers(android.content.Context context){
+        Set<String> saved=context.getSharedPreferences("settings",0).getStringSet(KEY,Collections.emptySet());
+        Set<String> result=new TreeSet<>();
+        for(String ip:saved)try{local(ip);result.add(ip);}catch(IOException ignored){}
+        return result;
+    }
+    public static void saveController(android.content.Context context,String ip,String name,String room)throws IOException{
+        local(ip);
+        Set<String> devices=controllers(context);
+        devices.add(ip);
+        context.getSharedPreferences("lighting",0).edit().putString("zone:"+ip,room).putString("name:"+ip,name).apply();
+        context.getSharedPreferences("settings",0).edit().putStringSet(KEY,devices).apply();
+    }
+    public static void removeController(android.content.Context context,String ip){
+        Set<String> devices=controllers(context);
+        devices.remove(ip);
+        context.getSharedPreferences("settings",0).edit().putStringSet(KEY,devices).apply();
+        context.getSharedPreferences("lighting",0).edit().remove("zone:"+ip).remove("name:"+ip).apply();
+    }
     public static void applyScene(String addr,int scene)throws Exception{
         if(scene<1||scene>250)throw new IOException("Сцена должна быть от 1 до 250");
         exchange(addr,new JSONObject().put("ps",scene));
@@ -78,8 +98,7 @@ public final class Lights extends AppWidgetProvider {
                 catch(Exception e){h.toast("Нужна Волна 0.17 или новее");}return;
             }
             if(i==5){
-                Set<String> copy=new HashSet<>(h.settings.getStringSet(KEY,Collections.emptySet()));
-                copy.remove(ip);h.settings.edit().putStringSet(KEY,copy).apply();open(h);
+                removeController(h,ip);open(h);
             }else if(i<3)send(h,ip,i,0);
             else h.ask(i==3?"Яркость в процентах":"Номер сохранённой сцены",i==3?"60":"1",v->{
                 try{int n=Integer.parseInt(v);if(n<1||n>(i==3?100:250))throw new NumberFormatException();send(h,ip,i,n);}

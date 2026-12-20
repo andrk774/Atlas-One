@@ -15,14 +15,17 @@ final class Guide extends DefaultHandler {
         final String title;
         Show(long a,long b,String t){start=a;stop=b;title=t;}
         String line(){
-            return Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).format(TIME)+"   "+title;
+            ZoneId zone=ZoneId.systemDefault();
+            return Instant.ofEpochMilli(start).atZone(zone).format(TIME)+"–"+
+                    Instant.ofEpochMilli(stop).atZone(zone).format(END)+"   "+title;
         }
     }
     private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("dd.MM  HH:mm");
+    private static final DateTimeFormatter END=DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("uuuuMMddHHmmss Z",Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
     static long stamp(String value){
         if(value==null)return 0;
-        String[] parts=value.trim().split("\\s+");
+        String[] parts=SPACES.split(value.trim(),3);
         String digits=parts[0];
         if(digits.length()==12)digits+="00";
         String zone=parts.length>1?parts[1]:"+0000";
@@ -34,6 +37,12 @@ final class Guide extends DefaultHandler {
     final Map<String,List<Show>> past=new HashMap<>();
     final Map<String,List<Show>> schedules=new HashMap<>();
     final Map<String,String> ids=new HashMap<>();
+    private final Map<String,Show> pending=new HashMap<>();
+    private final Map<String,String> titles=new HashMap<>();
+    private static final java.util.regex.Pattern SPACES=java.util.regex.Pattern.compile("[\\s\\u00a0]+");
+    private static String normalized(String s){
+        return SPACES.matcher(s).replaceAll(" ").trim().toLowerCase(Locale.ROOT);
+    }
     final long now;
     private String channel,station,field;
     private long start,stop;
@@ -56,6 +65,7 @@ final class Guide extends DefaultHandler {
             factory.newSAXParser().parse(bounded,guide);
         }
         if(guide.count==0)throw new IOException("No programmes");
+        guide.pending.clear();guide.titles.clear();
         for(Map<String,List<Show>> days:Arrays.asList(guide.schedules,guide.past))
             for(List<Show> list:days.values()){
                 list.sort(Comparator.comparingLong((Show x)->x.start).thenComparingLong(x->x.stop).thenComparing(x->x.title));
@@ -72,21 +82,40 @@ final class Guide extends DefaultHandler {
     public void startElement(String uri,String name,String q,Attributes attrs){
         if("channel".equals(name))station=attrs.getValue("id");
         if("programme".equals(name)){
-            channel=attrs.getValue("channel");start=stamp(attrs.getValue("start"));stop=stamp(attrs.getValue("stop"));
+            channel=attrs.getValue("channel");start=stamp(attrs.getValue("start"));
+            String end=attrs.getValue("stop");stop=end==null?-1:stamp(end);
         }
         if("title".equals(name)||"display-name".equals(name)){field=name;value.setLength(0);}
     }
     public void characters(char[] c,int i,int n){if(field!=null&&value.length()<512)value.append(c,i,Math.min(512-value.length(),n));}
+    private void add(String key,long from,long until,String name)throws SAXException{
+        if(from<=0||until<=from||from>=now+7*86400000L||until<=now-7*86400000L)return;
+        boolean ended=until<=now;
+        if(ended&&count>=100000)return;
+        if(++count>350000)throw new SAXException("Too many shows");
+        String title=titles.get(name);
+        if(title==null){
+            title=name;
+            if(titles.size()<8192&&name.length()<=128)titles.put(name,name);
+        }
+        (ended?past:schedules).computeIfAbsent(key,k->new ArrayList<>()).add(new Show(from,until,title));
+    }
     public void endElement(String uri,String name,String q)throws SAXException{
         if(name.equals(field)){
             String text=value.toString().trim();
-            if("display-name".equals(name)&&station!=null)ids.put(text.toLowerCase(Locale.ROOT),station);
-            if("title".equals(name)&&channel!=null&&stop<=now&&stop>now-7*86400000L&&start>0&&start<stop&&count<100000){
-                past.computeIfAbsent(channel,k->new ArrayList<>()).add(new Show(start,stop,text));channel=null;count++;
+            if("display-name".equals(name)&&station!=null&&!text.isEmpty()){
+                if(ids.size()>=100000)throw new SAXException("Too many stations");
+                ids.merge(normalized(text),station,(a,b)->a.equals(b)?a:"");
             }
-            if("title".equals(name)&&channel!=null&&stop>now&&start>0&&stop>start&&start<now+7*86400000L){
-                if(++count>350000)throw new SAXException("Too many shows");
-                schedules.computeIfAbsent(channel,k->new ArrayList<>()).add(new Show(start,stop,text));
+            if("title".equals(name)&&channel!=null&&!channel.isEmpty()&&start>0&&!text.isEmpty()){
+                // XMLTV stop is optional. Infer only from the next entry of the same station.
+                Show prior=pending.remove(channel);
+                if(prior!=null&&start>prior.start&&start-prior.start<=12*3600000L)
+                    add(channel,prior.start,start,prior.title);
+                if(stop==-1){
+                    if(pending.size()>=20000)throw new SAXException("Too many pending shows");
+                    pending.put(channel,new Show(start,0,text));
+                }else add(channel,start,stop,text);
                 channel=null;
             }
             field=null;
@@ -95,7 +124,7 @@ final class Guide extends DefaultHandler {
         if("channel".equals(name))station=null;
     }
     List<Show> archive(Playlist.Item item,long time){
-        String key=past.containsKey(item.id)?item.id:ids.get(item.title.toLowerCase(Locale.ROOT));
+        String key=key(item,past);
         List<Show> result=new ArrayList<>();
         long oldest=time-7*86400000L;
         for(Show x:past.getOrDefault(key,Collections.emptyList()))
@@ -108,8 +137,15 @@ final class Guide extends DefaultHandler {
         result.sort((x,y)->Long.compare(y.start,x.start));
         return result;
     }
+    private String key(Playlist.Item item,Map<String,List<Show>> table){
+        if(table.containsKey(item.id))return item.id;
+        if(!item.guideName.isEmpty()){
+            String matched=ids.get(normalized(item.guideName));
+            if(table.containsKey(matched))return matched;
+        }
+        return ids.get(normalized(item.title));
+    }
     List<Show> find(Playlist.Item item){
-        String k=schedules.containsKey(item.id)?item.id:ids.get(item.title.toLowerCase(Locale.ROOT));
-        return schedules.getOrDefault(k,Collections.emptyList());
+        return schedules.getOrDefault(key(item,schedules),Collections.emptyList());
     }
 }

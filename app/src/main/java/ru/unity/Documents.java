@@ -32,7 +32,17 @@ final class Documents {
         if(catalog.apk||lower.endsWith(".zip")||"application/zip".equals(mime))catalog.archive(s);
         else catalog.add(s,true);
     }
-    void tree(Uri root)throws IOException{folder(root,DocumentsContract.getTreeDocumentId(root),"",0);}
+    void tree(Uri root)throws IOException{
+        String id=DocumentsContract.getTreeDocumentId(root),prefix="";
+        // The picker may grant Assets itself instead of the project directory.
+        Uri document=DocumentsContract.buildDocumentUriUsingTree(root,id);
+        try(Cursor c=resolver.query(document,new String[]{Document.COLUMN_DISPLAY_NAME},null,null,null)){
+            if(c!=null&&c.moveToFirst()&&!c.isNull(0))prefix=Catalog.projectRoot(c.getString(0));
+        }catch(IllegalArgumentException|SecurityException|UnsupportedOperationException ignored){
+            // Some providers expose child listings only.
+        }
+        folder(root,id,prefix,0);
+    }
     private void folder(Uri root,String id,String prefix,int depth)throws IOException{
         check();need(depth<=24&&folders.size()<4096,"Выберите меньшую папку");
         if(!folders.add(id))return;

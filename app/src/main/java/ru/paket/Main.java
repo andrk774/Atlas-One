@@ -73,6 +73,7 @@ public class Main extends Base {
             return true;
         });
         open.setPaddingRelative(dp(5),dp(4),dp(5),dp(4));
+        if(state==null&&getIntent().getBooleanExtra("pair",false)){getIntent().removeExtra("pair");open.performLongClick();}
         if(compact && !stack){
             filter.setPaddingRelative(dp(4),0,dp(3),0);
             order.setPaddingRelative(dp(4),0,dp(3),0);
@@ -176,6 +177,7 @@ public class Main extends Base {
         for(App a:all)if((type==0||a.system==(type==2))&&a.key.contains(q)){shown.add(a);bytes+=a.size;}
         total.setText("Найдено "+shown.size()+"   ·   Размер APK "+mb(bytes));rows.notifyDataSetChanged();
     }
+    @SuppressWarnings("deprecation") // Pre-28 package metadata API.
     public static int flags(){return PackageManager.GET_PERMISSIONS|(Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES);}
     void actions(View anchor,App a){
         menus.show(anchor,a.title,new String[]{"Сведения и подпись","Разрешения","Сохранить копию APK","Открыть приложение","Настройки и удаление в Android","Манифест, ресурсы, библиотеки","Просмотр APK и DEX"},
@@ -216,26 +218,41 @@ public class Main extends Base {
     static String hex(byte[] bytes){
         StringBuilder s=new StringBuilder();for(byte b:bytes)s.append(String.format(Locale.ROOT,"%02X",b&255));return s.toString();
     }
+    @SuppressWarnings("deprecation") // Pre-28 package metadata API.
     public static Set<String> signers(PackageInfo p)throws Exception{
-        android.content.pm.Signature[] certs=Build.VERSION.SDK_INT>=28&&p.signingInfo!=null?p.signingInfo.getApkContentsSigners():p.signatures;
+        android.content.pm.Signature[] certs=Build.VERSION.SDK_INT>=28?(p.signingInfo==null?null:p.signingInfo.getApkContentsSigners()):p.signatures;
         Set<String> set=new TreeSet<>();
         if(certs!=null)for(android.content.pm.Signature cert:certs)set.add(hex(MessageDigest.getInstance("SHA-256").digest(cert.toByteArray())));
         return set;
     }
+    @SuppressWarnings("deprecation") // Pre-28 package metadata API.
     public static long version(PackageInfo p){return Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;}
     static String summary(PackageInfo p)throws Exception{
         Set<String> ids=signers(p);
         return p.packageName+"\nВерсия "+p.versionName+" ("+version(p)+")\nМинимальный API "+p.applicationInfo.minSdkVersion+"  ·  Целевой API "+p.applicationInfo.targetSdkVersion+
             "\n\nSHA-256 сертификата\n"+(ids.isEmpty()?"Нет данных":TextUtils.join("\n",ids));
     }
+    private String pendingHtml;
+    static String html(String comparison){
+        String filtered=comparison.replaceAll("(?i)content://[^\\s]+|/(?:data|sdcard|storage|mnt|home|user)/[^\\s]+","[локальный путь]");
+        return "<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"+
+            "<title>Атлас One · Сравнение APK</title><style>body{font:16px system-ui;background:#f5f8fc;color:#192947;margin:6%}h1{color:#00695e;font-size:23px}pre{font:inherit;background:white;padding:20px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}</style>"+
+            "<h1>Сравнение APK</h1><pre>"+android.text.TextUtils.htmlEncode(filtered)+"</pre></html>";
+    }
     void report(String title,String content){
         TextView text=label(content,15,white);text.setTextIsSelectable(true);text.setPadding(dp(22),dp(14),dp(22),dp(12));ScrollView scroll=new ScrollView(this);scroll.addView(text);
-        new ru.tools.FieldDialog(this).setTitle(title).setView(scroll).setPositiveButton("Готово",null).show();
+        AlertDialog.Builder dialog=new ru.tools.FieldDialog(this).setTitle(title).setView(scroll).setPositiveButton("Готово",null);
+        if("Сравнение APK".equals(title))dialog.setNeutralButton("Экспорт HTML",(d,n)->{
+            pendingHtml=html(content);
+            try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/html").putExtra(Intent.EXTRA_TITLE,"Atlas-APK.html"),76);}
+            catch(ActivityNotFoundException ex){pendingHtml=null;toast("Выбор файла недоступен");}
+        });
+        dialog.show();
     }
     void preview(String pkg,int index){
         startActivity(new Intent(this,ApkViewer.class).putExtra("package",pkg).putExtra("part",index));
     }
-    private PackageInfo archive(Uri uri,Map<String,String> resources)throws Exception{
+    private PackageInfo archive(Uri uri,ArchiveMetrics metrics)throws Exception{
         if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Нужен локальный APK");
         File temp=File.createTempFile("compare-", ".apk",getCacheDir());
         try{
@@ -243,18 +260,13 @@ public class Main extends Base {
                 if(in==null)throw new IOException("Файл недоступен");
                 copy(in,out,Math.min(1L<<30,temp.getUsableSpace()-(32L<<20)));
             }
-            PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags());
+            PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags()|Workbench.componentFlags());
             if(p==null)throw new IOException("Не удалось прочитать APK");
-            try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(temp)){
-                Enumeration<? extends java.util.zip.ZipEntry> entries=zip.entries();
-                while(entries.hasMoreElements()){
-                    java.util.zip.ZipEntry item=entries.nextElement();
-                    String name=item.getName();
-                    if(item.isDirectory()||!(name.startsWith("res/")||name.startsWith("assets/")||name.equals("resources.arsc")))continue;
-                    if(resources.size()>=50000||name.length()>1024||resources.put(name,item.getSize()+"-"+item.getCrc())!=null)
-                        throw new IOException("Недопустимый список ресурсов");
-                }
-            }
+            metrics.read(temp);
+            Workbench.components(metrics.components,"Служба",p.services);
+            Workbench.components(metrics.components,"Экран",p.activities);
+            Workbench.components(metrics.components,"Приёмник",p.receivers);
+            Workbench.components(metrics.components,"Поставщик",p.providers);
             return p;
         }finally{temp.delete();}
     }
@@ -264,6 +276,9 @@ public class Main extends Base {
         if(b!=null)result.removeAll(Arrays.asList(b));return result;
     }
     static String resourceDiff(Map<String,String> left,Map<String,String> right){
+        return groupDiff("Ресурсы и манифест",left,right);
+    }
+    static String groupDiff(String label,Map<String,String> left,Map<String,String> right){
         Set<String> paths=new TreeSet<>(left.keySet());paths.addAll(right.keySet());
         StringBuilder report=new StringBuilder();int changed=0,removed=0,added=0;
         for(String path:paths){
@@ -274,19 +289,19 @@ public class Main extends Base {
             else continue;
             if(changed+removed+added<=80)report.append("\n").append(mark).append(path);
         }
-        return "\n\nРесурсы • размер и CRC32\nДобавлено "+added+" · удалено "+removed+" · изменено "+changed+
+        return "\n\n"+label+" • SHA-256\nДобавлено "+added+" · удалено "+removed+" · изменено "+changed+
                 (added+removed+changed>80?"\nПервые 80 отличий":"")+report;
     }
-    private String compareFiles(Uri first,Uri second)throws Exception{
-        Map<String,String> firstRes=new HashMap<>(),secondRes=new HashMap<>();
+    String compareFiles(Uri first,Uri second)throws Exception{
+        ArchiveMetrics firstRes=new ArchiveMetrics(),secondRes=new ArchiveMetrics();
         PackageInfo a=archive(first,firstRes),b=archive(second,secondRes);
         Set<String> left=signers(a),right=signers(b);
         String cert=left.isEmpty()||right.isEmpty()?"Недостаточно данных":left.equals(right)?"Совпадают":"Отличаются";
-        return "1  "+a.packageName+" • "+a.versionName+" ("+version(a)+")"+
+        return (a.packageName.equals(b.packageName)?"":"Разные пакеты • обновление невозможно.\n\n")+"1  "+a.packageName+" • "+a.versionName+" ("+version(a)+")"+
             "\n2  "+b.packageName+" • "+b.versionName+" ("+version(b)+")"+
             "\n\nСертификаты • "+cert+"\n1  "+left+"\n2  "+right+
             "\n\nРазрешения только в первом\n"+only(a.requestedPermissions,b.requestedPermissions)+
-            "\n\nРазрешения только во втором\n"+only(b.requestedPermissions,a.requestedPermissions)+resourceDiff(firstRes,secondRes);
+            "\n\nРазрешения только во втором\n"+only(b.requestedPermissions,a.requestedPermissions)+firstRes.changes(secondRes);
     }
     static String compare(PackageManager pm,File temp)throws Exception{
             PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags());
@@ -306,6 +321,17 @@ public class Main extends Base {
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);if(bench.hub.result(code,result,data))return;if(result!=RESULT_OK||data==null)return;
+        if(code==76){
+            String value=pendingHtml;pendingHtml=null;
+            if(value==null||data.getData()==null){toast("Повторите сравнение APK");return;}
+            job(()->{
+                try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
+                    if(out==null)throw new IOException("Нет доступа для записи");
+                    out.write(value.getBytes("UTF-8"));
+                }
+                return true;
+            },ok->toast("Отчёт HTML сохранён"));return;
+        }
         if(code==74){
             ClipData pair=data.getClipData();
             if(pair==null||pair.getItemCount()!=2){toast("Выберите ровно два APK");return;}

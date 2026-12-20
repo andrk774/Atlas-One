@@ -11,7 +11,7 @@ import android.view.*;
 import android.widget.*;
 import static android.view.ViewGroup.LayoutParams.*;
 
-abstract class CleanViews extends Activity {
+abstract class CleanViews extends ru.tools.BackActivity {
     static final int BG=0xff0e1724,CARD=0xff1a2737,INK=0xfff1f7ff,MUTED=0xffabbed1,
         MINT=0xff62ebd4,RED=0xffffb2a4,DEEP=0xff0b262c,LINE=0xff314355;
     static final int[] colors={MINT,0xff88baff,0xffc5aaff,0xffffb98d,0xff93dfa1,0xff88cffa,0xffffdd83,0xffeda4c2,0xffaabaff};

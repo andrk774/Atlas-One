@@ -50,6 +50,9 @@
     <uses-feature android:name="android.hardware.consumerir" android:required="false" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
     <queries>
+        <package android:name="ru.playsoftware.j2meloader" />
+        <package android:name="com.coobbi.jre" />
+        <package android:name="com.coobbi.jre.pro" />
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <intent><action android:name="android.settings.WIFI_ADD_NETWORKS" /></intent>
         <package android:name="org.torproject.android" />
@@ -76,7 +79,7 @@
         <service android:name="ru.torrent.Automation" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name="ru.torrent.Transfer" android:foregroundServiceType="dataSync" android:exported="false" />
         <provider android:name="ru.atlas.one.EditorLimitProvider" android:authorities="ru.atlas.one.limits" android:exported="false" />
-        <activity android:name="ru.atlas.one.LimitsActivity" android:theme="@style/TorrentTheme" android:exported="false" android:label="Лимиты" android:windowSoftInputMode="adjustResize" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.one.LimitsActivity" android:theme="@style/TorrentTheme" android:exported="false" android:label="Лимиты" android:windowSoftInputMode="adjustResize" />
         <activity android:name="ru.torrent.Watch" android:exported="false" android:label="Предпросмотр видео" android:theme="@style/OneTheme" />
         <activity android:name="ru.torrent.Torrents" android:theme="@style/TorrentTheme" android:exported="true" android:label="Торренты" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
@@ -95,17 +98,21 @@
         <activity android:name="ru.atlas.one.Peer" android:exported="false" />
         <service android:name="ru.atlas.one.CastService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
         <activity android:name="ru.atlas.one.Hub" android:exported="false" />
-        <activity android:name="ru.atlas.one.DeviceCenter" android:exported="false" android:label="Центр устройств" android:windowSoftInputMode="adjustResize" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.one.DeviceCenter" android:exported="false" android:label="Центр устройств" android:windowSoftInputMode="adjustResize" />
         <service android:name="ru.volna.LightJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <activity android:name="ru.atlas.one.WifiActivity" android:exported="false" android:label="Wi-Fi и сети" android:windowSoftInputMode="adjustResize" />
         <service android:name="ru.atlas.one.RuleJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <activity android:name="ru.atlas.one.DocumentsPage" android:exported="false" />
         <activity android:name="ru.torrent.DownloadPage" android:exported="false" />
+        <activity android:name="ru.atlas.one.JavaCenter" android:exported="false" android:label="Java-центр" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="ru.atlas.one.JavaPlay" android:exported="false" android:label="Java" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <service android:name="ru.atlas.one.JavaSandbox" android:exported="false" android:isolatedProcess="true" android:process=":javabox" />
+        <provider android:name="ru.atlas.one.JavaShare" android:authorities="ru.atlas.one.javashare" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name="ru.atlas.one.BackgroundPage" android:exported="false" />
         <activity android:name="ru.atlas.one.SettingsTransfer" android:exported="false" />
         <activity android:name="ru.atlas.one.RulesPage" android:exported="false" />
         <activity android:name="ru.marshrut.Navigator" android:exported="false" />
-        <activity android:name="ru.atlas.one.Dashboard" android:exported="true" android:windowSoftInputMode="adjustResize">
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.one.Dashboard" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -114,12 +121,12 @@
         </activity>
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <receiver android:name="ru.drive.DriveService$Keys" android:exported="false" />
-        <activity android:name="ru.atlas.FlipperActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:theme="@style/Theme" />
-        <activity android:name="ru.atlas.CleanActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:theme="@style/Theme" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.FlipperActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:theme="@style/Theme" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.CleanActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:theme="@style/Theme" />
         <service android:name="ru.atlas.CleanJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
-        <activity android:name="ru.atlas.SqliteViewer" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.SqliteViewer" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme" />
         <receiver android:name="ru.atlas.BuildReply" android:exported="false" />
-        <activity android:name="ru.atlas.Studio" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.Studio" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme" />
         <service android:name="ru.atlas.Routine" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name="ru.atlas.Lights" android:label="Атлас • WLED" android:exported="false">
             <intent-filter>
@@ -137,13 +144,13 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/folder" />
         </receiver>
-        <activity android:name="ru.lab.LabActivity" android:process=":localtools" android:exported="false" android:theme="@style/OneTheme" android:label="Лаборатория" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize"/>
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.lab.LabActivity" android:process=":localtools" android:exported="false" android:theme="@style/OneTheme" android:label="Лаборатория" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize"/>
         <service android:name="ru.lab.ParseService" android:process=":syntax" android:isolatedProcess="true" android:exported="false"/>
         <service android:name="ru.unity.ManagedService" android:process=":atlasmanaged" android:exported="false" />
-        <activity android:name="ru.unity.TextureActivity" android:theme="@style/OneTheme" android:label="Ресурсы Unity" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.unity.TextureActivity" android:theme="@style/OneTheme" android:label="Ресурсы Unity" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:theme="@style/LegacyPanel" android:name="ru.sstv.Sstv" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" />
         <provider android:name="ru.atlas.Share" android:authorities="ru.atlas.one.files" android:exported="false" android:grantUriPermissions="true" />
-        <activity android:name="ru.atlas.FilesActivity" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:exported="true" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme" android:label="Атлас">
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.FilesActivity" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:exported="true" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme" android:label="Атлас">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -208,7 +215,7 @@
             </intent-filter>
         </activity>
         <receiver android:name="ru.paket.InstallResult" android:exported="false" />
-        <activity android:name="ru.paket.ApkViewer" android:exported="false" android:label="Просмотр APK" android:theme="@style/TorrentTheme" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.paket.ApkViewer" android:exported="false" android:label="Просмотр APK" android:theme="@style/TorrentTheme" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
         <activity android:name="ru.paket.Main" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" android:label="Пакет">
             <intent-filter>
                 <action android:name="ru.paket.INSTALL_SET" />
@@ -252,7 +259,7 @@
             </activity>
         <activity android:theme="@style/LegacyPanel" android:name="ru.lumen.Main" android:exported="false" android:label="Lumen • Сканер">
             </activity>
-        <activity android:name="ru.drive.DriveActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:windowSoftInputMode="adjustResize" android:label="В дороге">
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.drive.DriveActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:windowSoftInputMode="adjustResize" android:label="В дороге">
             <intent-filter>
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />

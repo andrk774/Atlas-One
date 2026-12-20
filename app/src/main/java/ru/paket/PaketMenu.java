@@ -40,11 +40,12 @@ final class PaketMenu {
         expanded(button,false);
     }
     private void expanded(TextView button,boolean open){
-        button.setActivated(open);button.setTextColor(Fields.INK);
-        button.setCompoundDrawablesRelative(null,null,icon(open?R.drawable.drop_up:R.drawable.drop_down,18,Fields.BLUE),null);
+        ru.atlas.one.OnePalette p=new ru.atlas.one.OnePalette(host);
+        ru.atlas.one.Design.managed(button);button.setActivated(open);button.setTextColor(p.ink);
+        button.setCompoundDrawablesRelative(null,null,icon(open?R.drawable.drop_up:R.drawable.drop_down,18,p.accent),null);
         if(open){
-            GradientDrawable rim=host.fill(ACTIVE,16);rim.setStroke(dp(1),Fields.BLUE);button.setBackground(rim);
-        }else button.setBackground(StudioUI.action(button,Fields.PAPER,Fields.BLUE,dp(16)));
+            GradientDrawable rim=host.fill(p.card,16);rim.setStroke(dp(2),p.accent);button.setBackground(rim);
+        }else button.setBackground(ru.atlas.one.Design.action(host,p.card,p.edge,p.accent,16));
     }
     void close(){if(current!=null)current.dismiss();}
 

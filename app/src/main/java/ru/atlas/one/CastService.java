@@ -23,11 +23,12 @@ public final class CastService extends Service {
         final String recipient;
         final long since=SystemClock.elapsedRealtime();
         volatile boolean sound,remote;
+        volatile String quality="";
         Grant(String who,boolean audio,boolean controls){recipient=who;sound=audio;remote=controls;}
         void revoke(boolean audio){if(audio)sound=false;else remote=false;}
         String description(){
             long seconds=(SystemClock.elapsedRealtime()-since)/1000;
-            return recipient+" · "+seconds/60+" мин "+seconds%60+" с\nЭкран · разрешён\nЗвук · "+(sound?"разрешён":"выключен или недоступен")+"\nПульт · "+(remote?"разрешён":"выключен");
+            return recipient+" · "+seconds/60+" мин "+seconds%60+" с\nЭкран · разрешён"+quality+"\nЗвук · "+(sound?"разрешён":"выключен или недоступен")+"\nПульт · "+(remote?"разрешён":"выключен");
         }
     }
     static volatile Grant active;
@@ -106,35 +107,77 @@ public final class CastService extends Service {
         }catch(Exception ignored){/* Permission or projection ended. */}
         finally{stopSelf();}
     }
+    // Use a single capture surface for the whole grant, including Android 14+.
+    private static final class Frames implements AutoCloseable {
+        final Bitmap source;
+        final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+        final Rect bounds=new Rect();
+        java.nio.ByteBuffer packed;
+        Bitmap scaled;
+        Canvas canvas;
+        Frames(int w,int h){source=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
+        Bitmap get(Image frame,int edge){
+            int w=source.getWidth(),h=source.getHeight();
+            Image.Plane p=frame.getPlanes()[0];
+            java.nio.ByteBuffer pixels=p.getBuffer();
+            int stride=p.getRowStride();
+            if(stride==w*4)source.copyPixelsFromBuffer(pixels);
+            else{
+                // Some vendors omit the final row's padding from the buffer.
+                if(packed==null)packed=java.nio.ByteBuffer.allocateDirect(w*h*4);
+                packed.clear();
+                for(int y=0;y<h;y++){
+                    pixels.limit(y*stride+w*4).position(y*stride);
+                    packed.put(pixels);
+                }
+                packed.flip();source.copyPixelsFromBuffer(packed);
+            }
+            int longest=Math.max(w,h);
+            if(longest<=edge){releaseScaled();return source;}
+            int x=Math.max(1,w*edge/longest),y=Math.max(1,h*edge/longest);
+            if(scaled==null||scaled.getWidth()!=x||scaled.getHeight()!=y){
+                releaseScaled();
+                scaled=Bitmap.createBitmap(x,y,Bitmap.Config.ARGB_8888);
+                bounds.set(0,0,x,y);canvas=new Canvas(scaled);
+            }
+            // Do not retain pixels from the previous app under a transparent frame.
+            canvas.drawColor(Color.BLACK);
+            canvas.drawBitmap(source,null,bounds,paint);
+            return scaled;
+        }
+        void releaseScaled(){
+            if(scaled!=null){canvas.setBitmap(null);canvas=null;scaled.recycle();scaled=null;}
+        }
+        public void close(){releaseScaled();source.recycle();}
+    }
     private void stream(int w,int h,int mode,boolean controls,String ticket)throws Exception{
         AudioRecord audio=grant.sound?PlaybackPipe.capture(projection):null;
         if(audio==null)grant.revoke(true);
         boolean audioChannel=audio!=null;
-        try{
+        try(Frames frames=new Frames(w,h)){
             peer.setSoTimeout(6500);
             DataOutputStream out=new DataOutputStream(new BufferedOutputStream(peer.getOutputStream()));
             DataInputStream in=new DataInputStream(peer.getInputStream());
             out.writeBoolean(controls&&grant.remote);out.writeBoolean(audio!=null);out.writeUTF(ticket);out.flush();
             byte[] pcm=new byte[PlaybackPipe.MAX];
-            int maxQuality=58+10*mode,quality=maxQuality,fps=5+mode*5;
-            Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),padded=null;
-            Canvas canvas=new Canvas(bitmap);
+            PlaybackPipe.Adaptive rate=new PlaybackPipe.Adaptive(mode);
+            int reportedEdge=0;
             ByteArrayOutputStream buf=new ByteArrayOutputStream(65536);
 
             while(!stopped&&SystemClock.elapsedRealtime()<until){
                 long then=SystemClock.elapsedRealtime();
-                boolean ready=false;
+                Bitmap bitmap=null;
                 try(Image frame=reader.acquireLatestImage()){
-                    if(frame!=null){
-                        Image.Plane p=frame.getPlanes()[0];
-                        int row=p.getRowStride()/p.getPixelStride();
-                        if(padded==null||padded.getWidth()!=row)padded=Bitmap.createBitmap(row,h,Bitmap.Config.ARGB_8888);
-                        padded.copyPixelsFromBuffer(p.getBuffer());canvas.drawBitmap(padded,0,0,null);
-                        ready=true;
-                    }
+                    if(frame!=null)bitmap=frames.get(frame,rate.edge());
                 }
                 buf.reset();
-                if(ready)bitmap.compress(Bitmap.CompressFormat.JPEG,quality,buf);
+                if(bitmap!=null){
+                    bitmap.compress(Bitmap.CompressFormat.JPEG,rate.jpeg,buf);
+                    if(reportedEdge!=rate.edge()){
+                        reportedEdge=rate.edge();
+                        grant.quality="\nАвто · "+bitmap.getWidth()+" × "+bitmap.getHeight()+" · до "+rate.fps()+" кадров/с";
+                    }
+                }
                 if(audioChannel){
                     int count=0;
                     if(audio!=null&&grant.sound){
@@ -156,8 +199,8 @@ public final class CastService extends Service {
                     else if(cmd==2||cmd==3)am.adjustStreamVolume(AudioManager.STREAM_MUSIC,cmd==2?1:-1,0);
                 }
                 long elapsed=SystemClock.elapsedRealtime()-then;
-                if(ready)quality=PlaybackPipe.quality(quality,elapsed,fps,maxQuality);
-                Thread.sleep(Math.max(1,1000/fps-elapsed));
+                if(bitmap!=null)rate.sample(elapsed);
+                Thread.sleep(Math.max(1,1000/rate.fps()-elapsed));
             }
         }finally{if(audio!=null)audio.release();}
     }

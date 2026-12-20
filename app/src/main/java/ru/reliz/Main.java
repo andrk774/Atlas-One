@@ -41,7 +41,7 @@ public class Main extends Desk{
     }
     void init(){
         info.setText("GitHub, GitLab, F-Droid и IzzyOnDroid. Откройте проект, чтобы прочитать изменения и отметить версию просмотренной.");
-        key("Добавить проект",()->ask("Адрес проекта","https://github.com/",s->{
+        key(ru.atlas.one.R.drawable.bt_add,"Добавить проект",()->ask("Адрес проекта","https://github.com/",s->{
             s=s.replaceAll("/+$","");
             if(!s.matches("https://(github|gitlab)\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")||s.contains("/../")||s.contains("/./")||s.endsWith("/.")||s.endsWith("/..")){say("Нужен адрес владельца и проекта");return;}
             String url=s;
@@ -52,7 +52,7 @@ public class Main extends Desk{
                 show(r[0],r[1]);
             });
         }));
-        key("Подписка • F-Droid / IzzyOnDroid",()->ask("Имя пакета","",id->{
+        key(ru.atlas.one.R.drawable.bt_rss,"Подписка • F-Droid / IzzyOnDroid",()->ask("Имя пакета","",id->{
             if(!Sources.valid(id)){say("Укажите пакет, например org.example.app");return;}
             menu("Источник версий",new String[]{"F-Droid","IzzyOnDroid"},k->{
                 String url=(k==0?Sources.FD:Sources.IZ)+id;
@@ -62,10 +62,10 @@ public class Main extends Desk{
                     ()->work(()->latest(url),v->confirm(v[1]+"\n\nДобавить подписку?",()->prefs.edit().putString(url,v[0]).putString("new"+url,v[0]).apply())));
             });
         }));
-        key("Мои проекты",this::list);
-        key("Проверить все",()->{say("Проверяю…");work(()->check(prefs),s->{say(s.isEmpty()?"Изменений не получено":s);list();});});
-        key("Уведомления • вкл / выкл",()->Reminder.schedule(this,true));
-        key("Список для другого телефона",()->open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,String.join("\n",projects(prefs))),"Поделиться")));
+        key(ru.atlas.one.R.drawable.bt_folder,"Мои проекты",this::list);
+        key(ru.atlas.one.R.drawable.wifi_refresh,"Проверить все",()->{say("Проверяю…");work(()->check(prefs),s->{say(s.isEmpty()?"Изменений не получено":s);list();});});
+        key(ru.atlas.one.R.drawable.bt_clock,"Уведомления • вкл / выкл",()->Reminder.schedule(this,true));
+        key(ru.atlas.one.R.drawable.atlas_devices,"Список для другого телефона",()->open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,String.join("\n",projects(prefs))),"Поделиться")));
     }
     static synchronized boolean markRead(SharedPreferences store,String url,String tag){
         if(!store.contains(url))return false;
@@ -110,15 +110,20 @@ public class Main extends Desk{
         }
         menu(release.optString("tag_name")+" • "+android.os.Build.SUPPORTED_ABIS[0],titles.toArray(new String[0]),i->{
             String link=urls.get(i),name=names.get(i),sha=hashes.get(i);
-            String msg="Предварительная оценка по имени. После загрузки проверим содержимое APK.\n"+source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
+            String msg="Предварительная оценка по имени. Устройство • "+java.util.Arrays.toString(supported)+" · Android API "+android.os.Build.VERSION.SDK_INT+". После загрузки проверим содержимое APK.\n"+source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
             if(AbiChoice.rank(name,supported)==30)msg+="\nИмя указывает на другую архитектуру. Проверим содержимое.";
             if(!isApk(name,link)){show("Вложение без проверки APK",msg);return;}
             confirm(msg+"\n\nСкачать и передать на проверку в «Пакет»?",()->{
                 say("Скачиваю выбранный файл…");
-                work(()->Assets.download(this,link,sha,sizes.get(i),name),uri->{
+                work(()->{
+                    Uri downloaded=Assets.download(this,link,sha,sizes.get(i),name);
+                    String reason=ApkCompatibility.validate(new java.io.File(getCacheDir(),downloaded.getPathSegments().get(0)+".apk"),this);
+                    return new android.util.Pair<>(downloaded,reason);
+                },verified->confirm(verified.second+"\n\nОткрыть в «Пакете»?",()->{
+                    Uri uri=verified.first;
                     try{startActivity(new Intent("ru.paket.CHECK").setClassName("ru.atlas.one","ru.paket.Main").setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}
                     catch(Exception e){say("Нужен Пакет 0.10 или новее");}
-                });
+                }));
             });
         });
     }

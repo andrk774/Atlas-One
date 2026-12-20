@@ -35,6 +35,10 @@ abstract class Screen extends Activity {
         BG=0xff000000|colors[0];CARD=(style==2?0xaa000000:0xff000000)|colors[1];
         int accent=prefs().getInt("accent",0);
         MINT=0xff000000|(accent==0?colors[2]:accent);
+        if(this instanceof Home&&!prefs().contains("style")){
+            ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);
+            BG=palette.window;CARD=palette.card;WHITE=palette.ink;DIM=palette.muted;if(accent==0)MINT=palette.accent;
+        }
         if(style==11){
             if(this instanceof Home){WHITE=0xff142337;DIM=0xff394965;
                 ru.tools.SystemBars.lightIconsOnDark(getWindow(),false,true);}

@@ -20,6 +20,29 @@ final class Vault {
     void unlock(){
         KeyguardManager k=h.getSystemService(KeyguardManager.class);
         if(!k.isDeviceSecure()){h.message("Установите PIN или пароль блокировки экрана");return;}
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            android.os.CancellationSignal pending=new android.os.CancellationSignal();
+            request=pending;
+            try{
+                new android.hardware.biometrics.BiometricPrompt.Builder(h)
+                    .setTitle("Доступ к локальным паролям")
+                    .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    .build().authenticate(pending,h.getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+                        @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result){
+                            if(pending==request&&!h.isFinishing()&&!h.isDestroyed()){request=null;list();}
+                        }
+                        @Override public void onAuthenticationError(int code,CharSequence message){
+                            if(pending==request){request=null;h.message(message.toString());}
+                        }
+                    });
+            }catch(RuntimeException error){request=null;h.message("Подтверждение владельца недоступно");}
+            return;
+        }
+        legacyUnlock(k);
+    }
+    private android.os.CancellationSignal request;
+    @SuppressWarnings("deprecation") // Android 8–10 credential prompt.
+    private void legacyUnlock(KeyguardManager k){
         Intent intent=k.createConfirmDeviceCredentialIntent("Атлас One","Доступ к локальным паролям");
         if(intent!=null)h.startActivityForResult(intent,95);else h.message("Подтверждение владельца недоступно");
     }
@@ -29,9 +52,11 @@ final class Vault {
         if(!ks.containsAlias(ALIAS)){
             if(!create)throw new Hub.UserError("Ключ этой записи недоступен");
             KeyGenerator g=KeyGenerator.getInstance("AES","AndroidKeyStore");
-            g.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes("GCM").setEncryptionPaddings("NoPadding").setKeySize(256).setUserAuthenticationRequired(true)
-                .setUserAuthenticationValidityDurationSeconds(90).build());return g.generateKey();
+            KeyGenParameterSpec.Builder spec=new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes("GCM").setEncryptionPaddings("NoPadding").setKeySize(256).setUserAuthenticationRequired(true);
+            if(android.os.Build.VERSION.SDK_INT>=30)spec.setUserAuthenticationParameters(90,KeyProperties.AUTH_DEVICE_CREDENTIAL);
+            else legacyUnlockWindow(spec);
+            g.init(spec.build());return g.generateKey();
         }
         return (SecretKey)ks.getKey(ALIAS,null);
     }
@@ -54,7 +79,7 @@ final class Vault {
         active=d;d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         d.show();h.getWindow().getDecorView().postDelayed(()->{if(d.isShowing())d.dismiss();},60000);
     }
-    void hide(){if(active!=null)active.dismiss();active=null;}
+    void hide(){if(request!=null){android.os.CancellationSignal old=request;request=null;old.cancel();}if(active!=null)active.dismiss();active=null;}
     void list(){
         h.run(()->{
             Map<String,String> titles=new LinkedHashMap<>();
@@ -83,5 +108,10 @@ final class Vault {
         }).setNegativeButton("Отмена",null);
         if(data.has("name"))b.setNeutralButton("Удалить",(d,k)->show(new FieldDialog(h).setTitle("Удалить запись?").setPositiveButton("Удалить",(x,i)->prefs().edit().remove(id).apply()).setNegativeButton("Отмена",null).create()));
         show(b.create());
+    }
+
+    @SuppressWarnings("deprecation") // Only available API for duration-limited keys below 30.
+    private static void legacyUnlockWindow(KeyGenParameterSpec.Builder spec){
+        spec.setUserAuthenticationValidityDurationSeconds(90);
     }
 }

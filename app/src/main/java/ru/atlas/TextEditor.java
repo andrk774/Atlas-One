@@ -26,6 +26,37 @@ final class TextEditor {
     private TextView encoding,status,prev,next,save,position,back;
     private LinearLayout pages;
     EditText text;
+    private CodeHints hints;
+    private HorizontalScrollView suggestions;
+    private LinearLayout choices;
+    private final Runnable updateHints=this::updateHints;
+
+    private void scheduleHints(){
+        if(hints==null||closed||suggestions==null)return;
+        text.removeCallbacks(updateHints);
+        suggestions.setVisibility(View.GONE);
+        if(!busy&&!viewOnly)text.postDelayed(updateHints,80);
+    }
+    private void updateHints(){
+        int cursor=text.getSelectionStart();
+        if(closed||busy||viewOnly||cursor<=0||cursor!=text.getSelectionEnd())return;
+        Editable value=text.getText();
+        choices.removeAllViews();
+        int start=hints.start(value,cursor);
+        for(String word:hints.suggest(value,cursor)){
+            choices.addView(host.button(word,false,()->{
+                if(closed||busy||viewOnly||text.getSelectionStart()!=cursor||text.getSelectionEnd()!=cursor)return;
+                if(!hints.suggest(value,cursor).contains(word))return;
+                android.view.inputmethod.BaseInputConnection.removeComposingSpans(value);
+                value.replace(start,cursor,word);
+                text.setSelection(start+word.length());
+                text.requestFocus();
+            }));
+            host.gap(choices,5);
+        }
+        suggestions.scrollTo(0,0);
+        suggestions.setVisibility(choices.getChildCount()>0?View.VISIBLE:View.GONE);
+    }
 
     TextEditor(FilesActivity h,File file,boolean create,int rootMode){
         host=h;this.file=file;this.create=create;root=rootMode>=0;
@@ -62,7 +93,13 @@ final class TextEditor {
         encoding.setTextColor(FilesActivity.ACCENT);encoding.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
         encoding.setBackgroundColor(FilesActivity.BG);
         format.addView(encoding,host.dp(142),host.dp(48));body.addView(format,-1,-2);
-        text=new EditText(host);
+        hints=CodeHints.forExtension(Packs.ext(file));
+        text=new EditText(host){
+            @Override protected void onSelectionChanged(int start,int end){
+                super.onSelectionChanged(start,end);
+                scheduleHints();
+            }
+        };
         text.setTextColor(FilesActivity.WHITE);text.setHintTextColor(FilesActivity.DIM);
         text.setBackground(host.round(FilesActivity.CARD,14));text.setGravity(Gravity.TOP|Gravity.START);
         text.setPadding(host.dp(12),host.dp(10),host.dp(12),host.dp(10));text.setTextSize(16);
@@ -77,9 +114,16 @@ final class TextEditor {
             public void onTextChanged(CharSequence s,int start,int before,int count){}
             public void afterTextChanged(Editable s){
                 if(!busy&&!closed&&doc!=null&&!edited){edited=true;refresh();}
+                scheduleHints();
             }
         });
         ru.tools.Fields.paper(text);body.addView(text,new LinearLayout.LayoutParams(-1,0,1));
+        if(hints!=null){
+            suggestions=new HorizontalScrollView(host);
+            suggestions.setContentDescription("Автодополнение");
+            choices=host.box(true);suggestions.addView(choices);
+            suggestions.setVisibility(View.GONE);body.addView(suggestions,-1,-2);
+        }
         pages=host.box(true);
         prev=button("←",false,()->go(page-1));prev.setContentDescription("Предыдущая страница");
         next=button("→",false,()->go(page+1));next.setContentDescription("Следующая страница");
@@ -103,7 +147,7 @@ final class TextEditor {
             return false;
         });
         if(root)dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        ru.tools.Platform.resize(dialog.getWindow());
         dialog.show();
         dialog.getWindow().setLayout(-1,-1);
         load(null);
@@ -218,7 +262,13 @@ final class TextEditor {
         saving=true;
         run("Проверка изменений…",()->{
             if(value!=null)doc.put(page,value);
-            if(!root){doc.save();return "";}
+            if(!root){
+                if(!create&&doc.dirty()){
+                    try{ru.atlas.one.AutoVersions.beforeEdit(host,file);}
+                    catch(IOException error){return "Не удалось сохранить версию. Проверьте свободное место и лимит автокопий.";}
+                }
+                doc.save();return "";
+            }
             if(!restore&&!doc.dirty())return null;
             long sample=doc.dirty()?doc.firstEdit():0;
             String old;
@@ -232,7 +282,15 @@ final class TextEditor {
             return (restore?"Восстановление из копии":"Изменено страниц: "+doc.changedPages())+
                 "\nФрагмент страницы "+(sample+1)+"\n"+Analysis.diff(old,doc.read(sample));
         },summary->{
-            if(!root){finish();return;}
+            if(!root){
+                if(summary.isEmpty()){finish();return;}
+                host.confirm("Сохранить без версии?",summary+" Изменения заменят прежний текст.","Сохранить",()->{
+                    if(closed||busy)return;
+                    saving=true;
+                    run("Проверка изменений…",()->{doc.save();return true;},ok->finish());
+                });
+                return;
+            }
             if(summary==null){host.toast("Нет изменений");return;}
             AlertDialog confirm=new ru.tools.FieldDialog(host).setTitle("Записать файл с root?")
                 .setMessage(file+"\n\n"+summary+"\n\nОшибка в системном файле может нарушить работу Android. Текущее содержимое заменит предыдущую резервную копию.")
@@ -259,6 +317,7 @@ final class TextEditor {
     void dispose(){
         if(closed)return;
         closed=true;
+        if(text!=null)text.removeCallbacks(updateHints);
         if(!saving&&work!=null)work.cancel(true);
         if(dialog.isShowing())dialog.dismiss();
         host.textEditor=null;

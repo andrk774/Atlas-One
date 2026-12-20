@@ -80,7 +80,7 @@ final class Workbench {
           .setPositiveButton("В ZIP",(d,n)->{batch.clear();for(int i=0;i<on.length;i++)if(on[i])batch.add(items.get(i).id);if(!batch.isEmpty())save(33,"packages.zip");}).setNegativeButton("Отмена",null).show();
     }
     void audit(int type){
-        if(type!=0&&h.getSystemService(AppOpsManager.class).checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),h.getPackageName())!=AppOpsManager.MODE_ALLOWED){
+        if(type!=0&&!ru.tools.Platform.usage(h)){
             new ru.tools.FieldDialog(h).setTitle("Статистика Android").setMessage("Для просмотра места и времени использования разрешите доступ к статистике и повторите действие.").setNegativeButton("Отмена",null).setPositiveButton("Открыть",(d,i)->h.startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))).show();return;
         }
         List<Main.App> apps=new ArrayList<>(h.all);
@@ -92,7 +92,7 @@ final class Workbench {
                     PackageInfo pkg=h.pm.getPackageInfo(a.id,PackageManager.GET_PERMISSIONS);
                     for(String perm:perms(pkg))try{
                         PermissionInfo info=h.pm.getPermissionInfo(perm,0);
-                        if((info.protectionLevel&15)==1||perm.matches(".*(SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|MANAGE_EXTERNAL_STORAGE|PACKAGE_USAGE_STATS)"))
+                        if(ru.tools.Platform.dangerous(info)||perm.matches(".*(SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|MANAGE_EXTERNAL_STORAGE|PACKAGE_USAGE_STATS)"))
                             s.append(a.title+"  ·  "+perm+"\n");
                     }catch(Exception ignored){}
                 }else if(type==1){
@@ -171,23 +171,12 @@ final class Workbench {
         }
         return out;
     }
-    PackageInfo read(Uri u,Set<String> result)throws Exception{
-        File tmp=File.createTempFile("diff-",".apk",h.getCacheDir());
-        try{
-            try(InputStream in=h.getContentResolver().openInputStream(u);FileOutputStream out=new FileOutputStream(tmp)){Main.copy(in,out,1L<<30);}
-            PackageInfo pkg=h.pm.getPackageArchiveInfo(tmp.getPath(),h.flags()|componentFlags());if(pkg==null)throw new IOException("Не удалось прочитать компоненты APK");result.addAll(facts(pkg,tmp));return pkg;
-        }finally{tmp.delete();}
-    }
     void result(int code,Intent data){
         Uri uri=data.getData();
         if(code==32){
             ClipData list=data.getClipData();if(list==null||list.getItemCount()!=2){h.toast("Нужны два файла");return;}
-            h.job(()->{
-                Set<String> before=new TreeSet<>(),after=new TreeSet<>();
-                PackageInfo x=read(list.getItemAt(0).getUri(),before),y=read(list.getItemAt(1).getUri(),after);
-                if(!x.packageName.equals(y.packageName))return "Разные пакеты • "+x.packageName+" и "+y.packageName+". Обновление невозможно.";
-                return Main.summary(x)+"\n\n↓\n"+Main.summary(y)+"\n\n"+"Сравниваются только выбранные APK, без дополнительных частей.\n"+delta(before,after)+"\n"+(Main.signers(x).isEmpty()||Main.signers(y).isEmpty()?"Подпись неизвестна":Main.signers(x).equals(Main.signers(y))?"Подписи совпадают":"Разные подписи");
-            },s->h.report("APK 1 → APK 2",s));return;
+            h.job(()->h.compareFiles(list.getItemAt(0).getUri(),list.getItemAt(1).getUri()),
+                    s->h.report("APK 1 → APK 2",s));return;
         }
         if(uri==null)return;
         List<Main.App> items=new ArrayList<>(h.all);List<String> ids=new ArrayList<>(batch);

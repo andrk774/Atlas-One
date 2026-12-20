@@ -64,7 +64,9 @@ final class LightDevices {
                 .setNamePattern(Pattern.compile(pattern,Pattern.CASE_INSENSITIVE)).build();
             AssociationRequest request=new AssociationRequest.Builder().addDeviceFilter(filter).setSingleDevice(false).build();
             manager.associate(request,new CompanionDeviceManager.Callback(){
-                @Override public void onDeviceFound(IntentSender sender){
+                @Override @SuppressWarnings("deprecation") public void onDeviceFound(IntentSender sender){show(sender);}
+                @Override public void onAssociationPending(IntentSender sender){show(sender);}
+                private void show(IntentSender sender){
                     if(!h.visible||h.isDestroyed())return;
                     try{h.startIntentSenderForResult(sender,LightActivity.PAIR,null,0,0,0);}
                     catch(Exception failed){h.hint("Используйте ручной ввод адреса");}
@@ -75,12 +77,11 @@ final class LightDevices {
     }
     void paired(Intent reply){
         try{
-            Object item=androidx.core.content.IntentCompat.getParcelableExtra(reply,CompanionDeviceManager.EXTRA_DEVICE,android.os.Parcelable.class);
-            BluetoothDevice d=item instanceof ScanResult?((ScanResult)item).getDevice():(BluetoothDevice)item;
-            if(d!=null){edit(d.getAddress(),kind);return;}
             if(Build.VERSION.SDK_INT>=33){
                 String addr=Modern.address(reply);if(addr!=null){edit(addr,kind);return;}
             }
+            BluetoothDevice d=legacyDevice(reply);
+            if(d!=null){edit(d.getAddress(),kind);return;}
         }catch(RuntimeException ignored){}
         h.hint("Не удалось получить адрес. Введите его вручную.");
     }
@@ -185,5 +186,12 @@ final class LightDevices {
         h.stopMusic();
         h.run("Меняем сцену…",()->Lights.exchange(ip,new JSONObject().put("ps",id)).optInt("ps",-1)==id?
             "Сцена "+id+" включена":"Контроллер не подтвердил номер сцены",h::hint);
+    }
+
+    @SuppressWarnings("deprecation") // Pre-Tiramisu device selection response.
+    private static BluetoothDevice legacyDevice(Intent reply){
+        Object item=androidx.core.content.IntentCompat.getParcelableExtra(reply,CompanionDeviceManager.EXTRA_DEVICE,android.os.Parcelable.class);
+        if(item instanceof ScanResult)return ((ScanResult)item).getDevice();
+        return item instanceof BluetoothDevice?(BluetoothDevice)item:null;
     }
 }

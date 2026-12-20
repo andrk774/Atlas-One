@@ -63,28 +63,30 @@ public class Main extends Base {
         super.onCreate(state);screen("Кадр","Запись экрана   /   MP4",0xffff9985,true);
         if(state!=null&&state.getString("export")!=null)exporting=new File(Video.dir(this),state.getString("export"));
         settings=getSharedPreferences("capture",0);studio=new Studio(this);timeline=new Timeline(this,studio);heading.addView(studio.hub.key());
-        LinearLayout panel=box(false);panel.setBackground(fill(card,24));panel.setPadding(dp(16),dp(14),dp(16),dp(17));
+        LinearLayout panel=box(false);ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);
+        panel.setBackground(ru.atlas.one.Design.banner(this,palette,accent));panel.setPadding(dp(16),dp(14),dp(16),dp(17));
         time=label("00:00:00",38,white);time.setTypeface(Typeface.MONOSPACE);time.setSingleLine();time.setAutoSizeTextTypeUniformWithConfiguration(16,38,1,android.util.TypedValue.COMPLEX_UNIT_SP);time.setGravity(Gravity.CENTER);panel.addView(time);
         status=label(Capture.state,14,dim);status.setGravity(Gravity.CENTER);panel.addView(status);
         space(panel,10);LinearLayout buttons=box(true);
         pause=button("Пауза",false,()->command("pause"));flex(buttons,pause);
         record=button("●  Начать запись",true,()->{if(Capture.running)command("stop");else ask();});
         flex(buttons,record);panel.addView(buttons);body.addView(panel);space(body,16);
-        body.addView(label("Качество видео",18,white));actions=box(true);body.addView(actions);
+        TextView quality=label("Качество видео",19,white);quality.setTypeface(Typeface.DEFAULT_BOLD);
+        body.addView(quality);space(body,6);actions=box(true);body.addView(actions);
         option("size",new String[]{"480p","720p","1080p","1440p","2160p"},1);option("fps",new String[]{"24 кадр/с","30 кадр/с","60 кадр/с"},1);option("bits",new String[]{"2 Мбит/с","4 Мбит/с","8 Мбит/с","12 Мбит/с"},1);
         space(body,6);actions=box(true);body.addView(actions);
         toggle("Автоподбор по кодеку и пробной записи","autoQuality");
-        body.addView(button("Черновики прерванных записей",false,this::drafts));
-        body.addView(button("Сбросить результат пробы",false,()->{
+        space(body,6);body.addView(button("Черновики прерванных записей",false,this::drafts));
+        space(body,7);body.addView(button("Сбросить результат пробы",false,()->{
             settings.edit().remove("pressure").apply();toast("Для новой пробы прокручивайте экран");
         }));
         option("delay",new String[]{"Без отсчёта","Старт через 3 с","Старт через 5 с","Старт через 10 с"},1);
         option("limit",new String[]{"Без таймера","Стоп через 1 мин","Стоп через 5 мин","Стоп через 15 мин","Стоп через 30 мин"},0);
-        body.addView(button("В уведомлении • перо или момент",false,()->menu("Если доступно рисование поверх экрана",new String[]{"Перо","Момент"},n->{
+        space(body,7);body.addView(button("В уведомлении • перо или момент",false,()->menu("Если доступно рисование поверх экрана",new String[]{"Перо","Момент"},n->{
             settings.edit().putBoolean("momentAction",n==1).apply();
             if(Capture.started)command("refreshNotice");toast(n==1?"Кнопка метки":"Перо при доступном рисовании");
         })));
-        body.addView(button("Момент • метка при записи",false,()->{
+        space(body,7);body.addView(button("Момент • метка при записи",false,()->{
             if(Capture.started)command("moment");else toast("Начните запись. Метку можно поставить и в уведомлении.");
         }));
         space(body,10);body.addView(button("Студия • монтаж и проба",false,timeline::menu));clean=toggle("Чистая запись","clean");hevc=toggle("HEVC / H.265","hevc");front=toggle("Фронтальная камера","front");internal=toggle("Внутренний звук • Android 10+","internal");if(Build.VERSION.SDK_INT<29)internal.setChecked(false);internal.setEnabled(Build.VERSION.SDK_INT>=29);mic=toggle("Звук микрофона","mic");bubble=toggle("Плавающая кнопка","bubble");
@@ -142,11 +144,23 @@ public class Main extends Base {
         return value>=0&&value<count?value:def;
     }
     int choice(String key,int def,int... values){return values[optionIndex(settings,key,def,values.length)];}
+    // A projection can include the whole display even when the picker was opened in a split window.
+    private Point projectionSize(){
+        if(Build.VERSION.SDK_INT>=30){
+            Rect bounds=getWindowManager().getMaximumWindowMetrics().getBounds();
+            return new Point(bounds.width(),bounds.height());
+        }
+        return legacyDisplaySize();
+    }
+    @SuppressWarnings("deprecation")
+    private Point legacyDisplaySize(){
+        Point p=new Point();getWindowManager().getDefaultDisplay().getRealSize(p);return p;
+    }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);if(studio.hub.result(code,result,data))return;if(code==5&&(result!=RESULT_OK||data==null)){studio.stream=null;timeline.test=false;}
         if(result!=RESULT_OK||data==null)return;
         if(code==5&&!Capture.running){
-            Point p=new Point();getWindowManager().getDefaultDisplay().getRealSize(p);
+            Point p=projectionSize();
             double scale=Math.min(1,Math.min(choice("size",1,480,720,1080,1440,2160)/(double)Math.min(p.x,p.y),choice("size",1,854,1280,1920,2560,3840)/(double)Math.max(p.x,p.y)));
             int w=Math.max(16,(int)(p.x*scale)/16*16),h=Math.max(16,(int)(p.y*scale)/16*16);
             Intent service=new Intent(this,Capture.class).setAction("start").putExtra("grant",data)
@@ -209,7 +223,7 @@ public class Main extends Base {
         library.removeAllViews();
         for(int i=offset;i<Math.min(offset+20,clips.length);i++){
             File f=clips[i];String name=android.text.format.DateFormat.format("dd.MM.yyyy  HH:mm:ss",f.lastModified())+String.format(Locale.getDefault(),"    %.1f МБ",f.length()/1048576.0);
-            space(library,6);library.addView(button("▶   "+name,false,()->menu(name,new String[]{"Смотреть","Экспорт MP4","Поделиться","Удалить","Моменты • вырезать клип"},n->open(f,n))));
+            space(library,6);library.addView(button("▶   "+name,false,()->menu(name,new String[]{"Смотреть","Экспорт MP4","Поделиться","Удалить","Моменты • вырезать клип","Проверить видео и синхронизацию"},n->open(f,n))));
         }
         if(offset>0)library.addView(button("Новее",false,()->page(clips,offset-20)));
         if(offset+20<clips.length)library.addView(button("Старее",false,()->page(clips,offset+20)));
@@ -221,6 +235,9 @@ public class Main extends Base {
             if(n==1){exporting=f;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4").putExtra(Intent.EXTRA_TITLE,f.getName()),9);}
             if(n==2)startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),"Поделиться"));
             if(n==4)moments(f);
+            if(n==5)job(()->RecordingCheck.report(f),report->new ru.tools.FieldDialog(this)
+                .setTitle("Видео и звук").setMessage(report).setNegativeButton("Закрыть",null)
+                .setPositiveButton("Смотреть",(dialog,index)->open(f,0)).show());
             if(n==3)new ru.tools.FieldDialog(this).setTitle("Удалить видео?").setMessage(f.getName()).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,i)->{if(!f.delete())toast("Не удалось удалить");else getSharedPreferences("moments",0).edit().remove(f.getName()).apply();refresh();}).show();
         }catch(Exception ex){toast("Нет приложения для этого действия");}
     }

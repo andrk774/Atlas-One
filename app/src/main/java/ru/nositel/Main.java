@@ -10,16 +10,16 @@ public class Main extends Desk {
     String imageName="",hash="";long length;volatile int generation;
     void init(){
         info.setText("Проверка только для чтения. Образ и содержимое носителя не изменяются.");
-        key("Несколько файлов • SHA-256",()->startActivity(new android.content.Intent(this,ru.atlas.one.DocumentsPage.class).putExtra("task","hash")));
-        key("Выбрать образ и вычислить SHA-256",()->pick("*/*",1));
-        key("Сравнить с эталоном",()->{
+        key(ru.atlas.one.R.drawable.drop_shield,"Несколько файлов • SHA-256",()->startActivity(new android.content.Intent(this,ru.atlas.one.DocumentsPage.class).putExtra("task","hash")));
+        key(ru.atlas.one.R.drawable.atlas_disk,"Выбрать образ и вычислить SHA-256",()->pick("*/*",1));
+        key(ru.atlas.one.R.drawable.drop_layers,"Сравнить с эталоном",()->{
             if(hash.isEmpty()){say("Выберите образ");return;}
             ask("SHA-256 от издателя","",s->say(hash.equalsIgnoreCase(s.trim())?"Суммы совпадают":"Суммы различаются"));
         });
-        key("Сверить с файлом .sha256 / SHA256SUMS",()->{if(hash.isEmpty())say("Сначала выберите образ");else pick("*/*",2);});
-        key("USB и съёмные тома",this::devices);
-        key("Ввести ёмкость вручную",()->ask("Объём в ГБ по маркировке","",v->show("Оценка",compare(capacity(v)))));
-        key("Памятка",()->show("Перед записью","Проверьте SHA-256 по публикации издателя. Для сжатого файла сравнивайте объём после распаковки. Проверьте архитектуру компьютера и поддержку UEFI. Сохраните резервную копию USB. Некоторые ISO требуют специальной подготовки."));
+        key(ru.atlas.one.R.drawable.bt_done,"Сверить с файлом .sha256 / SHA256SUMS",()->{if(hash.isEmpty())say("Сначала выберите образ");else pick("*/*",2);});
+        key(ru.atlas.one.R.drawable.bt_server,"USB и съёмные тома",this::devices);
+        key(ru.atlas.one.R.drawable.atlas_edit,"Ввести ёмкость вручную",()->ask("Объём в ГБ по маркировке","",v->show("Оценка",compare(capacity(v)))));
+        key(ru.atlas.one.R.drawable.one_info,"Памятка",()->show("Перед записью","Проверьте SHA-256 по публикации издателя. Для сжатого файла сравнивайте объём после распаковки. Проверьте архитектуру компьютера и поддержку UEFI. Сохраните резервную копию USB. Некоторые ISO требуют специальной подготовки."));
     }
     static long capacity(String raw){
         String number=raw.trim().replace(',','.');

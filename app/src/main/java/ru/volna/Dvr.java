@@ -9,6 +9,7 @@ import java.net.*;
 import java.util.*;
 import org.videolan.libvlc.*;
 public class Dvr extends Service {
+    static final long RESERVE=64L<<20;
     static final Map<String,File> active=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,MediaPlayer> players=new HashMap<>();
     LibVLC engine;PowerManager.WakeLock wake;
@@ -25,6 +26,10 @@ public class Dvr extends Service {
         if(active.containsKey(url)){end(url);return START_NOT_STICKY;}
         if(active.size()>=3){message("Лимит • три канала");return START_NOT_STICKY;}
         File dir=new File(path);
+        if(!dir.isDirectory()||dir.getUsableSpace()<RESERVE){
+            if(active.isEmpty())stopSelf(startId);
+            message("Недостаточно места для записи");return START_NOT_STICKY;
+        }
         boolean shift=i.getBooleanExtra("shift",false);
         File dest=shift?new File(dir,"Delay-"+System.currentTimeMillis()+".ts"):dir;
         active.put(url,dest);
@@ -46,6 +51,17 @@ public class Dvr extends Service {
                     if(e.type==MediaPlayer.Event.Playing){player.setVolume(0);if(!player.record(dir.getPath()))end(url);}
                     if(e.type==MediaPlayer.Event.EndReached||e.type==MediaPlayer.Event.EncounteredError)end(url);
                 });player.play();
+                long until=i.getLongExtra("until",0);
+                handler.post(new Runnable(){
+                    public void run(){
+                        if(players.get(url)!=player)return;
+                        long remaining=until>0?until-System.currentTimeMillis():Long.MAX_VALUE;
+                        if(remaining<=0||dir.getUsableSpace()<RESERVE){
+                            message(remaining<=0?"Запись завершена по таймеру":"Запись остановлена. Мало места");
+                            end(url);
+                        }else handler.postDelayed(this,Math.min(10000,remaining));
+                    }
+                });
             }
         }catch(Exception|LinkageError e){end(url);message("Ошибка запуска записи");}
         return START_NOT_STICKY;

@@ -80,11 +80,7 @@ final class LedBle extends BluetoothGattCallback {
             for(int i=0;i<frames.size();i++){
                 if(i!=0)Thread.sleep(320);
                 if(Thread.currentThread().isInterrupted())throw new InterruptedException();
-                boolean sent;
-                if(Build.VERSION.SDK_INT>=33)sent=g.writeCharacteristic(out,frames.get(i),mode)==0;
-                else{
-                    out.setWriteType(mode);out.setValue(frames.get(i));sent=g.writeCharacteristic(out);
-                }
+                boolean sent=ru.tools.Platform.send(g,out,frames.get(i),mode);
                 if(!sent)throw new IOException("Команда отклонена");
                 cb.next(4);
             }

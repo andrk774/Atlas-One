@@ -69,7 +69,8 @@ public final class Peer extends Activity {
         rate.setTag("cast-quality");rate.setPrompt("Качество трансляции");
         rate.setAdapter(new ArrayAdapter<String>(rate.getContext(),ru.atlas.one.R.layout.field_choice,
             new String[]{"480 px · 5 кадров/с","720 px · 10 кадров/с","960 px · 15 кадров/с"}));rate.setSelection(1);
-        root.addView(ru.tools.Fields.choice("Качество",rate),-1,-2);
+        root.addView(ru.tools.Fields.choice("Максимум качества",rate),-1,-2);
+        root.addView(ru.tools.Fields.note(this,"При задержках разрешение и частота кадров снизятся автоматически. Текущие параметры видны в разрешениях сеанса."));
         button("Показать мой экран",this::host);
         button("Сканировать QR телефона",this::scan);
         button("Действующие разрешения сеанса",this::permissionsPanel);
@@ -107,14 +108,29 @@ public final class Peer extends Activity {
     private void stopWaiting(int id,String why){
         runOnUiThread(()->{if(id==epoch){cancel();state.setText(why);}});
     }
+    private static InetAddress address(LinkProperties lp){
+        if(lp!=null)for(LinkAddress a:lp.getLinkAddresses())
+            if(a.getAddress() instanceof Inet4Address&&a.getAddress().isSiteLocalAddress())return a.getAddress();
+        return null;
+    }
     private InetAddress local()throws Exception{
         ConnectivityManager cm=getSystemService(ConnectivityManager.class);
-        for(Network n:cm.getAllNetworks()){
-            NetworkCapabilities caps=cm.getNetworkCapabilities(n);
-            LinkProperties lp=cm.getLinkProperties(n);
-            if(caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)&&lp!=null)
-                for(LinkAddress a:lp.getLinkAddresses())if(a.getAddress() instanceof Inet4Address&&a.getAddress().isSiteLocalAddress())return a.getAddress();
-        }throw new IOException("Нет локального IPv4 Wi-Fi");
+        // Passive callback also finds a local-only Wi-Fi connection while mobile data is default.
+        ArrayBlockingQueue<InetAddress> result=new ArrayBlockingQueue<>(1);
+        ConnectivityManager.NetworkCallback callback=new ConnectivityManager.NetworkCallback(){
+            public void onLinkPropertiesChanged(Network network,LinkProperties properties){
+                InetAddress ip=address(properties);
+                if(ip!=null)result.offer(ip);
+            }
+        };
+        NetworkRequest request=new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
+        cm.registerNetworkCallback(request,callback);
+        try{
+            InetAddress ip=result.poll(2,TimeUnit.SECONDS);
+            if(ip!=null)return ip;
+            throw new IOException("Нет локального IPv4 Wi-Fi");
+        }finally{cm.unregisterNetworkCallback(callback);}
     }
     private CheckBox permissionBox(String label){
         CheckBox b=new CheckBox(ru.tools.Fields.light(this));b.setMinHeight(dp(48));
@@ -251,6 +267,8 @@ public final class Peer extends Activity {
         android.media.AudioTrack audio=soundOn?PlaybackPipe.player():null;
         byte[] buffer=new byte[PlaybackPipe.MAX];
         byte[] jpeg=new byte[65536];
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        if(getSystemService(ActivityManager.class).isLowRamDevice())opts.inPreferredConfig=Bitmap.Config.RGB_565;
         showing=true;
         runOnUiThread(()->{if(id==epoch){
             remote.setVisibility(controls?View.VISIBLE:View.GONE);
@@ -267,10 +285,11 @@ public final class Peer extends Activity {
                 if(len>0){
                     if(jpeg.length<len)jpeg=new byte[len];
                     in.readFully(jpeg,0,len);
-                    BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
+                    opts.inJustDecodeBounds=true;
                     BitmapFactory.decodeByteArray(jpeg,0,len,opts);
                     if(opts.outHeight<=0||opts.outWidth<=0||opts.outWidth>1200||opts.outHeight>1200)throw new IOException();
-                    Bitmap frame=BitmapFactory.decodeByteArray(jpeg,0,len);
+                    opts.inJustDecodeBounds=false;
+                    Bitmap frame=BitmapFactory.decodeByteArray(jpeg,0,len,opts);
                     if(frame==null)throw new IOException();
                     CountDownLatch ui=new CountDownLatch(1);
                     runOnUiThread(()->{if(id==epoch)picture.setImageBitmap(frame);ui.countDown();});

@@ -29,7 +29,13 @@ class Broadcast{
     }
     void capture(Item x,boolean delay){
         if(!Playlist.valid(x.url))return;
-        Runnable start=()->h.startForegroundService(new Intent(h,Dvr.class).putExtra("dir",h.recordings().getPath()).putExtra("url",x.url).putExtra("shift",delay));
+        java.util.function.LongConsumer run=until->{
+            if(h.kids())return;
+            try{h.startForegroundService(new Intent(h,Dvr.class).putExtra("dir",h.recordings().getPath())
+                    .putExtra("url",x.url).putExtra("shift",delay).putExtra("until",until));}
+            catch(RuntimeException denied){h.hint("Android не разрешил запись в фоне");}
+        };
+        Runnable start=()->run.accept(0);
         File f=Dvr.active.get(x.url);
         if(f!=null){
             if(f.isDirectory()){start.run();return;}
@@ -38,8 +44,21 @@ class Broadcast{
             });return;
         }
         if(Dvr.active.size()>=h.prefs().getInt("streams",3)){h.hint("Лимит потоков занят");return;}if(android.os.Build.VERSION.SDK_INT>=33&&h.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)h.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},711);
-        new ru.tools.FieldDialog(h).setTitle(x.title).setMessage(delay?"Прямой HTTP(S) MPEG-TS • до 2 ГиБ. Выберите канал повторно для просмотра с паузой и перемоткой. Буфер останется в записях.":"Записывать в фоне до остановки или до шести часов работы службы?")
-            .setPositiveButton("Старт",(d,n)->start.run()).setNegativeButton("Отмена",null).show();
+        if(delay){
+            new ru.tools.FieldDialog(h).setTitle(x.title).setMessage("Прямой HTTP(S) MPEG-TS • до 2 ГиБ. Выберите канал повторно для просмотра с паузой и перемоткой. Буфер останется в записях.")
+                .setPositiveButton("Старт",(d,n)->start.run()).setNegativeButton("Отмена",null).show();
+            return;
+        }
+        long now=System.currentTimeMillis();
+        List<String> labels=new ArrayList<>(Arrays.asList("15 минут","30 минут","1 час","2 часа","До остановки • до 6 ч работы службы"));
+        Guide.Show current=h.guide.find(x).stream().filter(s->s.start<=now&&s.stop>now&&s.stop<=now+21600000).findFirst().orElse(null);
+        if(current!=null)labels.add("До конца передачи • "+Extras.line(h,current));
+        h.choose("Записать • "+x.title,labels.toArray(new String[0]),i->{
+            if(Dvr.active.containsKey(x.url)){h.hint("Канал уже записывается");return;}
+            if(i==5){if(current.stop>System.currentTimeMillis())run.accept(current.stop);else h.hint("Передача закончилась");}
+            else if(i==4)start.run();
+            else run.accept(System.currentTimeMillis()+new int[]{15,30,60,120}[i]*60000L);
+        });
     }
     void guide(int page,int shift){
         Dialog d=new Dialog(h,android.R.style.Theme_Material_NoActionBar_Fullscreen);

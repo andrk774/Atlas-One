@@ -6,7 +6,25 @@ import android.view.*;
 
 /** Checkerboard, fit, pinch zoom and pan. Double tap restores the original scale. */
 final class Preview extends View {
-    final Bitmap image;
+    Bitmap image;
+    private final RectF frame=new RectF();
+    interface Sampler {void sample(int x,int y);}
+    Sampler sampler;
+    static Bitmap plane(Exporter.Picture source,int shift)throws java.io.IOException{
+        int width=source.bitmap.getWidth(),height=source.bitmap.getHeight();
+        Bitmap dst=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+        int[] row=new int[width];
+        for(int y=0;y<height;y++){
+            UnityFile.check();
+            for(int x=0;x<width;x++){
+                // Sample raw RGBA, including RGB of fully transparent pixels.
+                int color=source.pixels[y*width+x];
+                row[x]=0xff000000|((color>>>shift)&255)*0x10101;
+            }
+            dst.setPixels(row,0,width,0,y,width,1);
+        }
+        return dst;
+    }
     final Paint checks=new Paint(),art=new Paint(Paint.FILTER_BITMAP_FLAG);
     final ScaleGestureDetector pinch;
     final GestureDetector taps;
@@ -27,6 +45,12 @@ final class Preview extends View {
         });
         taps=new GestureDetector(context,new GestureDetector.SimpleOnGestureListener(){
             public boolean onDown(MotionEvent e){return true;}
+            public boolean onSingleTapConfirmed(MotionEvent e){
+                if(sampler==null||!frame.contains(e.getX(),e.getY()))return false;
+                int u=(int)((e.getX()-frame.left)*image.getWidth()/frame.width());
+                int v=(int)((e.getY()-frame.top)*image.getHeight()/frame.height());
+                sampler.sample(Math.min(u,image.getWidth()-1),Math.min(v,image.getHeight()-1));return true;
+            }
             public boolean onDoubleTap(MotionEvent e){zoom=zoom>1?1:3;x=y=0;invalidate();return true;}
         });
     }
@@ -37,7 +61,7 @@ final class Preview extends View {
         float rw=image.getWidth()*scale,rh=image.getHeight()*scale;
         float dx=Math.max(0,(rw-w)/2),dy=Math.max(0,(rh-h)/2);
         x=Math.max(-dx,Math.min(x,dx));y=Math.max(-dy,Math.min(y,dy));
-        RectF frame=new RectF((w-rw)/2+x,(h-rh)/2+y,(w+rw)/2+x,(h+rh)/2+y);
+        frame.set((w-rw)/2+x,(h-rh)/2+y,(w+rw)/2+x,(h+rh)/2+y);
         c.drawRect(frame,checks);art.setFilterBitmap(scale<2);c.drawBitmap(image,null,frame,art);
     }
     @Override public boolean onTouchEvent(MotionEvent e){

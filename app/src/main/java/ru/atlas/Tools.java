@@ -76,13 +76,11 @@ class Tools{
         for(String path:p.getStringSet("journalDirs",Collections.emptySet())){
             File dir=new File(path);
             if(!dir.isDirectory()||!dir.canRead()){Journal.log(p,"Нет доступа • "+path);continue;}
-            FileObserver item=new FileObserver(path,FileObserver.CREATE|FileObserver.DELETE|FileObserver.MOVED_TO|FileObserver.MOVED_FROM|FileObserver.CLOSE_WRITE|FileObserver.DELETE_SELF|FileObserver.MOVE_SELF){
-                public void onEvent(int ev,String name){
+            FileObserver item=watch(dir,FileObserver.CREATE|FileObserver.DELETE|FileObserver.MOVED_TO|FileObserver.MOVED_FROM|FileObserver.CLOSE_WRITE|FileObserver.DELETE_SELF|FileObserver.MOVE_SELF, (ev,name)->{
                     if(!p.getStringSet("journalDirs",Collections.emptySet()).contains(path))return;
-                    String action=name==null?"Наблюдение прервано":(ev&DELETE)!=0?"Удалён":(ev&CREATE)!=0?"Создан":(ev&MOVED_TO)!=0?"Внесён":(ev&MOVED_FROM)!=0?"Перенесён":"Записан";
+                    String action=name==null?"Наблюдение прервано":(ev&FileObserver.DELETE)!=0?"Удалён":(ev&FileObserver.CREATE)!=0?"Создан":(ev&FileObserver.MOVED_TO)!=0?"Внесён":(ev&FileObserver.MOVED_FROM)!=0?"Перенесён":"Записан";
                     Journal.log(p,action+" • "+path+(name==null?"":"/"+name));
-                }
-            };
+            });
             item.startWatching();observers.add(item);
         }
     }
@@ -218,5 +216,16 @@ class Tools{
             for(File f:h.files)if(f.isFile()&&Packs.ext(f).matches("txt|md|csv|json|xml")&&s.length()<10000)s.append(f.getName()).append(" • ").append(read(f,1400)).append("\n");
             return s.toString();
         },s->hub.ask(s,r->hub.report("Результаты",r))));
+    }
+
+    interface Event { void accept(int type,String name); }
+    @SuppressWarnings("deprecation") // Android 8 and 9 require a path string.
+    private static FileObserver watch(File dir,int mask,Event event){
+        if(android.os.Build.VERSION.SDK_INT>=29)return new FileObserver(dir,mask){
+            @Override public void onEvent(int type,String name){event.accept(type,name);}
+        };
+        return new FileObserver(dir.getAbsolutePath(),mask){
+            @Override public void onEvent(int type,String name){event.accept(type,name);}
+        };
     }
 }

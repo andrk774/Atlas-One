@@ -76,6 +76,9 @@ final class Scene {
         final float[] time;
         final float[][] values;
         final String path;
+        private Curve(String path,int kind,float[] time,float[][] values){
+            this.path=path;this.kind=kind;this.time=time;this.values=values;
+        }
         Curve(In in,int kind)throws IOException{
             this.kind=kind;int dim=kind==0?4:3;
             int n=in.size(50000);need(n>0,"Нет ключей");range(in.pos(),(long)n*(8+20*dim),in.buf.limit());
@@ -100,9 +103,25 @@ final class Scene {
         }
     }
     static class Clip {
+        boolean example;
         final String name;
         final Map<String,List<Curve>> tracks=new LinkedHashMap<>();
         float duration;
+        /** Original three-link example, sampled by the same hierarchy as imported clips. */
+        private Clip(){
+            example=true;name="Робот · пример";duration=4;
+            String[] joints={"","Плечо","Плечо/Локоть","Плечо/Локоть/Кисть"};
+            float[] times={0,1,2,3,4};
+            float[][] angles={{0,0,0,0,0},{30,80,115,55,30},{70,10,-90,25,70},{-50,-90,0,60,-50}};
+            for(int j=0;j<joints.length;j++){
+                String path=joints[j];
+                float[][] values=new float[5][3];
+                for(int k=0;k<times.length;k++)values[k][2]=angles[j][k];
+                Curve offset=new Curve(path,2,new float[]{0},new float[][]{{j<2?0:1,j==1?.6f:0,0}});
+                tracks.put(path,Arrays.asList(offset,new Curve(path,1,times,values)));
+            }
+        }
+        static Clip demo(){return new Clip();}
         Clip(byte[] raw)throws IOException{
             In r=input(raw);name=r.string();r.skip(4);
             for(int kind=0;kind<4;kind++){

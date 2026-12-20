@@ -6,6 +6,15 @@ import java.io.*;
 final class Gif {
     private final OutputStream out;
     private final int size;
+    private final byte[] block=new byte[255];
+    private int used;
+    private void flushBlock()throws IOException{
+        if(used==0)return;
+        out.write(used);out.write(block,0,used);used=0;
+    }
+    private void emit(int value)throws IOException{
+        block[used++]=(byte)value;if(used==block.length)flushBlock();
+    }
     private void word(int n)throws IOException{out.write(n);out.write(n>>8);}
     Gif(OutputStream out,int w,int h)throws IOException{
         this.out=out;size=w*h;
@@ -16,19 +25,16 @@ final class Gif {
     void frame(int[] pixels,int w,int h)throws IOException{
         if(pixels.length!=size||w*h!=size)throw new IOException();
         out.write(new byte[]{33,(byte)249,4,4,15,0,0,0,44,0,0,0,0});word(w);word(h);out.write(0);out.write(8);
-        ByteArrayOutputStream data=new ByteArrayOutputStream();
         int bits=0,n=0;
         for(int i=0;i<=size;i++){
-            if(i<size&&i%240==0){bits|=256<<n;n+=9;while(n>=8){data.write(bits);bits>>>=8;n-=8;}}
+            if(i<size&&i%240==0){bits|=256<<n;n+=9;while(n>=8){emit(bits);bits>>>=8;n-=8;}}
             int color=i==size?0:pixels[i];
             int code=i==size?257:((color>>16)&224)|((color>>11)&28)|((color>>6)&3);
             bits|=code<<n;n+=9;
-            while(n>=8){data.write(bits);bits>>>=8;n-=8;}
+            while(n>=8){emit(bits);bits>>>=8;n-=8;}
         }
-        if(n>0)data.write(bits);
-        byte[] bytes=data.toByteArray();
-        for(int i=0;i<bytes.length;i+=255){int len=Math.min(255,bytes.length-i);out.write(len);out.write(bytes,i,len);}
-        out.write(0);
+        if(n>0)emit(bits);
+        flushBlock();out.write(0);
     }
     void end()throws IOException{out.write(59);}
 }

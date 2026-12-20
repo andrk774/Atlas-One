@@ -8,7 +8,20 @@ import java.util.*;
 
 public final class CleanJob extends JobService {
     static final int ID=918022;
-    private volatile Thread running;
+    private volatile Thread running,expiry;
+
+    private boolean expire(JobParameters params){
+        expiry=new Thread(()->{
+            try{new TrashStore(getSharedPreferences("settings",0)).sweep(System.currentTimeMillis());}
+            catch(IOException|RuntimeException ignored){/* Retry on the next scheduled run. */}
+            Thread current=Thread.currentThread();
+            new Handler(Looper.getMainLooper()).post(()->{
+                if(expiry!=current)return;
+                expiry=null;jobFinished(params,false);
+            });
+        },"Atlas-Trash");
+        expiry.start();return true;
+    }
     static boolean schedule(Context context,File folder,int days){
         JobScheduler jobs=context.getSystemService(JobScheduler.class);
         if(jobs==null)return false;
@@ -30,6 +43,7 @@ public final class CleanJob extends JobService {
     }
     @Override public boolean onStartJob(JobParameters params){
         if(ru.atlas.one.BackgroundPage.paused(this,7))return false;
+        if(params.getJobId()==TrashStore.JOB)return expire(params);
         String scope=params.getExtras().getString("scope");
         if(scope==null)return false;
         CleanDevice device=new CleanDevice(this);
@@ -51,6 +65,7 @@ public final class CleanJob extends JobService {
         running.start();return true;
     }
     @Override public boolean onStopJob(JobParameters params){
+        if(params.getJobId()==TrashStore.JOB){Thread t=expiry;expiry=null;if(t!=null)t.interrupt();return false;}
         Thread t=running;running=null;if(t!=null)t.interrupt();return false;
     }
 }

@@ -13,23 +13,23 @@ public class Main extends Desk {
     void init()throws Exception{
         stops=new JSONArray(prefs.getString("route","[]"));
         info.setText("Автономная схема пути по координатам. Записи и заметки остаются на устройстве.");
-        key("Пешком по карте .osm · офлайн",()->{if(stops.length()<2)say("Добавьте начальную и конечную точки");else pick("*/*",27);});
-        key("Карта OSM • MBTiles",()->startActivity(new Intent(this,ru.atlas.one.Hub.class).putExtra("map",true)));
-        key("Добавить точку",()->ask("Название и заметка","",note->ask("Широта долгота • например 55.75 37.62","",s->{
+        key(ru.atlas.one.R.drawable.atlas_map,"Пешком по карте .osm · офлайн",()->{if(stops.length()<2)say("Добавьте начальную и конечную точки");else pick("*/*",27);});
+        key(ru.atlas.one.R.drawable.drop_layers,"Карта OSM • MBTiles",()->startActivity(new Intent(this,ru.atlas.one.Hub.class).putExtra("map",true)));
+        key(ru.atlas.one.R.drawable.bt_add,"Добавить точку",()->ask("Название и заметка","",note->ask("Широта долгота • например 55.75 37.62","",s->{
             double[] xy=coordinates(s);
             if(xy==null||note.trim().isEmpty()){say("Проверьте две координаты и название");return;}
             stops.put(new JSONArray().put(note).put(Double.toString(xy[0])).put(Double.toString(xy[1])).put(UUID.randomUUID().toString()));store();
         })));
-        key("Мои остановки",this::list);
-        key("Навигация по точкам • GPS",()->startActivity(new Intent(this,Navigator.class)));
-        key("Android Auto • показ остановок",()->{
+        key(ru.atlas.one.R.drawable.one_star,"Мои остановки",this::list);
+        key(ru.atlas.one.R.drawable.drop_launch,"Навигация по точкам • GPS",()->startActivity(new Intent(this,Navigator.class)));
+        key(ru.atlas.one.R.drawable.atlas_car,"Android Auto • показ остановок",()->{
             boolean active=prefs.getBoolean("share_route",false);
             confirm(active?"Скрыть остановки с экрана автомобиля?":"Показывать сохранённые названия и координаты в Android Auto? Выбор точки передаст её установленному навигатору.",()->{
                 prefs.edit().putBoolean("share_route",!active).apply();
                 say(active?"Остановки скрыты":"Остановки доступны в Android Auto");
             });
         });
-        key("Поменять маршруты местами",()->{
+        key(ru.atlas.one.R.drawable.atlas_transfer,"Поменять маршруты местами",()->{
             if(get("previous").isEmpty()){say("Резервного маршрута нет");return;}
             confirm("Открыть предыдущий маршрут и сохранить текущий в резерве?",()->{
                 try{finishNote();JSONArray next=new JSONArray(get("previous"));
@@ -38,7 +38,7 @@ public class Main extends Desk {
                 }catch(Exception e){error(e);}
             });
         });
-        toggle=key("Остановить запись",this::finishNote);toggle.setVisibility(View.GONE);
+        toggle=key(ru.atlas.one.R.drawable.bt_pause,"Остановить запись",this::finishNote);toggle.setVisibility(View.GONE);
         map=new View(this){
             Paint p=new Paint(3);
             protected void onDraw(Canvas c){
@@ -55,10 +55,10 @@ public class Main extends Desk {
                 }
             }
         };body.addView(map,-1,dp(300));
-        key("Импорт GPX или GeoJSON • просмотр",()->pick("*/*",2));
-        key("Экспорт GeoJSON",()->selectExport(false));
-        key("Экспорт трека GPX",()->selectExport(true));
-        key("Начать новый маршрут",()->confirm("Сохранить маршрут в резерве и начать новый? Это заменит предыдущий резерв.",()->{
+        key(ru.atlas.one.R.drawable.drop_download,"Импорт GPX или GeoJSON • просмотр",()->pick("*/*",2));
+        key(ru.atlas.one.R.drawable.drop_up,"Экспорт GeoJSON",()->selectExport(false));
+        key(ru.atlas.one.R.drawable.drop_up,"Экспорт трека GPX",()->selectExport(true));
+        key(ru.atlas.one.R.drawable.bt_add,"Начать новый маршрут",()->confirm("Сохранить маршрут в резерве и начать новый? Это заменит предыдущий резерв.",()->{
             finishNote();if(stops.length()==0)return;
             prefs.edit().putString("previous",stops.toString()).putString("route","[]").apply();stops=new JSONArray();map.invalidate();
         }));
@@ -87,7 +87,7 @@ public class Main extends Desk {
                     if(k==1){
                         if(f.exists()){say("Для этой точки запись уже есть");return;}
                         if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},12);return;}
-                        releaseAudio();current=f.getPath();mic=android.os.Build.VERSION.SDK_INT>=31?new MediaRecorder(this):new MediaRecorder();mic.setAudioSource(1);mic.setOutputFormat(2);mic.setAudioEncoder(3);mic.setOutputFile(current);mic.prepare();mic.start();toggle.setVisibility(View.VISIBLE);
+                        releaseAudio();current=f.getPath();mic=ru.tools.Platform.recorder(this);mic.setAudioSource(1);mic.setOutputFormat(2);mic.setAudioEncoder(3);mic.setOutputFile(current);mic.prepare();mic.start();toggle.setVisibility(View.VISIBLE);
                     }
                     if(k==2){
                         if(!f.isFile()||f.length()==0){say("Для этой остановки ещё нет записи");return;}

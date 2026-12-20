@@ -58,7 +58,7 @@ final class RadioTrip{
         if(!place.isEmpty())return s.city=place;
         try{
             if(android.location.Geocoder.isPresent()){
-                List<android.location.Address> found=new android.location.Geocoder(h).getFromLocation(s.lat,s.lon,1);
+                List<android.location.Address> found=resolveCity(new android.location.Geocoder(h),s.lat,s.lon);
                 if(found!=null&&!found.isEmpty())place=found.get(0).getLocality();
                 if(place!=null&&!place.isEmpty()){
                     h.prefs().edit().putString(key,place).apply();return s.city=place;
@@ -136,5 +136,18 @@ final class RadioTrip{
             });
         });
         dlg.setOnDismissListener(d->t.interrupt());t.start();
+    }
+
+    // Invoked only on the city selection worker. Bound the wait for a missing provider.
+    @SuppressWarnings("deprecation")
+    private static List<android.location.Address> resolveCity(android.location.Geocoder g,double lat,double lon)throws Exception{
+        if(android.os.Build.VERSION.SDK_INT<33)return g.getFromLocation(lat,lon,1);
+        java.util.concurrent.CompletableFuture<List<android.location.Address>> future=new java.util.concurrent.CompletableFuture<>();
+        g.getFromLocation(lat,lon,1,new android.location.Geocoder.GeocodeListener(){
+            @Override public void onGeocode(List<android.location.Address> addresses){future.complete(addresses);}
+            @Override public void onError(String error){future.complete(java.util.Collections.emptyList());}
+        });
+        try{return future.get(4,java.util.concurrent.TimeUnit.SECONDS);}
+        catch(InterruptedException e){Thread.currentThread().interrupt();throw e;}
     }
 }

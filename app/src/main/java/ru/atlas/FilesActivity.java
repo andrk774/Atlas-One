@@ -17,7 +17,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.function.*;
 
-public class FilesActivity extends Activity {
+public class FilesActivity extends ru.tools.BackActivity {
     static final int BG=0xff101620,CARD=0xff1c2736,ACCENT=0xff72e9cf,WHITE=0xfff2f6fc,DIM=0xffa5b5cb,GLOW=0xff183b3e;
     static final int FULL=-1,AUTO=-2;
     File local,base,dir,previous;
@@ -230,8 +230,9 @@ public class FilesActivity extends Activity {
         }
         commands.addView(dev,FULL,AUTO);gap(commands,6);
         storage=box(false);storage.setPadding(dp(16),dp(10),dp(12),dp(12));
-        GradientDrawable gradient=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff244758,0xff1c313f,0xff1c2736});
-        gradient.setCornerRadius(dp(20));storage.setBackground(gradient);
+        
+        ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);
+        storage.setBackground(ru.atlas.one.Design.banner(this,palette,palette.accent));
         storage.setContentDescription("Состояние памяти. Открыть умную очистку");
         storage.setFocusable(true);
         storage.setOnClickListener(v->clean());
@@ -247,10 +248,12 @@ public class FilesActivity extends Activity {
         path=text("",15,WHITE);path.setSingleLine();path.setEllipsize(TextUtils.TruncateAt.START);flex(nav,path);path.setMinHeight(dp(48));path.setFocusable(true);path.setOnClickListener(v->places());
         TextView actionsMenu=button("⋯",false,this::viewOptions);actionsMenu.setContentDescription("Параметры отображения");nav.addView(actionsMenu);main.addView(nav,FULL,AUTO);
         tally=text("",13,DIM);main.addView(tally,FULL,dp(34));
-        FrameLayout body=new FrameLayout(this);list=new ListView(this);list.setDivider(new ColorDrawable(0xff222e3d));list.setDividerHeight(1);
-        empty=text("",16,DIM);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(10),dp(8),dp(10),dp(8));
-        ScrollView emptyPane=new ScrollView(this);emptyPane.setFillViewport(true);emptyPane.addView(empty,FULL,AUTO);
-        body.addView(list,FULL,FULL);body.addView(emptyPane,FULL,FULL);
+        FrameLayout body=new FrameLayout(this);list=new ListView(this);list.setDivider(new ColorDrawable(palette.edge));list.setDividerHeight(1);
+        empty=text("",16,DIM);
+        empty.setCompoundDrawablesRelative(null,ru.atlas.one.Design.glyph(this,R.drawable.atlas_folder,palette.accent,46),null,null);
+        empty.setCompoundDrawablePadding(dp(14));empty.setGravity(Gravity.CENTER);empty.setPadding(dp(10),dp(8),dp(10),dp(8));
+        ScrollView emptyPane=new ScrollView(this);emptyPane.addView(empty,FULL,AUTO);
+        body.addView(list,FULL,FULL);body.addView(emptyPane,new FrameLayout.LayoutParams(FULL,AUTO,Gravity.CENTER));
         main.addView(body,new LinearLayout.LayoutParams(FULL,0,1));
         footer=box(true);gap(main,7);main.addView(footer,FULL,AUTO);
         adapter=new BaseAdapter(){
@@ -435,7 +438,7 @@ public class FilesActivity extends Activity {
         if(dir.equals(base)){if(root)exitRoot();else places();return;}
         go(dir.getParentFile());
     }
-    public void onBackPressed(){
+    public void navigateBack(){
         if(worker!=null)return;
         if(root||!dir.equals(base)||searching||!selected.isEmpty())up();else finish();
     }
@@ -484,7 +487,7 @@ public class FilesActivity extends Activity {
         if(root){choose("Root • файлы",new String[]{"Обновить","Скрытые файлы","Выйти из root"},i->{
             if(i==0)go(dir);if(i==1)hidden();if(i==2)exitRoot();
         });return;}
-        choose("Атлас",new String[]{"Умная очистка","Flipper Zero","Хранилища",favorites().contains(dir.getPath())?"Убрать из избранного":"Добавить папку в избранное","Выделить всё","Сортировка и вид","Перейти по пути","Корзина","Архивы в этой папке","Root • файлы","Справка","SSTV • Robot, Martin, PD","Две панели","Дубликаты","Карта памяти","Сетевые папки","Защищённая папка","Приложения и APK","Подключиться к серверу","Инструменты и оформление","SSH • терминал и серверы","Студия разработки","SQLite Viewer • базы данных","В дороге • Android Auto","Освещение • WLED","Браузеры • Tor и Orbot","Резервная копия файлов","Торренты","Ресурсы Unity","Лаборатория","Версии файлов"},index->{if(index==30){startActivity(new Intent(this,ru.atlas.one.DocumentsPage.class));return;}if(index==29){startActivity(new Intent(this,ru.lab.LabActivity.class));return;}if(index==28){textures(null);return;}if(index==27){startActivity(new Intent(this,ru.torrent.Torrents.class));return;}if(index==0){clean();return;}if(index==1){
+        choose("Атлас",new String[]{"Умная очистка","Flipper Zero","Хранилища",favorites().contains(dir.getPath())?"Убрать из избранного":"Добавить папку в избранное","Выделить всё","Сортировка и вид","Перейти по пути","Корзина","Архивы в этой папке","Root • файлы","Справка","SSTV • Robot, Martin, PD","Две панели","Дубликаты и похожие фото","Карта памяти","Сетевые папки","Защищённая папка","Приложения и APK","Подключиться к серверу","Инструменты и оформление","SSH • терминал и серверы","Студия разработки","SQLite • правка копии","В дороге • Android Auto","Освещение • WLED","Браузеры • Tor и Orbot","Резервная копия файлов","Торренты","Ресурсы Unity","Лаборатория","История и версии файлов"},index->{if(index==30){FileHistory.hub(this);return;}if(index==29){startActivity(new Intent(this,ru.lab.LabActivity.class));return;}if(index==28){textures(null);return;}if(index==27){startActivity(new Intent(this,ru.torrent.Torrents.class));return;}if(index==0){clean();return;}if(index==1){
                 if(worker!=null){toast("Дождитесь завершения операции");return;}
                 startActivityForResult(new Intent(this,FlipperActivity.class).putExtra("folder",dir.getPath()),8093);
                 return;
@@ -492,7 +495,10 @@ public class FilesActivity extends Activity {
             int i=index-2;if(i==24){BackupPlan.menu(this);return;}if(i==23){Lights.browsers(this);return;}if(i==22){Lights.open(this);return;}if(i==21){ru.drive.DriveActivity.launch(this);return;}if(i==20){startActivity(new Intent(this,SqliteViewer.class));return;}if(i==19){studio(null);return;}if(i==18)ssh();if(i==17)tools.hub.show();
             if(i==9)startActivity(new Intent(this,ru.sstv.Sstv.class));
             if(i==10)new Panes(this).show();
-            if(i==11)Analysis.scan(this,true);
+            if(i==11)choose("Проверить текущую папку",new String[]{"Все файлы · точные копии","Фото · одинаковые и похожие"},kind->{
+                if(kind==0)Analysis.scan(this,true);
+                else if(worker==null)startActivityForResult(new Intent(this,CleanActivity.class).putExtra("folder",dir.getPath()).putExtra("photoSearch",true),8092);
+            });
             if(i==12)Analysis.scan(this,false);
             if(i==13)Network.menu(this);
             if(i==14)Locker.open(this,null);
@@ -512,7 +518,8 @@ public class FilesActivity extends Activity {
     }
     void hidden(){hidden=!hidden;settings.edit().putBoolean("hidden",hidden).apply();go(dir);}
     void viewOptions(){
-        choose("Вид",new String[]{"По имени","Сначала новые","Сначала большие",hidden?"Скрыть файлы с точкой":"Показать скрытые","Обновить"},n->{
+        choose("Вид",new String[]{"По имени","Сначала новые","Сначала большие",hidden?"Скрыть файлы с точкой":"Показать скрытые","Обновить","Две панели"},n->{
+            if(n==5){new Panes(this).show();return;}
             if(n==3){hidden();return;}
             if(n<3){order=n;settings.edit().putInt("order",order).apply();}
             go(dir);
@@ -568,7 +575,8 @@ public class FilesActivity extends Activity {
     void toggle(File f){if(!selected.add(f))selected.remove(f);redraw();}
     void actions(File f){
         if(root){if(folder(f))go(f);else rootFile(f);return;}
-        choose(f.getName(),new String[]{"Открыть","Копировать","Переместить","Переименовать","В архив","Поделиться","В корзину","Свойства и SHA-256","Выделить","Копия в защищённую папку","Отправить через провайдера","Загрузить на сервер","Установить APKS","В подборку","Передать в Мост","В автомобильную коллекцию","Текстовый редактор","Определить формат"},i->{
+        choose(f.getName(),new String[]{"Открыть","Копировать","Переместить","Переименовать","В архив","Поделиться","В корзину","Свойства и SHA-256","Выделить","Копия в защищённую папку","Отправить через провайдера","Загрузить на сервер","Установить APKS","В подборку","Передать в Мост","В автомобильную коллекцию","Текстовый редактор","Определить формат","История и версии"},i->{
+            if(i==18){new FileHistory(this,f).show();return;}
             if(i==17){if(f.isFile())inspectKind(f,true);else toast("Выберите файл");return;}
             if(i==16){editText(f,false,-1);return;}
             if(i==15){ru.drive.DriveActivity.addFile(this,f);return;}
@@ -708,6 +716,17 @@ public class FilesActivity extends Activity {
         startActivity(i);
     }
     void openByName(File f){
+        if(Packs.ext(f).matches("jar|jad|class|java")){
+            String[] javaOptions="java".equals(Packs.ext(f))?new String[]{"Java-центр","Открыть как обычно","Текстовый редактор"}:new String[]{"Java-центр","Открыть как обычно"};
+            choose(f.getName(),javaOptions,i->{
+                if(i==2){editText(f,false,-1);return;}
+                if(i==0)startActivity(new Intent(this,ru.atlas.one.JavaCenter.class).putExtra("import",f.getAbsolutePath()));
+                else openStandard(f);
+            });return;
+        }
+        openStandard(f);
+    }
+    void openStandard(File f){
         if("__data".equals(f.getName())||Arrays.asList("bundle","assets","assetbundle","unity3d","unityfs").contains(Packs.ext(f))){
             textures(f);return;
         }
@@ -729,7 +748,7 @@ public class FilesActivity extends Activity {
                 if(n==0)send(f,false);else try{startActivity(new Intent(this,ru.sstv.Sstv.class).setData(Share.uri(f)));}catch(Exception e){error(e);}
             });return;
         }
-        if(f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(txt|md|log|csv|json|xml|ini|conf|cfg|yaml|yml|toml|properties|srt|m3u|m3u8|py|js|css|html|java|kt|cpp|h|c|cs|go|rb|php|rs|sh|sql|gradle|ino|ts)")){
+        if(f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(txt|md|log|csv|json|xml|ini|conf|cfg|yaml|yml|toml|properties|srt|m3u|m3u8|py|pyw|smali|kts|js|css|html|java|kt|cpp|h|c|cs|go|rb|php|rs|sh|sql|gradle|ino|ts)")){
             choose(f.getName(),new String[]{"Текстовый редактор","Открыть в приложении","В Студию • копия"},i->{
                 if(i==2){studio(f);return;}
                 if(i==0)editText(f,false,-1);
@@ -802,43 +821,20 @@ public class FilesActivity extends Activity {
             }finally{temp.delete();}
         },f->{go(dir);toast("Импортировано • "+f.getName());if(Packs.known(f))archive(f);});
     }
-    void trash(List<File> items){
+    void trash(List<File> items){trash(items,null);}
+    void trash(List<File> items,File retained){
         confirm("Переместить в корзину?","Объектов • "+items.size()+"\nКорзина сохранится в скрытых папках рядом с исходниками.","Переместить",()->task("Перемещение",()->{
+            TrashStore store=new TrashStore(settings);
             for(File f:items){
                 Ops.check();
-                if(f.getName().equals(".AtlasTrash")||f.getPath().contains("/.AtlasTrash/"))throw new IOException("Используйте меню корзины");
+                if(TrashStore.inTrash(f))throw new IOException("Используйте меню корзины");
                 ru.atlas.one.AutoVersions.beforeTrash(this,f);
-                File bin=new File(f.getParentFile(),".AtlasTrash");
-                if(Files.isSymbolicLink(bin.toPath())||(!bin.isDirectory()&&!bin.mkdir()))throw new IOException("Корзина недоступна");
-                File record=Ops.child(bin,UUID.randomUUID().toString());
-                if(!record.mkdir())throw new IOException("Не удалось создать запись");
-                File target=new File(record,f.getName());
-                try{Ops.move(f,target);}catch(IOException e){record.delete();throw e;}
-                settings.edit().putString("trash:"+record.getName(),target.getPath()).apply();
+                store.move(f,()->{if(retained!=null)Ops.verify(retained,f);});
             }
             return true;
         },ok->go(dir)));
     }
-    void trashMenu(){
-        ArrayList<File> items=new ArrayList<>();
-        for(String key:settings.getAll().keySet())if(key.startsWith("trash:")){
-            File item=new File(settings.getString(key,""));
-            if(item.exists())items.add(item);
-        }
-        if(items.isEmpty()){toast("Корзина пуста или хранилище недоступно");return;}
-        choose("Корзина",items.stream().map(File::getName).toArray(String[]::new),i->{
-            File f=items.get(i),record=f.getParentFile(),parent=record.getParentFile().getParentFile();
-            choose(f.getName(),new String[]{"Восстановить","Удалить навсегда"},n->{
-                Runnable run=()->task("Корзина",()->{
-                    if(!f.getCanonicalFile().equals(f.getAbsoluteFile()))throw new IOException("Путь изменён");
-                    if(n==0)Ops.move(f,Ops.child(parent,f.getName()));
-                    else{Ops.discard(f);if(f.exists())throw new IOException("Не удалось удалить объект");}
-                    record.delete();settings.edit().remove("trash:"+record.getName()).apply();return true;
-                },ok->go(dir));
-                if(n==0)run.run();else confirm("Удалить без восстановления?",f.getName(),"Удалить",run);
-            });
-        });
-    }
+    void trashMenu(){new TrashStore(settings).menu(this);}
     void compress(List<File> items){
         if(items.isEmpty())return;
         LinearLayout fields=box(false);fields.setPadding(dp(20),dp(10),dp(20),0);

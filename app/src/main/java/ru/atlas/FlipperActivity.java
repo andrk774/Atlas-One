@@ -180,7 +180,7 @@ public final class FlipperActivity extends CleanViews {
     private void endTask(){
         lastProgress.set(null);handler.removeCallbacks(showProgress);progress=null;busy=installing=false;
     }
-    @Override public void onBackPressed(){
+    @Override public void navigateBack(){
         if(installing){toast("Дождитесь отправки команды обновления");return;}
         if(busy){
             int pending=epoch;

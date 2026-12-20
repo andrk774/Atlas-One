@@ -53,7 +53,7 @@ final class AudioCenter extends Dialog {
         ru.tools.SystemBars.colors(w,s.BG,s.BG);
         if(light)ru.tools.SystemBars.lightIconsOnDark(w,false,false);
         if(Build.VERSION.SDK_INT>=30){
-            w.setDecorFitsSystemWindows(false);
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w,false);
             root.setOnApplyWindowInsetsListener((v,insets)->{
                 android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
                 v.setPadding(b.left,b.top,b.right,b.bottom);return insets;
@@ -166,12 +166,13 @@ final class AudioCenter extends Dialog {
             }
         };
     };
-    void routeChanged(){
+    void routeChanged(){routeChanged(false);}
+    private void routeChanged(boolean showProfile){
         String name=Extras.output(s);
         if(p!=null&&p.audio!=null&&!name.equals(p.extra.route)){
             p.extra.route=name;p.extra.apply();p.audio.load();
         }
-        if(page==0&&tuning!=null&&!name.equals(tuning.route))select(0);
+        if(showProfile||page==0&&tuning!=null&&!name.equals(tuning.route))select(0);
     }
     void select(int n){
         stopCheck();battery.close();readingDevice=-1;refreshAfterRead=false;grant=null;pending=0;page=n;
@@ -184,11 +185,21 @@ final class AudioCenter extends Dialog {
     void sound(){
         tuning=new AudioTuning(s.prefs(),Extras.output(s));
         LinearLayout box=card(null);
-        TextView route=action(tuning.route+"   ▾",v->profileMenu());route.setTag("output");
+        boolean automatic=s.prefs().getString("fixedRoute","").isEmpty();
+        String label=tuning.route;
+        if(label.startsWith("Bluetooth · ")){
+            try{
+                AudioDeviceInfo d=Extras.mediaDevice(manager);
+                if(d!=null)label=d.getProductName()+" · "+label.substring(label.length()-4);
+            }catch(RuntimeException ignored){}
+        }
+        TextView route=action((automatic?"Авто • ":"")+label+"   ▾",v->profileMenu());route.setTag("output");
         route.setContentDescription("Профиль выхода • "+tuning.route);
+        box.addView(action("Сравнить A / B • эквалайзер",v->compareSound()),MATCH_PARENT,WRAP_CONTENT);
         box.addView(route,MATCH_PARENT,WRAP_CONTENT);s.gap(box,6);
         box.addView(action("Привязать профиль к устройству",v->bindOutput()),MATCH_PARENT,WRAP_CONTENT);
         s.gap(box,6);
+        if(automatic)note(box,Build.VERSION.SDK_INT>=28?"«Авто» запоминает звук и задержку для каждого распознанного Bluetooth-устройства.":"На Android 8 выберите профиль вручную.");
         note(box,p==null?"Настройки применятся при воспроизведении в «Волне».":"Параметры меняют только звук этого плеера.");
         s.gap(box,10);
         LinearLayout list=s.box(true);
@@ -236,11 +247,34 @@ final class AudioCenter extends Dialog {
             if(!id.equals(Extras.detected(s))){s.hint("Выход изменился. Повторите выбор.");return;}
             android.content.SharedPreferences.Editor edit=s.prefs().edit();
             if(i==0)edit.putString(key,profile);else edit.remove(key);
-            edit.putString("fixedRoute","").apply();routeChanged();select(0);
+            edit.putString("fixedRoute","").apply();routeChanged(true);
+        });
+    }
+    void compareSound(){
+        if(p==null||p.player==null||p.audio==null){s.hint("Сначала включите музыку в «Волне»");return;}
+        AudioTuning initial=tuning;
+        long mark=p.player.isSeekable()?p.player.getTime():-1;
+        s.choose("B • сравнить с текущими полосами",AudioTuning.NAMES,j->{
+            if(p.player==null||p.audio==null||tuning!=initial)return;
+            AudioTuning other=new AudioTuning(s.prefs(),initial.route);other.preset(j);
+            boolean[] accept={false};
+            AlertDialog dialog=new ru.tools.FieldDialog(s).setTitle("A / B • "+AudioTuning.NAMES[j])
+                .setMessage("A — текущий звук. B — выбранный пресет. "+(mark>=0?"При переключении повторяется фрагмент.":"Прямой эфир продолжается."))
+                .setPositiveButton("Оставить B",(d,n)->{if(initial==tuning&&p.audio!=null){preset(j);accept[0]=true;}})
+                .setNeutralButton("Слушать B",null).setNegativeButton("Отмена",null).show();
+            dialog.setOnDismissListener(d->{if(!accept[0]&&p.audio!=null&&tuning==initial&&p.player!=null)p.audio.setBands(initial);});
+            boolean[] b={false};
+            dialog.getButton(-3).setOnClickListener(v->{
+                if(tuning!=initial||p.audio==null||p.player==null){dialog.dismiss();return;}
+                b[0]=!b[0];
+                if(!p.audio.setBands(b[0]?other:initial)){s.hint("Эквалайзер недоступен");dialog.dismiss();return;}
+                if(mark>=0&&p.player.isSeekable())p.player.setTime(mark);
+                dialog.getButton(-3).setText(b[0]?"Слушать A":"Слушать B");
+            });
         });
     }
     void profileMenu(){
-        ArrayList<String> names=new ArrayList<>(Arrays.asList("Авто • Android 13+","Динамик","Наушники 1","Наушники 2"));
+        ArrayList<String> names=new ArrayList<>(Arrays.asList("Авто • по аудиовыходу","Динамик","Наушники 1","Наушники 2"));
         names.addAll(Arrays.asList("Razer","Sony","JBL","Samsung","Bose","Sennheiser","Xiaomi","Huawei"));
         names.addAll(new TreeSet<>(s.prefs().getStringSet("namedAudio",Collections.emptySet())));
         names.add("Новый профиль");
@@ -258,7 +292,7 @@ final class AudioCenter extends Dialog {
         android.content.SharedPreferences.Editor edit=s.prefs().edit().putString("fixedRoute",name);
         if(!name.isEmpty())edit.putString("lastManual",name);
         edit.apply();
-        routeChanged();if(!tuning.route.equals(Extras.output(s)))select(0);
+        routeChanged(true);
     }
     void preset(int index){tuning.preset(index);updateBands();apply(true);}
     void updateBands(){
@@ -300,7 +334,11 @@ final class AudioCenter extends Dialog {
         AudioDeviceInfo[] list;
         try{list=manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);}
         catch(RuntimeException ex){list=new AudioDeviceInfo[0];}
-        note(card("Выходы Android"),"Список обновляется при подключении и отключении. На телефоне могут быть видны разные режимы одной гарнитуры.");
+        LinearLayout summary=card("Выходы Android");
+        note(summary,"Список обновляется при подключении и отключении. На телефоне могут быть видны разные режимы одной гарнитуры.");
+        if(Build.VERSION.SDK_INT>=28)note(summary,Build.VERSION.SDK_INT>=33?
+            "Автопрофиль следует за выходом для музыки. Если Android скрывает адрес, выберите профиль вручную.":
+            "Для автопрофиля нужен единственный внешний выход A2DP. Android 9–12 показывают подключённые устройства без подтверждения активного выхода.");
         int count=0;
         for(AudioDeviceInfo d:list){
             String kind=kind(d.getType());if(kind==null)continue;
@@ -309,6 +347,23 @@ final class AudioCenter extends Dialog {
             LinearLayout box=card(kind);
             if(!name.isEmpty()&&!kind.equals(name))note(box,name);
             if(bluetooth(d.getType())){
+                if(Build.VERSION.SDK_INT>=28&&d.getType()!=AudioDeviceInfo.TYPE_BLUETOOTH_SCO){
+                    s.gap(box,8);
+                    box.addView(action("Отдельный профиль Bluetooth",v->allow(BT,Manifest.permission.BLUETOOTH_CONNECT,()->{
+                        String id;
+                        try{id=Extras.bluetoothId(d.getAddress());}catch(RuntimeException ex){id="Общий";}
+                        if("Общий".equals(id)||!id.equals(Extras.detected(s))){
+                            s.hint("Выберите устройство для музыки в Android. Для автопрофиля нужен доступный адрес выхода.");return;
+                        }
+                        String selected=id;
+                        new ru.tools.FieldDialog(s).setTitle(name)
+                            .setMessage("Переключаться на собственные настройки устройства автоматически? Прежняя привязка к общему профилю будет снята.")
+                            .setNegativeButton("Отмена",null).setPositiveButton("Включить",(dialog,index)->{
+                                if(!selected.equals(Extras.detected(s))){s.hint("Выход изменился");return;}
+                                s.prefs().edit().remove(Extras.binding(selected)).apply();setProfile("");
+                            }).show();
+                    })),MATCH_PARENT,WRAP_CONTENT);
+                }
                 Integer percent=charges.get(d.getId());
                 TextView level=note(box,chargeLabel(percent));
                 s.gap(box,8);
@@ -411,6 +466,15 @@ final class AudioCenter extends Dialog {
             lightStatus.setText(lightTitle());return;
         }
         LinearLayout lights=card("Светомузыка");
+        lights.addView(action("Задержка и ночная яркость",v->{
+            int[] times={0,50,100,150,200,300,500};
+            s.choose("Задержка WLED • "+s.prefs().getInt("beatDelay",0)+" мс",new String[]{"Без задержки","50 мс","100 мс","150 мс","200 мс","300 мс","500 мс"},i->{
+                s.choose("Максимум с 22 до 7 часов",new String[]{"5 %","10 %","20 %","30 %","45 %"},n->{
+                    s.prefs().edit().putInt("beatDelay",times[i]).putInt("beatNight",new int[]{5,10,20,30,45}[n]).apply();
+                    s.hint("Настройки WLED сохранены");
+                });
+            });
+        }),MATCH_PARENT,WRAP_CONTENT);
         note(lights,"WLED меняет цвет в ритме звука плеера. Для музыки в комнате доступен режим с микрофоном.");
         if(p!=null&&p.audio!=null){
             s.gap(lights,10);lightStatus=action(lightTitle(),v->music());

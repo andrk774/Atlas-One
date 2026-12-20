@@ -13,8 +13,8 @@ public final class ChoiceList extends BaseAdapter {
     private final CharSequence[] values;
     private CharSequence[] names;
     private String[] headings;
-    private int[] icons,colors;
-    private int height=48, size=15;
+    private int[] icons,colors,iconColors;
+    private int height=54, size=16;
     int selected=-1;
     public ChoiceList(CharSequence[] values){this.values=values;}
     public ChoiceList selected(int position){
@@ -30,6 +30,10 @@ public final class ChoiceList extends BaseAdapter {
         headings[index]=name;return this;
     }
     public ChoiceList icons(int[] resources){icons=resources;return this;}
+    public ChoiceList iconColors(int[] tints){
+        if(tints.length!=values.length)throw new IllegalArgumentException("icon tint count");
+        iconColors=tints;return this;
+    }
     public ChoiceList colors(int[] swatches){colors=swatches;return this;}
     public ChoiceList density(int minDp,int sp){height=Math.max(48,minDp);size=sp;return this;}
     public int getCount(){return values.length;}
@@ -47,7 +51,7 @@ public final class ChoiceList extends BaseAdapter {
         }else{
             value=text(c,"",INK,size,false);
             value.setMinHeight(dp(c,height));
-            value.setPaddingRelative(0,dp(c,9),0,dp(c,9));
+            value.setPaddingRelative(0,dp(c,11),0,dp(c,11));
             value.setCompoundDrawablePadding(dp(c,10));value.setLineSpacing(dp(c,2),1);
             item=names==null?value:new Fields.Row(names[i],value);
             if(headings!=null&&!TextUtils.isEmpty(headings[i])){
@@ -59,11 +63,16 @@ public final class ChoiceList extends BaseAdapter {
             item.setLayoutParams(new AbsListView.LayoutParams(FULL,WRAP));
         }
         value.setText(values[i]);
+        value.setSelected(checked);
+        value.setBackground(checked?surface(c,TINT,0,11):null);
+        value.setPaddingRelative(dp(c,8),dp(c,11),dp(c,8),dp(c,11));
+        value.setTextColor(checked?BLUE:INK);
+        value.setTypeface(android.graphics.Typeface.create(checked?"sans-serif-medium":"sans-serif",android.graphics.Typeface.NORMAL));
         Drawable start=null;
-        if(icons!=null&&icons.length>0)start=icon(c,icons[icons.length==1?0:i],checked?BLUE:LABEL,20);
+        if(icons!=null&&icons.length>0)start=icon(c,icons[icons.length==1?0:i],iconColors!=null?iconColors[i]:checked?BLUE:LABEL,22);
         if(colors!=null){
             GradientDrawable dot=surface(c,colors[i],RULE,12);
-            dot.setBounds(0,0,dp(c,16),dp(c,16));start=dot;
+            dot.setBounds(0,0,dp(c,20),dp(c,20));start=dot;
         }
         value.setCompoundDrawablesRelative(start,null,checked?icon(c,R.drawable.bt_done,BLUE,19):null,null);
         return item;

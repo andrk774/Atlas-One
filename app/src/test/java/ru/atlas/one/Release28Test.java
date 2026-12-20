@@ -36,7 +36,7 @@ public class Release28Test {
         RuleJob.recover(c);
         assertEquals(31100,db.getInt("draft1",-1));assertFalse(db.contains("rule1"));
         assertNull(c.getSystemService(JobScheduler.class).getPendingJob(RulesPage.BASE+1));
-        for(int n=2;n<6;n++)assertEquals(n,file.add(db));
+        for(int n=2;n<Sequences.MAX;n++)assertEquals(n,file.add(db));
         try{file.add(db);fail();}catch(IOException expected){}
     }
     @Test public void malformedRuleCannotChangeScheduler()throws Exception{

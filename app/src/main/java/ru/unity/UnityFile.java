@@ -161,6 +161,7 @@ final class UnityFile implements Closeable {
         String details(){return width+" × "+height+"  •  "+Pixels.label(format);}
     }
     static String baseName(String p){int k=Math.max(p.lastIndexOf('/'),p.lastIndexOf('\\'));return p.substring(k+1);}
+    String nodeName(String source,String node){return bundle?node:baseName(source);}
     Node resource(String leaf)throws IOException{
         Node found=null;
         for(Node n:entries)if(baseName(n.name).equalsIgnoreCase(leaf)){

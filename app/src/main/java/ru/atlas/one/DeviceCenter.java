@@ -12,7 +12,7 @@ import java.util.*;
 
 /** Bundled control panel. No script bridge or file access. The PC exposes only its
  * authenticated API through a reverse ADB tunnel explicitly opened for this phone. */
-public final class DeviceCenter extends Activity {
+public final class DeviceCenter extends ru.tools.BackActivity {
     static final String ORIGIN="http://127.0.0.1:8765";
     private WebView browser;
     private WifiScanner qr;
@@ -32,34 +32,48 @@ public final class DeviceCenter extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        ru.tools.SystemBars.colors(getWindow(),0xff0c1729,0xfff1f5fa);
-        ru.tools.SystemBars.lightIconsOnDark(getWindow(),true,false);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff0c1729);
+        OnePalette palette=new OnePalette(this);palette.apply(this);
+        final String appearance=palette.light?"day":palette.window==android.graphics.Color.BLACK?"oled":"night";
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(palette.window);
         if(android.os.Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Insets edges=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             v.setPadding(edges.left,edges.top,edges.right,edges.bottom);return i;
         });
         setContentView(root);
-        TextView exit=new TextView(this);exit.setText("‹    Атлас One");exit.setTextSize(16);exit.setTextColor(0xff9beedc);
-        float scale=getResources().getDisplayMetrics().density;
-        exit.setPadding(Math.round(18*scale),0,0,0);exit.setMinHeight(Math.round(48*scale));
-        exit.setGravity(Gravity.CENTER_VERTICAL);exit.setFocusable(true);exit.setOnClickListener(v->finish());
-        exit.setText("‹  Атлас");
-        LinearLayout toolbar=new LinearLayout(this);
-        toolbar.addView(exit,new LinearLayout.LayoutParams(0,-2,1));
-        for(String t:new String[]{"QR с ПК","Без ПК"}){
-            TextView item=new TextView(this);item.setText(t);item.setTextSize(15);item.setGravity(Gravity.CENTER);
-            item.setMinHeight(Math.round(48*scale));item.setTextColor(0xff9beedc);item.setFocusable(true);
-            item.setOnClickListener(v->{if(t.equals("Без ПК"))startActivity(new Intent(this,Peer.class));else scan();});
-            toolbar.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
+        int gutter=Design.dp(this,14),gap=Design.dp(this,8);
+        header.setPadding(gutter,gap,gutter,gap);
+        header.addView(Design.back(this,palette,this::finish));
+        TextView name=new TextView(this);name.setText("Центр устройств");name.setTextSize(22);
+        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);name.setTextColor(palette.ink);
+        header.addView(name,new LinearLayout.LayoutParams(0,-2,1));root.addView(header,-1,-2);
+        LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setPadding(gutter,0,gutter,0);
+        String[] labels={"QR с ПК","Без ПК"};
+        for(int i=0;i<labels.length;i++){
+            boolean phone=i==1;
+            TextView item=new TextView(this);item.setText(labels[i]);item.setTextSize(15);item.setGravity(Gravity.CENTER);
+            item.setPadding(gap,gap,gap,gap);item.setMinHeight(Design.dp(this,52));item.setTextColor(palette.ink);item.setFocusable(true);
+            item.setCompoundDrawablesRelative(Design.glyph(this,phone?R.drawable.atlas_devices:R.drawable.wifi_qr,palette.accent,21),null,null,null);
+            item.setCompoundDrawablePadding(gap);
+            item.setBackground(Design.action(this,palette.card,palette.edge,palette.accent,16));
+            item.setOnClickListener(v->{if(phone)startActivity(new Intent(this,Peer.class));else scan();});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+            if(phone)lp.setMarginStart(gap);toolbar.addView(item,lp);
         }
         root.addView(toolbar,-1,-2);
-        TextView rules=new TextView(this);rules.setText("Сценарии на телефоне    ›");rules.setGravity(Gravity.CENTER);
-        rules.setTextSize(16);rules.setMinHeight(Math.round(48*scale));rules.setTextColor(0xff9beedc);rules.setFocusable(true);
-        rules.setOnClickListener(v->startActivity(new android.content.Intent(this,RulesPage.class)));root.addView(rules,-1,-2);
+        TextView rules=new TextView(this);rules.setText("Сценарии на телефоне");rules.setGravity(Gravity.CENTER_VERTICAL);
+        rules.setTextSize(16);rules.setMinHeight(Design.dp(this,52));rules.setTextColor(palette.ink);rules.setFocusable(true);
+        rules.setBackground(Design.banner(this,palette,palette.accent));rules.setPadding(gutter,gap,gutter,gap);
+        rules.setCompoundDrawablesRelative(Design.glyph(this,R.drawable.bt_clock,palette.accent,22),null,
+            Design.glyph(this,R.drawable.bt_next,palette.accent,18),null);
+        rules.setCompoundDrawablePadding(gap);
+        rules.setOnClickListener(v->startActivity(new android.content.Intent(this,RulesPage.class)));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(gutter,gap,gutter,gap);root.addView(rules,lp);
         try{
             browser=new WebView(this);
-            browser.setBackgroundColor(0xfff1f5fa);browser.setSaveEnabled(false);
+            browser.setBackgroundColor(palette.window);browser.setSaveEnabled(false);
             browser.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
             WebSettings s=browser.getSettings();s.setJavaScriptEnabled(true);
             s.setAllowContentAccess(false);s.setAllowFileAccess(false);s.setDomStorageEnabled(false);
@@ -74,7 +88,17 @@ public final class DeviceCenter extends Activity {
                     if(name==null||!"GET".equals(r.getMethod()))return blocked();
                     try{
                         String mime=name.endsWith("css")?"text/css":name.endsWith("js")?"application/javascript":"text/html";
-                        return new WebResourceResponse(mime,"utf-8",getAssets().open("center/"+name));
+                        InputStream data=getAssets().open("center/"+name);
+                        if(name.equals("index.html")){
+                            // Only the locally packaged document gets one of three constant theme names.
+                            try(InputStream in=data;ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                                byte[] buffer=new byte[4096];int n;
+                                while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+                                String html=out.toString("UTF-8").replace("<html ","<html data-atlas='"+appearance+"' ");
+                                data=new ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            }
+                        }
+                        return new WebResourceResponse(mime,"utf-8",data);
                     }catch(IOException e){return blocked();}
                 }
             });
@@ -91,7 +115,7 @@ public final class DeviceCenter extends Activity {
             root.addView(browser,new LinearLayout.LayoutParams(-1,0,1));
             browser.loadUrl(ORIGIN+"/center");
         }catch(RuntimeException unavailable){
-            TextView error=new TextView(this);error.setTextColor(0xffffffff);error.setTextSize(16);
+            TextView error=new TextView(this);error.setTextColor(palette.ink);error.setTextSize(16);
             error.setText("Для панели нужен Android System WebView. Установите или обновите его и откройте раздел снова.");
             root.addView(error);
         }
@@ -111,7 +135,7 @@ public final class DeviceCenter extends Activity {
         });qr.show();
     }
     public void onRequestPermissionsResult(int r,String[] a,int[] b){super.onRequestPermissionsResult(r,a,b);if(r==71&&b.length>0&&b[0]==0)scan();}
-    @Override public void onBackPressed(){
+    @Override public void navigateBack(){
         if(browser==null){finish();return;}
         browser.evaluateJavascript("window.atlasBack ? window.atlasBack() : false",v->{if(!"true".equals(v))finish();});
     }

@@ -294,7 +294,9 @@ public class DriveService extends MediaBrowserService {
                 tts.setSpeechRate(appData.getFloat("rate",1f));
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){
                     public void onStart(String id){}
-                    public void onError(String id){main.post(()->{if(id.equals(utterance))fail("Проверьте установленный голос");});}
+                    @Override @SuppressWarnings("deprecation") // Abstract on older and current Android SDKs.
+                    public void onError(String id){onError(id,TextToSpeech.ERROR);}
+                    @Override public void onError(String id,int code){main.post(()->{if(id.equals(utterance))fail("Проверьте установленный голос");});}
                     public void onDone(String id){main.post(()->{if(id.equals(utterance)&&state==STATE_PLAYING)finished();});}
                 });
                 ready=true;if(state==STATE_BUFFERING)start();

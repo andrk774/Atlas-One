@@ -66,6 +66,24 @@ public class AudioCenterTest {
         assertEquals(21,panel.tuning.balance);
         panel.preset(-1);assertArrayEquals(new int[10],panel.tuning.bands);
     }
+    @Test public void bluetoothIdentityAndMigration(){
+        String id=Extras.bluetoothId("AA:12:34:56:78:9B");
+        assertEquals(id,Extras.bluetoothId("aa:12:34:56:78:9b"));
+        assertFalse(id.contains("AA:12"));assertNotEquals(id,Extras.bluetoothId("AA:12:34:56:78:9C"));
+        assertEquals("Общий",Extras.bluetoothId("02:00:00:00:00:00"));
+        assertEquals("Общий",Extras.bluetoothId(null));
+        SharedPreferences db=home.prefs();
+        db.edit().putString(Extras.binding("old"),"Наушники 1").putInt("delayold",75)
+            .putString("eq:old","[5]").putInt("pan:old",33).apply();
+        Extras.migrateBluetooth(db,"old",id);
+        assertEquals("Наушники 1",Extras.resolveProfile(db,id));
+        db.edit().remove(Extras.binding(id)).apply();
+        Extras.migrateBluetooth(db,"old",id);
+        assertEquals(id,Extras.resolveProfile(db,id));
+        assertEquals(75,db.getInt("delay"+id,0));
+        AudioTuning t=new AudioTuning(db,id);
+        assertEquals(5,t.bands[0]);assertEquals(33,t.balance);
+    }
     @Test public void storedSettingsAreBounded(){
         SharedPreferences prefs=home.prefs();
         prefs.edit().putString("eq","[100,-35,3]").putInt("pan:jack",-500).putInt("space:jack",120).apply();

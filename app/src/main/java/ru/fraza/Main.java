@@ -28,33 +28,34 @@ public class Main extends Desk {
     static String check(SharedPreferences p){int n=ids(p,true).length;return n==0?"":"Карточек для повторения • "+n;}
     void init(){
         info.setText("Запоминайте фразы из фильмов. После ответа карточка вернётся через 1, 3, 7, 14 или 30 дней.");
-        key("Повторить сегодня",()->cards(true));key("Все карточки",()->cards(false));
-        key("Вернуть последнюю удалённую карточку",()->{
+        key(ru.atlas.one.R.drawable.bt_clock,"Повторить сегодня",()->cards(true));key(ru.atlas.one.R.drawable.atlas_phrase,"Все карточки",()->cards(false));
+        key(ru.atlas.one.R.drawable.wifi_history,"Вернуть последнюю удалённую карточку",()->{
             String id=get("undoId");
             if(id.isEmpty()||prefs.contains(id)){say("Нет удалённой карточки");return;}
             prefs.edit().putString(id,get("undoCard")).putInt("lvl"+id,prefs.getInt("undoLevel",0))
                 .putLong("at"+id,prefs.getLong("undoTime",0)).remove("undoId").remove("undoCard").remove("undoTime").remove("undoLevel").apply();
             say("Карточка восстановлена");
         });
-        key("Продолжить фразу офлайн",()->menu("Триграммы · без сети",new String[]{
+        key(ru.atlas.one.R.drawable.drop_launch,"Продолжить фразу офлайн",()->menu("Триграммы · без сети",new String[]{
             "Пример из путешествий","Загрузить свою модель TSV","Как подготовить модель"},which->{
             if(which==0)completeLocally(null);
             if(which==1)pick("*/*",27);
             if(which==2)show("Модель слов","Четыре столбца TSV в UTF-8 · первое слово, второе слово, следующее слово и частота. Пример в файле\nкак\tпройти\tк\t3\nпройти\tк\tмузею?\t1\nДо 1 МиБ и 20 000 строк.");
         }));
-        key("Отменить генерацию",()->{generation++;say("Генерация остановлена");});
-        key("Локальный подбор • похожие фразы",()->ask("Поиск по карточкам без сети","",query->
+        key(ru.atlas.one.R.drawable.one_clear,"Отменить генерацию",()->{generation++;say("Генерация остановлена");});
+        key(ru.atlas.one.R.drawable.one_search,"Локальный подбор • похожие фразы",()->ask("Поиск по карточкам без сети","",query->
             work(()->Neighbors.search(query,prefs.getAll()),result->show("Пять ближайших совпадений",result))));
-        key("Добавить фразу",()->add("",0,null));
-        key("Словарь • импорт TSV",()->confirm("Выберите UTF-8 файл с двумя столбцами через табуляцию. Заменится только импортированный словарь. Карточки сохранятся.",()->pick("*/*",3)));
-        key("Словарь • найти",()->ask("Слово или выражение","",s->work(()->lookup(s),t->show(s,t.isEmpty()?"Совпадений нет":t))));
-        key("Добавить из видео",()->pick("video/*",1));
-        key("Напоминания • вкл / выкл",()->Reminder.schedule(this,false));
-        key("В дороге • аудиоуроки",()->ru.drive.DriveActivity.launch(this));
+        key(ru.atlas.one.R.drawable.bt_add,"Добавить фразу",()->add("",0,null));
+        key(ru.atlas.one.R.drawable.drop_download,"Словарь • импорт TSV",()->confirm("Выберите UTF-8 файл с двумя столбцами через табуляцию. Заменится только импортированный словарь. Карточки сохранятся.",()->pick("*/*",3)));
+        key(ru.atlas.one.R.drawable.atlas_book,"Словарь • найти",()->ask("Слово или выражение","",s->work(()->lookup(s),t->show(s,t.isEmpty()?"Совпадений нет":t))));
+        key(ru.atlas.one.R.drawable.atlas_play,"Добавить из видео",()->pick("video/*",1));
+        key(ru.atlas.one.R.drawable.bt_clock,"Напоминания • вкл / выкл",()->Reminder.schedule(this,false));
+        key(ru.atlas.one.R.drawable.atlas_car,"В дороге • аудиоуроки",()->ru.drive.DriveActivity.launch(this));
         Intent i=getIntent();if("ru.fraza.ADD".equals(i.getAction())){
             Uri u=i.getData();if(u!=null&&!"content".equals(u.getScheme()))u=null;
             if(u!=null)persist(u);
-            add(i.getStringExtra("phrase"),Math.max(0,i.getLongExtra("ms",0)),u);
+            String book=i.getStringExtra("book");
+            add(i.getStringExtra("phrase"),Math.max(0,i.getLongExtra("ms",0)),u,book==null?"":book,i.getIntExtra("paragraph",0),i.getIntExtra("chapter",0));
         }
     }
     protected void onActivityResult(int c,int r,Intent i){
@@ -100,7 +101,8 @@ public class Main extends Desk {
         }
         return dictionary("hello\tпривет\nthank you\tспасибо\ngood morning\tдоброе утро\nsee you\tдо встречи\nyes\tда\nno\tнет\nsorry\tпростите\nplease\tпожалуйста").getOrDefault(k,"");
     }
-    void add(String src,long ms,Uri u){
+    void add(String src,long ms,Uri u){add(src,ms,u,"",0,0);}
+    void add(String src,long ms,Uri u,String book,int paragraph,int chapter){
         ask("Фраза",src==null?"":src,f->{
             if(f.trim().isEmpty())return;
             ArrayList<String> similar=new ArrayList<>(),labels=new ArrayList<>();
@@ -119,7 +121,7 @@ public class Main extends Desk {
                 try{return lookup(f);}catch(Exception e){return "";}
             },hint->{
                 Runnable create=()->ask("Перевод",hint,t->{
-                    if(!t.isEmpty())put("card"+System.currentTimeMillis()+"-"+UUID.randomUUID(),new JSONArray().put(f).put(t).put(ms).put(u==null?"":u.toString()).toString());
+                    if(!t.isEmpty())put("card"+System.currentTimeMillis()+"-"+UUID.randomUUID(),new JSONArray().put(f).put(t).put(ms).put(u==null?"":u.toString()).put(book).put(paragraph).put(chapter).toString());
                     if(!t.isEmpty())say("Карточка сохранена");
                 });
                 if(similar.isEmpty()){create.run();return;}
@@ -146,12 +148,15 @@ public class Main extends Desk {
     }
     void review(String k){
         JSONArray row;try{row=new JSONArray(get(k));}catch(Exception e){say("Эту карточку не удалось прочитать");return;}
-        menu(row.optString(0),new String[]{"Показать ответ","Открыть фрагмент • "+row.optLong(2)/1000+" с","Удалить"},i->{
+        menu(row.optString(0),new String[]{"Показать ответ",row.optString(4).startsWith("content://")?"Книга • "+(row.optInt(6)>0?"глава "+row.optInt(6)+" • ":"")+"абзац "+(row.optInt(5)+1):"Открыть фрагмент • "+row.optLong(2)/1000+" с","Удалить"},i->{
             if(i==0)menu(row.optString(1),new String[]{"Ещё раз через 10 минут","Помню"},j->{
                 int level=j==0?0:Math.min(4,Math.max(0,prefs.getInt("lvl"+k,0)))+1;
                 prefs.edit().putInt("lvl"+k,level).putLong("at"+k,System.currentTimeMillis()+60000L*new int[]{10,1440,4320,10080,20160,43200}[level]).apply();cards(true);
             });
             if(i==1){
+                if(row.optString(4).startsWith("content://")){
+                    open(new Intent(this,ru.reader.Main.class).putExtra("book",row.optString(4)).putExtra("paragraph",row.optInt(5)));return;
+                }
                 if(row.optString(3).isEmpty()){say("Видео не прикреплено");return;}
                 open(new Intent("ru.volna.FRAGMENT").setClassName("ru.atlas.one","ru.volna.Home").setData(Uri.parse(row.optString(3))).addFlags(1).putExtra("ms",row.optLong(2)));
             }

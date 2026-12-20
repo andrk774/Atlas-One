@@ -18,9 +18,13 @@ public class Main extends Activity{
     }
     public void onCreate(Bundle state){
         super.onCreate(state);
-        ru.tools.SystemBars.colors(getWindow(),bg,bg);
+        ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);palette.apply(this);
+        bg=palette.window;white=palette.ink;mint=palette.accent;
         LinearLayout root=new LinearLayout(this);root.setBackgroundColor(bg);root.setOrientation(1);root.setPadding(dp(22),dp(16),dp(22),dp(16));
-        TextView label=text("L U M E N    /    Д Е М О",13,mint);label.setTypeface(Typeface.MONOSPACE);root.addView(label,-1,dp(26));
+        TextView label=text("L U M E N    /    Д Е М О",13,mint);label.setTypeface(Typeface.MONOSPACE);
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(ru.atlas.one.Design.back(this,palette,this::finish));
+        top.addView(label,new LinearLayout.LayoutParams(0,-2,1));root.addView(top,-1,-2);
         TextView title=text("Сканер скелета",26,white);title.setTypeface(Typeface.DEFAULT_BOLD);root.addView(title,-1,dp(48));
         String[] models={"Скелет","Орбиты","Двойная спираль"};
         title.setText(models[0]+"   ▾");title.setFocusable(true);
@@ -31,13 +35,15 @@ public class Main extends Activity{
         status=text("Модель 01     •     Готово",15,white);root.addView(status,-1,dp(44));
         button=text("Запустить сканирование",17,bg);button.setTypeface(Typeface.DEFAULT_BOLD);button.setFocusable(true);
         GradientDrawable pill=new GradientDrawable();pill.setColor(mint);pill.setCornerRadius(dp(19));button.setBackground(pill);
-        root.addView(button,-1,dp(54));root.addView(text("Шуточная анимация без камеры",13,0xff98b6cc),-1,dp(36));
+        root.addView(button,-1,dp(54));root.addView(text("Шуточная анимация без камеры",13,palette.muted),-1,dp(36));
         button.setOnClickListener(v->{
             if(sweep!=null&&sweep.isRunning()){sweep.cancel();button.setText("Начать заново");return;}
             sweep=ValueAnimator.ofFloat(0,1);sweep.setDuration(4400);
             sweep.addUpdateListener(a->{scope.f=(float)a.getAnimatedValue();scope.invalidate();
                 status.setText(scope.f==1?"Обнаружено отличное настроение!":"Сканирование    "+Math.round(scope.f*100)+" %");
                 button.setText(scope.f==1?"Повторить":"Остановить");});sweep.start();
+        });if(android.os.Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,in)->{
+            Rect r=ru.tools.SystemBars.edges(in);v.setPadding(dp(22)+r.left,dp(16)+r.top,dp(22)+r.right,dp(16)+r.bottom);return in;
         });setContentView(root);
     }
     protected void onDestroy(){if(sweep!=null)sweep.cancel();super.onDestroy();}

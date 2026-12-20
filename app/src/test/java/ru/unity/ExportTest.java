@@ -87,6 +87,47 @@ public class ExportTest {
         assertEquals(0,a.getCacheDir().list((d,n)->n.startsWith("atlas-unity-")).length);
         return bytes.toByteArray();
     }
+    @Test public void decoderFailureIsLocal()throws Exception{
+        String[] args=new String[0];
+        for(Error error:Arrays.asList(new Error("native",new UnsatisfiedLinkError()),new NoClassDefFoundError())){
+            IOException failure=assertThrows(IOException.class,()->UnityAudio.decodeChecked(a->{throw error;},args));
+            assertSame(error,failure.getCause());
+        }
+        assertThrows(AssertionError.class,()->UnityAudio.decodeChecked(a->{throw new AssertionError();},args));
+    }
+    @Test public void batchFoldersViaPicker()throws Exception{
+        open();choose(8);shot("unity-batch");clickAndWait(-1);
+        String listing=null;
+        Set<String> paths=new HashSet<>();
+        try(ZipInputStream z=new ZipInputStream(new ByteArrayInputStream(save(".zip",false)))){
+            ZipEntry entry;while((entry=z.getNextEntry())!=null){
+                paths.add(entry.getName());
+                if(entry.getName().equals("ASSETS.tsv"))listing=new String(z.readAllBytes(),StandardCharsets.UTF_8);
+                if(entry.getName().endsWith(".wav"))assertEquals("RIFF",new String(z.readNBytes(4),StandardCharsets.US_ASCII));
+            }
+        }
+        assertTrue(paths.toString(),paths.contains("ASSETS.tsv"));
+        // Robolectric has no Android native decoder. PCM and other exports must still work.
+        assertNotNull(listing);
+        assertTrue(listing,listing.contains("Недоступен аудиодекодер FFmpeg"));
+        assertTrue(paths.stream().anyMatch(s->s.startsWith("Converted/")&&s.endsWith(".wav")));
+        assertTrue(paths.stream().anyMatch(s->s.startsWith("Converted/")&&s.endsWith(".obj")));
+    }
+    @Test public void materialOpensLinkedTexture()throws Exception{
+        File f=new File(a.getCacheDir(),"rig-preview.assets");
+        try(InputStream in=a.getAssets().open("lab/Rig.assets")){Files.copy(in,f.toPath());}
+        a.load(f,null,false);waitUntil(()->button("3D и типы")!=null);
+        button("3D и типы").performClick();idle();choose(6);choose(0);
+        shot("unity-material");
+        ArrayList<View> views=new ArrayList<>();
+        dialog().getWindow().getDecorView().findViewsWithText(views,"Aqua",View.FIND_VIEWS_WITH_TEXT);
+        View action=views.stream().filter(View::isClickable).findFirst().get();
+        action.performClick();waitUntil(()->button("RGBA")!=null);
+        button("RGBA").performClick();idle();AlertDialog channels=dialog();ListView list=channels.getListView();
+        list.performItemClick(list.getAdapter().getView(4,null,list),4,4);
+        waitUntil(()->button("A")!=null);
+        assertNotNull(button("Сохранить PNG"));
+    }
     @Test public void objViaPicker()throws Exception{
         open();shot("formats");choose(1);choose(0);
         ru.lab.LabTest.frame(root,"mesh-export");

@@ -19,7 +19,7 @@ class Lan {
             Lan l=new Lan();l.src=f;
             try{
                 ConnectivityManager cm=h.getSystemService(ConnectivityManager.class);
-                for(android.net.Network n:cm.getAllNetworks()){
+                for(android.net.Network n:ru.tools.Platform.snapshot(cm)){
                     NetworkCapabilities caps=cm.getNetworkCapabilities(n);LinkProperties props=cm.getLinkProperties(n);
                     if(caps!=null&&props!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))
                         for(LinkAddress a:props.getLinkAddresses())if(a.getAddress() instanceof Inet4Address&&a.getAddress().isSiteLocalAddress())l.ip=a.getAddress();

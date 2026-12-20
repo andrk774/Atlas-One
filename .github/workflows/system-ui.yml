@@ -1,7 +1,5 @@
 name: Android 9 cold boot
 on:
-  push:
-    branches: [preview-0.27]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,20 +16,14 @@ jobs:
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$sdk" "emulator" "platform-tools" < /dev/null
           image="system-images;android-28;default;x86"
-          # Limit approval to the one requested license, image and preview branch.
-          "$sdk" "$image" </dev/null >"$RUNNER_TEMP/image-install.log" 2>&1 || echo "Checking SDK installation status"
-          cat "$RUNNER_TEMP/image-install.log"
-          if [[ ! -s "$ANDROID_HOME/system-images/android-28/default/x86/system.img" ]]; then
-            test "$GITHUB_REF" = refs/heads/preview-0.27
-            test "$(grep -oE 'License [a-zA-Z0-9_.-]+:' "$RUNNER_TEMP/image-install.log" | sort -u)" = "License android-sdk-preview-license:"
-            "$sdk" "$image" <<< y
-          fi
+          # Use a runner with the matching SDK license already accepted.
+          "$sdk" "$image" </dev/null
           test -s "$ANDROID_HOME/system-images/android-28/default/x86/system.img"
       - name: Check four fresh boots without installing the application
         run: |
           set -euo pipefail
           export ATLAS_SDK="$ANDROID_HOME" ATLAS_SCRATCH="$RUNNER_TEMP"
-          python3 -B -m unittest discover -s tests/idle028
+          python3 -B -m unittest discover -s tests/idle032
           failed=0
           for i in 1 2 3 4; do
             # A runner may recreate the KVM node when the last guest exits.
@@ -40,7 +32,7 @@ jobs:
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
             test -r /dev/kvm && test -w /dev/kvm || exit 1
             echo "Android 9 x86 cold boot $i of 4"
-            python3 -B tests/idle028/launch.py --check-boot "cold/$i" || failed=1
+            python3 -B tests/idle032/launch.py --check-boot "cold/$i" || failed=1
           done
           python3 - <<'PY'
           import json, pathlib

@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import static ru.unity.UnityFile.*;
 
-public final class TextureActivity extends Activity {
+public final class TextureActivity extends ru.tools.BackActivity {
     static final int FILE=4201,TREE=4202,PNG=4203,ZIP=4204,EXPORT=4205,SOURCE=4206,BACKUP=4207;
     static final int BG=0xff0c1019,PANEL=0xff191f2c,BUTTON=0xff273247,
         WHITE=0xfff3f6fc,DIM=0xffadbdd4,ACCENT=0xff85e9d0,WARN=0xffffc390,FULL=-1,FIT=-2;
@@ -61,7 +61,7 @@ public final class TextureActivity extends Activity {
         new ru.tools.FieldDialog(this).setTitle("Ресурсы Unity").setMessage(msg)
             .setPositiveButton("Закрыть",null).show();
     }
-    private void help(){error("Выберите APK, ZIP, папку UnityCache, DLL, Portable PDB, global-metadata.dat или отдельный файл ресурсов. Для .resS и .resource откройте всю папку вместе с ними.\n\n«3D и типы» открывает модели, анимации, звук и код. OBJ сохраняет геометрию. WAV доступен для поддерживаемых записей AudioClip. DLL читается без запуска. Восстановление C# частичное.\n\nКоснитесь строки для просмотра. ZIP содержит PNG из текущего списка и опись textures.json. Используется наибольший доступный уровень Texture2D. Файлы с ошибками пропускаются.\n\nОбработка на устройстве. Копии документов и распакованных пакетов занимают временное место. Блоки до 32 МиБ, временный файл до 512 МиБ. Закрытые и зашифрованные пакеты не поддерживаются. Открывайте только доверенные файлы, которые вы вправе использовать.");}
+    private void help(){error("Выберите APK, ZIP, папку UnityCache, DLL, Portable PDB, global-metadata.dat или отдельный файл ресурсов. Для .resS и .resource откройте всю папку вместе с ними.\n\n«3D и типы» открывает модели, анимации, звук и код. OBJ сохраняет геометрию. WAV доступен для поддерживаемых записей AudioClip. DLL читается без запуска. Восстановление C# частичное.\n\nКоснитесь строки для просмотра. ZIP содержит PNG из текущего списка и опись textures.json. Кнопка RGBA показывает каналы. PNG всегда сохраняет исходные цвета. Для ZIP с папками выберите «3D и типы → Пакетный экспорт». Используется наибольший доступный уровень Texture2D. Файлы с ошибками пропускаются.\n\nОбработка на устройстве. Копии документов и распакованных пакетов занимают временное место. Блоки до 32 МиБ, временный файл до 512 МиБ. Закрытые и зашифрованные пакеты не поддерживаются. Открывайте только доверенные файлы, которые вы вправе использовать.");}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         tempDir=getCacheDir();
@@ -106,7 +106,7 @@ public final class TextureActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         LinearLayout intro=row(true);intro.setPadding(dp(20),dp(18),dp(20),dp(20));intro.setBackground(round(PANEL,22));
         empty=text("Ресурсы игры",19,WHITE,true);intro.addView(empty,FULL,FIT);gap(intro,12);
-        summary=text("Выберите свой APK, ZIP или папку UnityCache. Для APK откройте «Отчёт», чтобы проверить признаки Mono и IL2CPP. Для одного пакета подойдёт файл __data, .bundle или .assets.\n\nВ меню «3D и типы» доступны экспорт OBJ и WAV, просмотр анимаций и чтение C#. Текстуры можно увеличить и сохранить как PNG.",15,DIM,false);
+        summary=text("Выберите свой APK, ZIP или папку UnityCache. Для APK откройте «Отчёт», чтобы проверить признаки Mono и IL2CPP. Для одного пакета подойдёт файл __data, .bundle или .assets.\n\nВ меню «3D и типы» доступны экспорт OBJ и WAV, просмотр анимаций и чтение C#. В «Материалах» можно открыть связанную текстуру. «Пакетный экспорт» сохраняет ресурсы с папками.",15,DIM,false);
         summary.setLineSpacing(dp(3),1f);intro.addView(summary,FULL,FIT);scroll.addView(intro,FULL,FIT);
         stage.addView(scroll,FULL,FULL);
         ListView list=new ListView(this);list.setDivider(null);list.setPadding(0,dp(10),0,dp(4));list.setClipToPadding(false);
@@ -127,7 +127,8 @@ public final class TextureActivity extends Activity {
         save=button("Сохранить ZIP",true,this::batch);flex(options,save);main.addView(options,FULL,FIT);
         put(main);main.requestFocus();
         String file=getIntent().getStringExtra("file");
-        if(file!=null)load(new File(file),null,false);
+        if(getIntent().getBooleanExtra("skeleton",false))bones(Scene.Clip.demo());
+        else if(file!=null)load(new File(file),null,false);
         else if(getIntent().getBooleanExtra("sample",false)){
             work("Пример Unity…",()->{
                 File sample=File.createTempFile("prism-", ".assets",tempDir);
@@ -193,23 +194,60 @@ public final class TextureActivity extends Activity {
             else if(a.type==83)audio(a);
             else if(a.type==74&&mesh!=null)work("Чтение ключей…",()->new Scene.Clip(catalog.bytes(a)),this::chooseTrack);
             else if(a.type==74)work("Чтение скелета…",()->new Scene.Clip(catalog.bytes(a)),this::bones);
-            else if(a.type==21||a.type==33||a.type==1||a.type==137)work("Чтение связей…",()->MaterialInfo.links(catalog,a),this::error);
+            else if(a.type==21)work("Чтение материала…",()->MaterialInfo.preview(catalog,a),this::material);
+            else if(a.type==33||a.type==1||a.type==137)work("Чтение связей…",()->MaterialInfo.links(catalog,a),this::error);
             else error(a+"\nUnity "+a.version+"\n"+a.node+"\nСмещение  "+a.at+" Б");
         }).setNegativeButton("Закрыть",null).show();
+    }
+    private void material(MaterialInfo.Sheet sheet){
+        LinearLayout body=ru.tools.Fields.body(this);
+        if(sheet.globe!=null){
+            int side=MaterialInfo.SIDE;
+            ImageView globe=new ImageView(this);
+            globe.setImageBitmap(Bitmap.createBitmap(sheet.globe,side,side,Bitmap.Config.ARGB_8888));
+            globe.setBackground(round(PANEL,18));globe.setPadding(0,dp(10),0,dp(10));
+            globe.setContentDescription("Образец материала "+sheet.name);body.addView(globe,FULL,dp(195));
+            body.addView(ru.tools.Fields.note(this,"Условный свет и "+(sheet.base==null?"цвет":"карта "+sheet.base)+". Шейдер Unity не исполняется."));
+        }
+        if(sheet.issue!=null)body.addView(ru.tools.Fields.note(this,sheet.issue));
+        ru.tools.FieldDialog builder=new ru.tools.FieldDialog(this).setTitle("Материал · "+sheet.name);
+        LinearLayout maps=ru.tools.Fields.body(this);
+        if(!sheet.slots.isEmpty()){
+            body.addView(ru.tools.Fields.heading(this,"Связанные текстуры"));
+            body.addView(maps,FULL,FIT);
+        }
+        int n=0;
+        for(Map.Entry<String,Integer> item:sheet.colors.entrySet()){
+            if(++n>12)break;
+            TextView swatch=ru.tools.Fields.detail(body,item.getKey(),String.format(Locale.ROOT,"#%08X",item.getValue()));
+            GradientDrawable tile=round(item.getValue(),7);tile.setStroke(dp(1),DIM);tile.setBounds(0,0,dp(28),dp(28));
+            swatch.setCompoundDrawablePadding(dp(6));swatch.setCompoundDrawablesRelative(tile,null,null,null);
+        }
+        TextView values=ru.tools.Fields.note(this,sheet.details);values.setTextIsSelectable(true);body.addView(values);
+        AlertDialog dialog=builder.setView(body).create();
+        for(MaterialInfo.Slot slot:sheet.slots){
+            TextView open=button(slot.key+"  ›  "+slot.texture.tex.name,false,()->{
+                dialog.dismiss();inspect(slot.texture);
+            });
+            open.setMaxLines(2);open.setEllipsize(TextUtils.TruncateAt.END);
+            maps.addView(open,FULL,FIT);gap(maps,6);
+        }
+        dialog.show();
     }
     private void structure(){
         if(active!=null||catalog==null)return;
         String[] values={String.valueOf(catalog.objects.size()),String.valueOf(catalog.counts.getOrDefault("Mesh",0)),
             String.valueOf(catalog.counts.getOrDefault("AnimationClip",0)),String.valueOf(catalog.counts.getOrDefault("AudioClip",0)),
-            catalog.hasProject()?"Проект":String.valueOf(catalog.scripts.size()),"По типам",String.valueOf(catalog.counts.getOrDefault("Material",0)),String.valueOf(catalog.counts.getOrDefault("SkinnedMeshRenderer",0))};
+            catalog.hasProject()?"Проект":String.valueOf(catalog.scripts.size()),"По типам",String.valueOf(catalog.counts.getOrDefault("Material",0)),String.valueOf(catalog.counts.getOrDefault("SkinnedMeshRenderer",0)),"ZIP с папками"};
         ru.tools.ChoiceList items=new ru.tools.ChoiceList(values)
-            .captions("Все объекты","Модели · OBJ","Анимации","Звук · WAV",catalog.hasProject()?"Код C# и проект":"Код C#","Сводка","Материалы","Модели и кости")
+            .captions("Все объекты","Модели · OBJ","Анимации","Звук · WAV",catalog.hasProject()?"Код C# и проект":"Код C#","Сводка","Материалы","Модели и кости","Пакетный экспорт")
             .heading(1,"Просмотр и экспорт");
         new ru.tools.FieldDialog(this).setTitle("Структура Unity").setAdapter(items,(d,i)->{
             if(i<4)objects(new int[]{0,43,74,83}[i]);
             else if(i==4)scripts();
             else if(i==6)objects(21);
             else if(i==7)objects(137);
+            else if(i==8)batchAssets();
             else {
                 StringBuilder sb=new StringBuilder("Всего объектов  "+catalog.objectCount+"\n");
                 if(catalog.objectCount>catalog.objects.size())sb.append("Показаны первые 20 000\n");
@@ -222,11 +260,51 @@ public final class TextureActivity extends Activity {
         if(clip.tracks.size()>512){error("Для предпросмотра доступно до 512 дорожек");return;}
         boolean positions=false;
         for(java.util.List<Scene.Curve> curves:clip.tracks.values())for(Scene.Curve c:curves)if(c.kind==2)positions=true;
-        if(!positions){error("Клип без координат. Для вращений нужна исходная поза скелета.");return;}
         LinearLayout box=ru.tools.Fields.body(this);
-        box.addView(new BoneView(this,clip),-1,Math.round(getResources().getDisplayMetrics().density*265));
-        box.addView(ru.tools.Fields.note(this,"Дорожек • "+clip.tracks.size()+"\nСхема по открытым координатам. Пропущенные звенья не восстанавливаются."));
-        new ru.tools.FieldDialog(this).setTitle(clip.name).setView(box).setPositiveButton("Закрыть",null).show();
+        BoneView view=new BoneView(this,clip);
+        box.addView(view,FULL,dp(245));
+        TextView clock=ru.tools.Fields.note(this,"");box.addView(clock);
+        SeekBar seek=new SeekBar(ru.tools.Fields.light(this));seek.setMax(1000);
+        seek.setContentDescription("Положение в скелетной анимации");
+        seek.setEnabled(clip.duration>0);box.addView(seek,FULL,dp(48));
+        LinearLayout controls=row(false);
+        TextView play=button("Пуск",true,()->view.play(!view.playing));play.setEnabled(clip.duration>0);
+        flex(controls,play);gap(controls,6);
+        TextView speed=button("1×",false,()->{});
+        speed.setOnClickListener(v->{
+            view.speed=view.speed==1?2:view.speed==2?.25f:view.speed*2;
+            speed.setText(view.speed==1?"1×":view.speed==2?"2×":view.speed==.25f?"0,25×":"0,5×");
+            speed.setContentDescription("Скорость · "+speed.getText());
+        });
+        speed.setContentDescription("Скорость · 1×");
+        flex(controls,speed);gap(controls,6);
+        flex(controls,button("В начало",false,()->view.seek(0)));box.addView(controls,FULL,FIT);
+        CheckBox loop=new CheckBox(this);loop.setText("Повтор");loop.setChecked(true);
+        loop.setOnCheckedChangeListener((b,on)->view.loop=on);
+        CheckBox labels=new CheckBox(this);labels.setText("Имена");
+        labels.setOnCheckedChangeListener((b,on)->{view.labels=on;view.invalidate();});
+        LinearLayout flags=row(false);loop.setMinHeight(dp(48));labels.setMinHeight(dp(48));
+        flex(flags,loop);flex(flags,labels);box.addView(flags,FULL,FIT);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            boolean resume;
+            public void onProgressChanged(SeekBar b,int progress,boolean manual){
+                if(manual)view.seek(clip.duration*progress/1000f);
+            }
+            public void onStartTrackingTouch(SeekBar b){resume=view.playing;view.play(false);}
+            public void onStopTrackingTouch(SeekBar b){if(resume)view.play(true);}
+        });
+        view.changed=()->{
+            String label=view.playing?"Пауза":"Пуск";
+            if(!label.contentEquals(play.getText()))play.setText(label);
+            seek.setProgress(clip.duration>0?Math.round(view.time*1000/clip.duration):0);
+            clock.setText(String.format(Locale.getDefault(),"%.2f / %.2f с  ·  Дорожек %d",view.time,clip.duration,clip.tracks.size()));
+        };
+        view.changed.run();
+        String note=positions?"Схема по ключам движения. Связи показаны для явных родительских дорожек.":
+            "Нет координат суставов. Показаны оси поворота в общей точке.";
+        box.addView(ru.tools.Fields.note(this,note+" Цвета осей X, Y и Z — красный, зелёный и фиолетовый. Без деформации сетки."));
+        AlertDialog dialog=new ru.tools.FieldDialog(this).setTitle(clip.name).setView(box).create();
+        dialog.setOnDismissListener(d->view.play(false));dialog.show();
     }
     void chooseTrack(Scene.Clip clip){
         String[] keys=clip.tracks.keySet().toArray(new String[0]),names=keys.clone();
@@ -312,15 +390,49 @@ public final class TextureActivity extends Activity {
             ru.tools.Fields.detail(body,"Ресурс",clip.resource.isEmpty()?"Встроенный":baseName(clip.resource));
             new ru.tools.FieldDialog(this).setTitle("Звук · AudioClip").setView(body)
                 .setNegativeButton("Закрыть",null).setPositiveButton("Сохранить WAV",(d,i)->
-                    prepare(clip.name,".wav","audio/wav",file->clip.export(
-                        catalog.audioData(asset,clip.resource,clip.at,clip.length),file,
-                        ()->getAssets().open("lab/vorbis.bin"),cmd->{
-                            com.antonkarpenko.ffmpegkit.FFmpegSession session=
-                                com.antonkarpenko.ffmpegkit.FFmpegKit.executeWithArguments(cmd);
-                            need(com.antonkarpenko.ffmpegkit.ReturnCode.isSuccess(session.getReturnCode()),
-                                "Не удалось декодировать запись. Проверьте формат AudioClip.");
-                        }))).show();
+                    prepare(clip.name,".wav","audio/wav",file->wave(asset,clip,file))).show();
         });
+    }
+    private void wave(Catalog.Asset asset,UnityAudio clip,File file)throws IOException{
+        clip.export(catalog.audioData(asset,clip.resource,clip.at,clip.length),file,
+            ()->getAssets().open("lab/vorbis.bin"),cmd->{
+                com.antonkarpenko.ffmpegkit.FFmpegSession session=
+                    com.antonkarpenko.ffmpegkit.FFmpegKit.executeWithArguments(cmd);
+                need(com.antonkarpenko.ffmpegkit.ReturnCode.isSuccess(session.getReturnCode()),
+                    "Не удалось декодировать запись. Проверьте формат AudioClip.");
+            });
+    }
+    void batchAssets(){
+        AssetBatch pack=new AssetBatch(catalog,this::wave);
+        EnumSet<AssetBatch.Kind> selected=EnumSet.noneOf(AssetBatch.Kind.class);
+        LinearLayout box=ru.tools.Fields.body(this);
+        box.addView(ru.tools.Fields.note(this,"Выберите типы своих ресурсов во всём наборе. Поиск текстур здесь не применяется."));
+        for(AssetBatch.Kind kind:AssetBatch.Kind.values()){
+            int count=pack.count(kind);if(count==0)continue;
+            CheckBox check=new CheckBox(this);check.setText(kind.name+" · "+count);
+            check.setMinHeight(dp(48));check.setChecked(true);selected.add(kind);
+            check.setOnCheckedChangeListener((b,on)->{if(on)selected.add(kind);else selected.remove(kind);});
+            box.addView(check,FULL,FIT);
+        }
+        if(selected.isEmpty()){error("Откройте папку или ZIP своего проекта с Assets либо поддерживаемые ресурсы Unity.");return;}
+        box.addView(ru.tools.Fields.note(this,"Original сохраняет папки файлов проекта, Converted — пути пакетов и их узлов. Для объектов добавляется ID. Исходные папки редактора внутри сборки могут отсутствовать. До 256 МиБ без сжатия."));
+        new ru.tools.FieldDialog(this).setTitle("Пакетный экспорт").setView(box)
+            .setNegativeButton("Отмена",null).setPositiveButton("Собрать ZIP",(d,i)->{
+                if(selected.isEmpty()){toast("Выберите хотя бы один тип");return;}
+                work("Сбор ресурсов…",()->new UnityExport(tempDir,"Atlas-Assets",".zip","application/zip",
+                    file->pack.write(file,selected,(n,total)->{
+                        if(n==1||n%4==0||n==total)progress("Экспорт "+n+" / "+total);
+                    })),result->{
+                        prepared=result;boolean[] saving={false};
+                        AlertDialog summary=new ru.tools.FieldDialog(this).setTitle("Архив ресурсов")
+                            .setMessage("Сохранено "+pack.saved+", пропущено "+pack.skipped+". Пути и причины пропуска записаны в ASSETS.tsv.")
+                            .setNegativeButton("Отмена",null).setPositiveButton("Сохранить ZIP",(dlg,k)->{
+                                saving[0]=true;chooseDestination(result);
+                            }).create();
+                        summary.setOnDismissListener(dlg->{if(!saving[0]&&prepared==result)discardPrepared();});
+                        summary.show();
+                    });
+            }).show();
     }
     private void scripts(){
         if(catalog.scripts.isEmpty()&&catalog.hasProject()){project();return;}
@@ -351,10 +463,11 @@ public final class TextureActivity extends Activity {
         ru.tools.Fields.detail(body,"Portable PDB",Integer.toString(pdb));
         ru.tools.Fields.detail(body,"Сборки DLL",Integer.toString(dll));
         ru.tools.Fields.detail(body,"Метаданные",Integer.toString(meta));
+        if(!catalog.descriptors.isEmpty())ru.tools.Fields.detail(body,"Решения и проекты",String.valueOf(catalog.descriptors.size()));
         if(!catalog.projectFiles.isEmpty())ru.tools.Fields.detail(body,"Файлы Unity",String.valueOf(catalog.projectFiles.size()));
         if(!catalog.cpp.isEmpty())ru.tools.Fields.detail(body,"Файлы C++",String.valueOf(catalog.cpp.size()));
         if(!catalog.backups.isEmpty())ru.tools.Fields.detail(body,"Копии C#",String.valueOf(catalog.backups.size()));
-        body.addView(ru.tools.Fields.note(this,"Исходники с комментариями, сцены и настройки можно добавить из резервного ZIP. В Review появится решение .NET. ZIP с именами backup, sources и symbols проверяются на исходники и PDB."));
+        body.addView(ru.tools.Fields.note(this,"Исходники с комментариями, сцены и настройки можно добавить из резервного ZIP. Добавьте .sln, .csproj или .asmdef для отчёта STRUCTURE.tsv. В Review появится решение .NET. ZIP с именами backup, sources и symbols проверяются на исходники и PDB."));
         TextView backup=ru.tools.Fields.note(this,catalog.hasBackup()?"Заменить резервный ZIP":"Добавить резервный ZIP");
         backup.setTextColor(0xff1764d8);backup.setMinHeight(dp(48));backup.setGravity(Gravity.CENTER_VERTICAL);
         backup.setFocusable(true);body.addView(backup);
@@ -463,6 +576,12 @@ public final class TextureActivity extends Activity {
                 ru.tools.Fields.detail(body,"Файлы проекта",String.valueOf(ws.files));
                 ru.tools.Fields.detail(body,"Исходники C#",String.valueOf(ws.recovered));
                 ru.tools.Fields.detail(body,"Сцены",String.valueOf(ws.scenes));
+                CSharpStructure plan=ws.structure;
+                if(plan.available()){
+                    ru.tools.Fields.detail(body,"Описания C#",plan.descriptors+" .NET · "+plan.definitions+" Unity");
+                    ru.tools.Fields.detail(body,"Связи C#",plan.resolved+" найдено · "+plan.unresolved+" без цели");
+                    body.addView(ru.tools.Fields.note(this,"STRUCTURE.tsv содержит зависимости и оценки по папкам ("+plan.estimated+"). Проекты .NET сохранены как текст. Условия сборки не проверены."));
+                }
                 ru.tools.Fields.detail(body,"Настройки Unity",ws.version?"Версия найдена":"Нет версии");
                 ru.tools.Fields.detail(body,"Пакеты",ws.packages?"Есть манифест":"Нет манифеста");
                 ru.tools.Fields.detail(body,"Ссылки GUID",ws.links+" найдено · "+ws.missing+" без цели");
@@ -804,8 +923,35 @@ public final class TextureActivity extends Activity {
         info.setContentDescription("Сведения о текстуре");title.addView(info);
         page.addView(title,FULL,FIT);gap(page,10);page.addView(text(entry.tex.details(),15,ACCENT,true),FULL,FIT);gap(page,10);
         Preview v=new Preview(this,image.bitmap);v.setContentDescription(entry.tex.name);fill(page,v);
-        gap(page,9);page.addView(text("Двойное касание или два пальца для увеличения",13,DIM,false),FULL,FIT);gap(page,12);
-        page.addView(button("Сохранить PNG",true,()->pick(PNG)),FULL,FIT);put(page);
+        TextView probe=text("Касание — цвет пикселя, двойное — масштаб",13,DIM,false);
+        probe.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        v.sampler=(x,y)->{
+            int argb=image.pixels[y*entry.tex.width+x];
+            probe.setText(String.format(Locale.ROOT,"(%d, %d)   R %d   G %d   B %d   A %d",
+                x,y,(argb>>>16)&255,(argb>>>8)&255,argb&255,argb>>>24));
+        };
+        gap(page,8);page.addView(probe,FULL,FIT);gap(page,8);
+        LinearLayout actions=row(false);
+        TextView mode=button("RGBA",false,()->{});
+        mode.setContentDescription("Каналы текстуры · RGBA");
+        String[] labels={"RGBA","R · красный","G · зелёный","B · синий","A · прозрачность"};
+        int[] shifts={0,16,8,0,24};
+        mode.setOnClickListener(x->{
+            if(active!=null)return;
+            new ru.tools.FieldDialog(this).setTitle("Канал предпросмотра")
+                .setItems(labels,(d,i)->{
+                    Consumer<Bitmap> apply=bitmap->{
+                        v.image=bitmap;v.invalidate();
+                        mode.setText(labels[i].split(" ")[0]);
+                        mode.setContentDescription("Каналы текстуры · "+labels[i]);
+                    };
+                    if(i==0)apply.accept(image.bitmap);
+                    else work("Канал "+labels[i]+"…",()->Preview.plane(image,shifts[i]),apply);
+                }).show();
+        });
+        actions.addView(mode);gap(actions,8);
+        flex(actions,button("Сохранить PNG",true,()->{if(active==null)pick(PNG);}));
+        page.addView(actions,FULL,FIT);put(page);
     }
     private void closePreview(){
         put(main);selected=null;picture=null;main.requestFocus();
@@ -848,11 +994,11 @@ public final class TextureActivity extends Activity {
             }finally{temp.delete();}
         },this::toast);
     }
-    @Override public void onBackPressed(){
+    @Override public void navigateBack(){
         if(active!=null){stop();return;}
         if(viewer!=null){leaveScene();return;}
         if(selected!=null){closePreview();return;}
-        super.onBackPressed();
+        super.navigateBack();
     }
     @Override public void onDestroy(){
         if(active!=null)stop();else if(catalog!=null)catalog.close();

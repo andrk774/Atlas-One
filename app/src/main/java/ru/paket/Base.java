@@ -8,7 +8,7 @@ import android.view.*;
 import android.widget.*;
 import java.io.*;
 import java.util.function.Consumer;
-abstract class Base extends Activity {
+abstract class Base extends ru.tools.BackActivity {
     int bg=0xff0c1018,card=0xff192131,white=0xfff7f9ff,dim=0xffa9b7cd;
     int accent;
     LinearLayout body;
@@ -28,17 +28,20 @@ abstract class Base extends Activity {
     void space(LinearLayout row,int n){row.addView(new Space(this),dp(n),dp(n));}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     LinearLayout heading;
-    void screen(String title,String sub,int tint,boolean scroll){
+    TextView screen(String title,String sub,int tint,boolean scroll){
         accent=tint;if(ru.tools.Hub.prefs(this).contains("theme")){ru.tools.Hub style=new ru.tools.Hub(this,"x","x",()->{});accent=style.accent();bg=style.background();}body=box(false);body.setPadding(dp(18),dp(16),dp(18),dp(14));
         View root=body;if(scroll){ScrollView host=new ScrollView(this);host.addView(body);root=host;}
         root.setBackgroundColor(bg);
         root.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(v==body?dp(18)+bounds.left:bounds.left,bounds.top+(v==body?dp(16):0),bounds.right+(v==body?dp(18):0),bounds.bottom+(v==body?dp(14):0));return i;
         });
-        setContentView(root);heading=box(true);TextView name=label(title,30,white);name.setTypeface(Typeface.DEFAULT_BOLD);
+        setContentView(root);heading=box(true);
+        heading.addView(ru.atlas.one.Design.back(this,new ru.atlas.one.OnePalette(this),this::navigateBack));
+        TextView name=label(title,26,white);name.setTypeface(Typeface.DEFAULT_BOLD);
         if(Build.VERSION.SDK_INT>=28)name.setAccessibilityHeading(true);
         flex(heading,name);body.addView(heading);
-        body.addView(label(sub,14,accent));space(body,12);
+        if(!sub.isEmpty()){body.addView(label(sub,14,accent));space(body,12);}
+        return name;
     }
     interface Work<T>{T run()throws Exception;}
     <T> void job(Work<T> work,Consumer<T> finish){enqueue(work,finish);}

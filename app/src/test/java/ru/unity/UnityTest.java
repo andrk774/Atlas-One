@@ -7,7 +7,7 @@ import android.view.*;
 import android.widget.*;
 import android.net.Uri;
 import android.provider.DocumentsContract;
-import org.robolectric.fakes.RoboCursor;
+import android.database.MatrixCursor;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -24,6 +24,28 @@ import org.robolectric.annotation.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class UnityTest {
     File dir,archive;
+    public static class FixtureProvider extends ContentProvider {
+        final Map<Uri,Object[][]> results=new HashMap<>();
+        @Override public boolean onCreate(){return true;}
+        @Override public String getType(Uri uri){return null;}
+        @Override public Uri insert(Uri uri,ContentValues data){throw new UnsupportedOperationException();}
+        @Override public int delete(Uri uri,String q,String[] a){throw new UnsupportedOperationException();}
+        @Override public int update(Uri uri,ContentValues data,String q,String[] a){throw new UnsupportedOperationException();}
+        @Override public MatrixCursor query(Uri uri,String[] projection,String q,String[] a,String order){
+            Object[][] rows=results.get(uri);
+            if(rows==null)return null;
+            MatrixCursor cursor=new MatrixCursor(projection);
+            for(Object[] row:rows)cursor.addRow(row);
+            return cursor;
+        }
+    }
+    final FixtureProvider provider=new FixtureProvider();
+    private void documents(){
+        android.content.pm.ProviderInfo info=new android.content.pm.ProviderInfo();
+        info.authority="qa";info.exported=false;
+        provider.attachInfo(RuntimeEnvironment.getApplication(),info);
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal("qa",provider);
+    }
     @Before public void setup()throws Exception{
         dir=RuntimeEnvironment.getApplication().getCacheDir();
         archive=new File(dir,"sample.zip");
@@ -53,8 +75,7 @@ public class UnityTest {
             "assets/bin/Data/Managed/Metadata/global-metadata.dat","assets/bin/Data/sharedassets0.assets");
         ContentResolver cr=RuntimeEnvironment.getApplication().getContentResolver();
         Uri uri=Uri.parse("content://qa/document/game");
-        RoboCursor cursor=new RoboCursor();cursor.setResults(new Object[][]{{file.getName()}});
-        Shadows.shadowOf(cr).setCursor(uri,cursor);
+        documents();provider.results.put(uri,new Object[][]{{file.getName()}});
         Shadows.shadowOf(cr).registerInputStream(uri,new FileInputStream(file));
         try(Catalog c=new Catalog(dir)){
             new Documents(cr,c).single(uri);c.scan((i,n,k)->{});
@@ -144,8 +165,7 @@ public class UnityTest {
     @Test public void documentsPickerReadsZipAndReleasesTemp()throws Exception{
         ContentResolver resolver=RuntimeEnvironment.getApplication().getContentResolver();
         Uri zip=Uri.parse("content://qa/document/testzip");
-        RoboCursor cursor=new RoboCursor();cursor.setResults(new Object[][]{{"Textures.ZIP"}});
-        Shadows.shadowOf(resolver).setCursor(zip,cursor);
+        documents();provider.results.put(zip,new Object[][]{{"Textures.ZIP"}});
         Shadows.shadowOf(resolver).registerInputStream(zip,new FileInputStream(archive));
         File temporary=new File(dir,"zips");assertTrue(temporary.mkdirs());
         try(Catalog c=new Catalog(temporary)){
@@ -157,11 +177,11 @@ public class UnityTest {
     @Test public void folderPickerFindsNestedUnityData()throws Exception{
         ContentResolver resolver=RuntimeEnvironment.getApplication().getContentResolver();
         Uri root=Uri.parse("content://qa/tree/root");
-        RoboCursor folders=new RoboCursor(),files=new RoboCursor();
-        folders.setResults(new Object[][]{{"pkg","UnityCache",DocumentsContract.Document.MIME_TYPE_DIR}});
-        files.setResults(new Object[][]{{"1","__data","application/octet-stream"},{"2","__info","text/plain"}});
-        Shadows.shadowOf(resolver).setCursor(DocumentsContract.buildChildDocumentsUriUsingTree(root,"root"),folders);
-        Shadows.shadowOf(resolver).setCursor(DocumentsContract.buildChildDocumentsUriUsingTree(root,"pkg"),files);
+        documents();
+        provider.results.put(DocumentsContract.buildChildDocumentsUriUsingTree(root,"root"),
+           new Object[][]{{"pkg","UnityCache",DocumentsContract.Document.MIME_TYPE_DIR}});
+        provider.results.put(DocumentsContract.buildChildDocumentsUriUsingTree(root,"pkg"),
+           new Object[][]{{"1","__data","application/octet-stream"},{"2","__info","text/plain"}});
         try(ZipFile z=new ZipFile(archive);Catalog c=new Catalog(dir)){
             Shadows.shadowOf(resolver).registerInputStreamSupplier(DocumentsContract.buildDocumentUriUsingTree(root,"1"),()->{
                 try{return z.getInputStream(z.entries().nextElement());}catch(IOException ex){throw new RuntimeException(ex);}

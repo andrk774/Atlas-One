@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main, preview-0.27]
+    branches: [main, preview-0.32]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -30,10 +30,12 @@ jobs:
           fi
       - name: Compile app and run local tests
         run: |
+          python3 -m pip install numpy Pillow
           python3 -B tests/test_soak_report.py
-          (cd tests/idle028 && python3 -B -m unittest discover)
+          (cd tests/idle032 && python3 -B -m unittest discover)
           (cd tests/device && python3 -B -m unittest discover)
           ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest \
+            --tests ru.atlas.one.JavaCenterTest --tests ru.atlas.one.PocketVMTest \
             --tests ru.kadr.PreviewTest --tests ru.paket.PlatformFixTest --tests ru.kadr.RecordingCheckTest --tests ru.atlas.one.Release24Test \
             --tests ru.kadr.ClockTest --tests ru.kadr.StopTest --tests ru.most.TransferStopTest \
             --tests ru.volna.PeripheralTest --tests ru.drive.FocusTest --tests ru.drive.DriveTest \

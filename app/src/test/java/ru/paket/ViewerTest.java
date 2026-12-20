@@ -44,7 +44,11 @@ public class ViewerTest {
             find(v,"manifest").performClick();settle(v);
             ((EditText)find(v,"search")).setText("ApPliCaTion");settle(v);
             assertEquals(1,((ListView)find(v,"list")).getCount());
-            v.onBackPressed();find(v,"resources").performClick();settle(v);
+            assertEquals(2,v.heading.getChildCount());
+            View toolbarBack=v.heading.getChildAt(0);
+            assertEquals("Назад",toolbarBack.getContentDescription());
+            assertTrue(toolbarBack.performClick());settle(v);assertFalse(v.isFinishing());
+            find(v,"resources").performClick();settle(v);
             ListView list=(ListView)find(v,"list");assertEquals(1,list.getCount());list.performItemClick(null,0,0);settle(v);
             assertTrue(((ListView)find(v,"list")).getItemAtPosition(0).toString().contains("Привет"));
             v.onBackPressed();settle(v);assertEquals(1,((ListView)find(v,"list")).getCount());

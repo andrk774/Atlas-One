@@ -13,7 +13,7 @@ import android.widget.*;
 import java.util.*;
 
 /** Draft changes stay local until Save. No login, transfer, or network action is triggered here. */
-public final class LimitsActivity extends Activity {
+public final class LimitsActivity extends ru.tools.BackActivity {
     static final int INK=0xff0c1019,PANEL=0xff192130,FG=0xfff4f6fe,DIM=0xffb1c1d7,
         MINT=0xff85e9d0,BLUE=0xff9ccaff,PURPLE=0xffc4acff,AMBER=0xffffca8b,FULL=-1,FIT=-2;
     final EnumMap<Limits,Integer> draft=new EnumMap<>(Limits.class);
@@ -139,7 +139,7 @@ public final class LimitsActivity extends Activity {
         AlertDialog dialog=new ru.tools.FieldDialog(this).setTitle(k.title).setView(view).setPositiveButton("Применить",null)
             .setNegativeButton("Отмена",null).create();
         dialog.setOnDismissListener(d->{if(number==input){number=null;editing=null;}});
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        ru.tools.Platform.resize(dialog.getWindow());
         dialog.show();input.requestFocus();input.selectAll();
         dialog.getButton(-1).setOnClickListener(v->{
             int n=-1;
@@ -175,7 +175,7 @@ public final class LimitsActivity extends Activity {
         writer.apply();setResult(RESULT_OK);
         Toast.makeText(this,"Лимиты сохранены",Toast.LENGTH_SHORT).show();finish();
     }
-    @Override public void onBackPressed(){
+    @Override public void navigateBack(){
         if(changes()==0){finish();return;}
         new ru.tools.FieldDialog(this).setTitle("Сохранить изменения?").setPositiveButton("Сохранить",(d,k)->apply())
             .setNegativeButton("Не сохранять",(d,k)->finish()).setNeutralButton("Отмена",null).show();

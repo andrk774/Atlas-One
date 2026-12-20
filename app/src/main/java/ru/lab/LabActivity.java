@@ -19,7 +19,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.concurrent.*;
 
-public final class LabActivity extends Activity {
+public final class LabActivity extends ru.tools.BackActivity {
     static final int BG=0xff0c1019,CARD=0xff192131,MINT=0xff85e9d0,WHITE=0xfff1f6ff,DIM=0xffb4c4d9,
         BLUE=0xff9dbdff,AMBER=0xffffcb8e,FULL=-1,FIT=-2;
     static final int OPEN=501,COMPARE=502,PROFILE=503,HASH=504,REPORT=505,SAVE=506;
@@ -45,7 +45,8 @@ public final class LabActivity extends Activity {
         return t;
     }
     void tap(View t,int color,Runnable fn){
-        t.setFocusable(true);t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4778cfee),box(color,17),null));
+        ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);
+        t.setFocusable(true);t.setBackground(ru.atlas.one.Design.action(this,color,palette.edge,palette.accent,18));
         t.setOnClickListener(v->{if(worker!=null||connection!=null){toast("Дождитесь завершения проверки");return;}fn.run();});
     }
     TextView button(String s,boolean primary,Runnable fn){
@@ -69,7 +70,7 @@ public final class LabActivity extends Activity {
         TextView t=label(s,15,DIM,false);t.setLineSpacing(dp(2),1);t.setPadding(dp(2),0,0,dp(14));content.addView(t,FULL,FIT);
     }
     void card(String icon,String headline,String description,int accent,Runnable fn){
-        LinearLayout row=layout(false);row.setPadding(dp(12),dp(14),dp(12),dp(14));tap(row,CARD,fn);
+        LinearLayout row=layout(false);row.setPadding(dp(15),dp(16),dp(15),dp(16));tap(row,CARD,fn);
         TextView glyph=label(icon,14,accent,true);glyph.setGravity(Gravity.CENTER);glyph.setBackground(box(0x23000000|(accent&0xffffff),14));
         row.addView(glyph,dp(48),dp(48));gap(row,13);
         LinearLayout text=layout(true);text.addView(label(headline,17,WHITE,true),FULL,FIT);gap(text,3);
@@ -117,7 +118,8 @@ public final class LabActivity extends Activity {
             intro("В меню «3D и типы» выберите модель для сохранения в OBJ, звук для WAV или раздел «Код C#».");
             card("3D","Открыть ресурсы","APK, ZIP, UnityFS, .assets, DLL, PDB, .cs или папка",MINT,()->startActivity(new Intent(this,ru.unity.TextureActivity.class)));
             card("▶","Проверить на примере","Prism • 40 граней и клип Turn. На модели нажмите «Анимация» и выберите клип.",BLUE,()->startActivity(new Intent(this,ru.unity.TextureActivity.class).putExtra("sample",true)));
-            intro("В разделе «Код C#» можно проверить .cs по хешу PDB, извлечь вложенный исходник или декомпилировать Mono DLL локально через ILSpy. «Собрать C# в ZIP» сохраняет файлы и отчёт по всему выбранному набору. Для уточнения типов поместите DLL той же версии рядом с метаданными. Выберите global-metadata.dat → сборку → «Объявления».\n\nДля анимации выберите дорожку трансформации. Она применяется ко всей геометрии. Сжатые сетки, скелет и материалы не поддерживаются.");
+            card("▶","Скелетная анимация","Робот • пуск, перемотка, скорость и названия суставов",MINT,()->startActivity(new Intent(this,ru.unity.TextureActivity.class).putExtra("skeleton",true)));
+            intro("В разделе «Код C#» можно проверить .cs по хешу PDB, извлечь вложенный исходник или декомпилировать Mono DLL локально через ILSpy. «Собрать C# в ZIP» сохраняет файлы и отчёт по всему выбранному набору. Для уточнения типов поместите DLL той же версии рядом с метаданными. Выберите global-metadata.dat → сборку → «Объявления».\n\n«3D и типы → Анимации» открывает схему суставов по явным ключам. На самой модели выбранная дорожка двигает всю геометрию. В разделе «Материалы» доступны цвет и локальные карты. «Пакетный экспорт» сохраняет выбранные типы ресурсов в ZIP с папками.");
             return;
         }
         boolean diag=id.equals("diag");String script=diag?"diagnose.py":"inventory.py";
@@ -304,12 +306,12 @@ public final class LabActivity extends Activity {
         if(task!=worker||isDestroyed()||isFinishing())return false;
         worker=null;release();if(editor!=null)editor.setEnabled(true);return true;
     }
-    @Override public void onBackPressed(){
+    @Override public void navigateBack(){
         if(worker!=null||connection!=null){toast("Идёт обработка");return;}
         if(mode.equals("report")){if(from.equals("edit"))showEditor();else tools(from);return;}
         if(mode.equals("edit")){discard(()->{editor=null;original="";home();});return;}
         if(!mode.equals("home")){home();return;}
-        super.onBackPressed();
+        super.navigateBack();
     }
     @Override protected void onDestroy(){
         if(worker!=null)worker.interrupt();

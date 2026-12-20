@@ -46,7 +46,10 @@ final class BatteryRead extends BluetoothGattCallback {
                 ||!g.readCharacteristic(c))finish(-1);
         });
     }
-    @Override public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,int status){
+    // Android 8–12 only provide the original callback and characteristic value.
+    @Override @SuppressWarnings("deprecation")
+    public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,int status){
+        if(Build.VERSION.SDK_INT>=33)return;
         onCharacteristicRead(g,c,c.getValue(),status);
     }
     @Override public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] data,int status){

@@ -5,13 +5,14 @@ import android.speech.tts.*;
 import android.widget.*;
 import java.util.*;
 public class Main extends Desk {
+    private Map<Integer,Integer> chapters=new HashMap<>();
     TextToSpeech voice;String[] rows={};int pos,epoch;boolean ready,playing;TextView content;
     void init(){
         info.setText("TXT, Markdown и EPUB без защиты. До 4 МБ текста. Позиция сохраняется.");
-        key("Открыть TXT, Markdown или EPUB",()->pick("*/*",1));
-        key("Воспроизведение / пауза",()->{if(playing)stop();else speak();});
-        key("Абзацы",()->paragraphs(pos));
-        key("Найти в книге",()->ask("Поиск со следующего абзаца","",value->{
+        key(ru.atlas.one.R.drawable.bt_folder,"Открыть TXT, Markdown или EPUB",()->pick("*/*",1));
+        key(ru.atlas.one.R.drawable.bt_play,"Воспроизведение / пауза",()->{if(playing)stop();else speak();});
+        key(ru.atlas.one.R.drawable.bt_paper,"Абзацы",()->paragraphs(pos));
+        key(ru.atlas.one.R.drawable.one_search,"Найти в книге",()->ask("Поиск со следующего абзаца","",value->{
             String word=value.trim().toLowerCase(Locale.ROOT);
             if(word.isEmpty())return;
             for(int i=1;i<=rows.length;i++){
@@ -20,10 +21,10 @@ public class Main extends Desk {
             }
             say("Совпадений нет");
         }));
-        key("Закладки и заметки",this::bookmarks);
-        key("Скорость",()->menu("Темп",new String[]{"0,75×","1×","1,25×","1,5×"},n->{prefs.edit().putFloat("rate",.75f+n*.25f).apply();if(playing)speak();}));
-        key("В дороге • Android Auto",()->{stop();ru.drive.DriveActivity.launch(this);});
-        content=label("",21,0xffe5edf7);content.setTextIsSelectable(true);
+        key(ru.atlas.one.R.drawable.one_star,"Закладки и заметки",this::bookmarks);
+        key(ru.atlas.one.R.drawable.wifi_speed,"Скорость",()->menu("Темп",new String[]{"0,75×","1×","1,25×","1,5×"},n->{prefs.edit().putFloat("rate",.75f+n*.25f).apply();if(playing)speak();}));
+        key(ru.atlas.one.R.drawable.atlas_car,"В дороге • Android Auto",()->{stop();ru.drive.DriveActivity.launch(this);});
+        content=label("",21,new ru.atlas.one.OnePalette(this).ink);content.setTextIsSelectable(true);
         content.setCustomSelectionActionModeCallback(new android.view.ActionMode.Callback(){
             public boolean onCreateActionMode(android.view.ActionMode mode,android.view.Menu m){m.add(0,7732,0,"Во Фразу");return true;}
             public boolean onPrepareActionMode(android.view.ActionMode mode,android.view.Menu m){return false;}
@@ -42,7 +43,7 @@ public class Main extends Desk {
                     if(n==2){copyExcerpt(selection);return;}
                     String value=n==0?selection:context;
                     confirm("Отправить во Фразу?\n\n"+value,()->{
-                        try{startActivity(new Intent("ru.fraza.ADD").setClassName("ru.atlas.one","ru.fraza.Main").putExtra("phrase",value));}
+                        try{startActivity(new Intent("ru.fraza.ADD").setClassName("ru.atlas.one","ru.fraza.Main").putExtra("phrase",value).putExtra("book",get("doc")).putExtra("paragraph",pos).putExtra("chapter",chapters.getOrDefault(pos,0)));}
                         catch(ActivityNotFoundException|SecurityException e){confirm("Фраза недоступна. Скопировать текст?",()->copyExcerpt(value));}
                     });
                 });return true;
@@ -51,10 +52,15 @@ public class Main extends Desk {
         voice=new TextToSpeech(this,status->{if(isFinishing()||isDestroyed())return;ready=status==0;if(!ready)say("Движок озвучки недоступен");});
         voice.setOnUtteranceProgressListener(new UtteranceProgressListener(){
             public void onStart(String id){}
-            public void onError(String id){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&(""+epoch).equals(id)){stop();say("Установите голос для этого языка");}});}
+            @Override @SuppressWarnings("deprecation") // Abstract on older and current Android SDKs.
+                    public void onError(String id){onError(id,TextToSpeech.ERROR);}
+                    @Override public void onError(String id,int code){runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&(""+epoch).equals(id)){stop();say("Установите голос для этого языка");}});}
             public void onDone(String id){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing()&&playing&&(""+epoch).equals(id)){if(pos+1<rows.length){pos++;render();speak();}else stop();}});}
         });
-        if(!get("doc").isEmpty())load(Uri.parse(get("doc")));
+        String source=getIntent().getStringExtra("book");
+        if(source!=null&&source.startsWith("content://")){
+            getIntent().removeExtra("book");load(Uri.parse(source),getIntent().getIntExtra("paragraph",0));
+        }else if(!get("doc").isEmpty())load(Uri.parse(get("doc")));
     }
     void paragraphs(int index){
         if(rows.length==0){say("Откройте документ");return;}
@@ -103,10 +109,12 @@ public class Main extends Desk {
         });
     }
     int request;
-    void load(Uri u){
-        stop();int id=++request;
+    void load(Uri u){load(u,-1);}
+    void load(Uri u,int target){
+        stop();int id=++request;Map<Integer,Integer> sections=new HashMap<>();
         work(()->{
-            String s=Epub.read(getCacheDir(),getContentResolver().openInputStream(u));
+            NavigableMap<Integer,Integer> starts=new TreeMap<>();
+            String s=Epub.read(getCacheDir(),getContentResolver().openInputStream(u),starts);
             if(s.startsWith("\uFEFF"))s=s.substring(1);
             ArrayList<String> parts=new ArrayList<>();
             for(int i=0;i<s.length();){
@@ -117,16 +125,20 @@ public class Main extends Desk {
                 if(i<s.length()&&Character.isHighSurrogate(s.charAt(i-1))&&Character.isLowSurrogate(s.charAt(i)))i--;
                 if(parts.size()>=100000)throw new java.io.IOException("Больше 100 000 абзацев. Разделите текст");
                 String part=s.substring(from,i);
-                if(!part.trim().isEmpty())parts.add(part);
+                if(!part.trim().isEmpty()){
+                    Map.Entry<Integer,Integer> chapter=starts.floorEntry(from);
+                    if(chapter!=null)sections.put(parts.size(),chapter.getValue());
+                    parts.add(part);
+                }
             }
             return parts.toArray(new String[0]);
         },next->{
             if(id!=request)return;
             if(next.length==0){say("Документ пуст");return;}
-            stop();put("doc",u.toString());rows=next;pos=Math.max(0,Math.min(rows.length-1,prefs.getInt(get("doc"),0)));render();
+            stop();chapters=sections;put("doc",u.toString());rows=next;pos=Math.max(0,Math.min(rows.length-1,target>=0?target:prefs.getInt(get("doc"),0)));render();
         });
     }
-    void render(){if(rows.length==0)return;prefs.edit().putInt(get("doc"),pos).apply();info.setText((playing?"Читаю":"Абзац")+" • "+(pos+1)+" из "+rows.length);content.setText(rows[pos]);}
+    void render(){if(rows.length==0)return;prefs.edit().putInt(get("doc"),pos).apply();info.setText((chapters.containsKey(pos)?"Глава "+chapters.get(pos)+" · ":"")+(playing?"Читаю":"Абзац")+" • "+(pos+1)+" из "+rows.length);content.setText(rows[pos]);}
     void stop(){epoch++;playing=false;if(voice!=null)voice.stop();render();}
     protected void onResume(){
         super.onResume();

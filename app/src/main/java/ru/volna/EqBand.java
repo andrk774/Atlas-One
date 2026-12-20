@@ -56,7 +56,7 @@ final class EqBand extends View {
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
         super.onInitializeAccessibilityNodeInfo(info);
         info.setClassName("android.widget.SeekBar");
-        info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT,-20,20,value));
+        info.setRangeInfo(range(value));
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
@@ -68,5 +68,12 @@ final class EqBand extends View {
         else if(action==AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)commit(value-1);
         else return super.performAccessibilityAction(action,args);
         return true;
+    }
+
+    @SuppressWarnings("deprecation") // Constructor is public from API 30.
+    private static AccessibilityNodeInfo.RangeInfo range(int value){
+        int type=AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT;
+        return android.os.Build.VERSION.SDK_INT>=30 ? new AccessibilityNodeInfo.RangeInfo(type,-20,20,value)
+            : AccessibilityNodeInfo.RangeInfo.obtain(type,-20,20,value);
     }
 }

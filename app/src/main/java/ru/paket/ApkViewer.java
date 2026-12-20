@@ -42,13 +42,8 @@ public final class ApkViewer extends Base {
     }
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);
-        screen("Просмотр APK","",0xff8ae5cc,false);
-        body.removeViews(1,2);
-        title=(TextView)heading.getChildAt(0);
+        title=screen("Просмотр APK","",0xff8ae5cc,false);
         title.setTextSize(23);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
-        ImageButton back=new ImageButton(this);back.setImageResource(R.drawable.bt_back);back.setColorFilter(white);
-        back.setBackgroundColor(bg);back.setContentDescription("Назад");back.setOnClickListener(v->onBackPressed());
-        heading.addView(back,0,new LinearLayout.LayoutParams(dp(48),dp(48)));
         space(body,10);content=box(false);body.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         Uri uri=getIntent().getData();
         String pkg=getIntent().getStringExtra("package");int part=getIntent().getIntExtra("part",0);
@@ -150,7 +145,7 @@ public final class ApkViewer extends Base {
         if(listing!=null&&!stack.isEmpty())stack.peek().scroll=listing.getFirstVisiblePosition();
         stack.push(new Page(type,name,file));display();
     }
-    @Override public void onBackPressed(){
+    @Override public void navigateBack(){
         if(writing){toast("Идёт запись файла");return;}
         boolean unsaved=editing!=null&&!before.equals(editing.getText().toString());
         if(unsaved||(stack.isEmpty()&&project!=null&&project.count()>0&&!exported)){
@@ -386,7 +381,7 @@ public final class ApkViewer extends Base {
         boolean changed=p.type.equals("changes");
         LinearLayout bar=box(true);
         TextView mods=action(changed?"Все записи":"Правки · "+project.count(),"changes",false,()->{
-            if(changed)onBackPressed();else if(project.count()>0)push("changes","Правки","");else toast("Правок пока нет");
+            if(changed)navigateBack();else if(project.count()>0)push("changes","Правки","");else toast("Правок пока нет");
         });
         TextView build=action("Собрать APK","build",true,this::askBuild);
         build.setEnabled(project.count()>0);if(!build.isEnabled())build.setAlpha(.45f);

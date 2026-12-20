@@ -32,15 +32,19 @@ final class Rhythm {
     private volatile boolean active=true;
     private int step;
     Rhythm(Player p,String ip){this.ip=ip;owner=p;lights=new LightStore(p);}
+    static int brightness(int hour,int limit){return hour>=22||hour<7?Math.min(45,Math.max(1,limit)):45;}
     void sample(byte[] fft){
         if(!active||owner.background||owner.hidden||owner.kids()||owner.player==null||!owner.player.isPlaying())return;
         if(!detector.beat(fft,SystemClock.elapsedRealtime())||!busy.compareAndSet(false,true))return;
         int color=Color.HSVToColor(new float[]{(step++*47)%360,.8f,1});
-        work.execute(()->{
+        if(work.isShutdown()){busy.set(false);return;}
+        try{work.execute(()->{
             try{
-                if(!active)return;
+                Thread.sleep(Math.max(0,Math.min(500,owner.prefs().getInt("beatDelay",0))));
+                if(!active||owner.hidden||owner.background)return;
+                int level=brightness(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),owner.prefs().getInt("beatNight",45));
                 if(!lights.devices().contains(ip))throw new IllegalStateException();
-                ru.atlas.Lights.exchange(ip,new LightScene(color,45,0,0,50).wled());
+                ru.atlas.Lights.exchange(ip,new LightScene(color,level,0,0,50).wled());
             }catch(Exception e){
                 owner.runOnUiThread(()->{
                     if(!active||owner.isDestroyed()||owner.audio.rhythm!=this)return;
@@ -49,7 +53,7 @@ final class Rhythm {
                     if(owner.center!=null)owner.center.refreshLight();
                 });
             }finally{busy.set(false);}
-        });
+        });}catch(java.util.concurrent.RejectedExecutionException stopped){busy.set(false);}
     }
     void close(){active=false;work.shutdownNow();}
 }

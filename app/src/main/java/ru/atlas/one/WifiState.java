@@ -41,7 +41,7 @@ final class WifiState {
             }
             Network target=null;
             if(caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)&&!s.vpn)target=primary;
-            else if(s.on)for(Network n:cm.getAllNetworks()){
+            else if(s.on)for(Network n:ru.tools.Platform.snapshot(cm)){
                 NetworkCapabilities info=cm.getNetworkCapabilities(n);
                 if(info!=null&&info.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)&&!info.hasTransport(NetworkCapabilities.TRANSPORT_VPN)){
                     target=n;break;
@@ -62,14 +62,17 @@ final class WifiState {
                 if(p!=null)s.addresses(p);
             }
         }catch(RuntimeException unavailable){/* Keep the fields Android did return. */}
-        if(s.wifi&&radio!=null){
+        if(s.wifi&&radio!=null&&(Build.VERSION.SDK_INT<31||s.mhz<=0||s.ssid.isEmpty()&&canName(c))){
             try{
-                WifiInfo info=radio.getConnectionInfo();
+                WifiInfo info=legacyInfo(radio);
                 if(info!=null&&(s.mhz<=0||s.ssid.isEmpty()))s.radio(info,canName(c));
             }catch(RuntimeException ignored){}
         }
         return s;
     }
+    // Android 8–11 and devices that omit transport information even with permission.
+    @SuppressWarnings("deprecation")
+    private static WifiInfo legacyInfo(WifiManager radio){return radio.getConnectionInfo();}
     private void radio(WifiInfo info,boolean allowSsid){
         if(allowSsid){
             String name=safeName(info.getSSID());

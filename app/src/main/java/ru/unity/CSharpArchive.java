@@ -90,6 +90,7 @@ final class CSharpArchive {
         put(path,bytes);
         if(source){
             if(layout!=null){
+                if(area.equals("files"))workspace.structure.source(name,path);
                 String relative=UnityWorkspace.relative(name);
                 if(relative==null&&area.equals("embedded"))relative=recoveredName(baseName(name));
                 if(relative!=null)workspace.copy(relative,bytes,sha,area.equals("embedded")?"Оригинал из PDB":"Оригинал из папки");
@@ -233,6 +234,13 @@ final class CSharpArchive {
     }
     private void extras()throws IOException{
         if(catalog==null)return;
+        for(Catalog.Source src:catalog.descriptors){
+            check();byte[] bytes=readCopy(src,2*MB);if(bytes==null)continue;
+            String name=layout.unique(ProjectLayout.folder(src.path,false),baseName(src.path),".txt");
+            projectEntry(name,bytes);
+            layout.record("Описание проекта",src.path,name,"SHA-256 "+hash("SHA-256",bytes));
+            workspace.structure.descriptor(src.path,name,bytes);
+        }
         for(Catalog.Source src:catalog.projectFiles){
             check();byte[] bytes=readCopy(src,16*MB);if(bytes==null)continue;
             workspace.copy(UnityWorkspace.relative(src.path),bytes,hash("SHA-256",bytes),"Файл Unity");

@@ -1,6 +1,9 @@
 package ru.atlas;
 
 import android.database.Cursor;
+import android.content.ContentValues;
+import android.database.sqlite.SQLiteException;
+import java.nio.file.Files;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.CancellationSignal;
 import java.io.*;
@@ -63,13 +66,23 @@ final class SqliteBook implements Closeable {
     static final class Page {
         final List<Column> columns=new ArrayList<>();
         final List<String[]> rows=new ArrayList<>();
-        boolean more;
+        final List<Long> rowIds=new ArrayList<>();
+        final List<boolean[]> editable=new ArrayList<>();
+        int table,first;
+        boolean more,hasRowId;
     }
     Page page(int table,int first,int offset,int sort,boolean desc,String search,CancellationSignal signal)throws IOException {
         String name=quoted(names.get(table));
         Page page=new Page();
         try(Cursor c=db.rawQuery("PRAGMA table_info("+name+")",null,signal)){
             while(c.moveToNext())page.columns.add(new Column(c));
+        }
+        page.table=table;page.first=first;
+        page.hasRowId=page.columns.stream().noneMatch(c->c.name.equalsIgnoreCase("rowid"));
+        if(page.hasRowId){
+            try(Cursor probe=db.rawQuery("SELECT rowid FROM "+name+" LIMIT 0",null,signal)){
+                probe.moveToFirst();
+            }catch(SQLiteException absent){page.hasRowId=false;}
         }
         int total=page.columns.size();
         if(first<0||first>=total||offset<0||sort>=total)throw new IOException("Не удалось прочитать столбцы");
@@ -86,6 +99,14 @@ final class SqliteBook implements Closeable {
                 .append(id).append(" END");
             filter.add("(typeof("+id+")<>'blob' AND instr(CAST("+id+" AS TEXT),?1)>0)");
         }
+        if(page.hasRowId){
+            stmt.append(",rowid");
+            for(int i=0;i<count;i++){
+                String id=quoted(page.columns.get(first+i).name);
+                stmt.append(",CASE WHEN typeof(").append(id).append(")='blob' OR length(")
+                    .append(id).append(")>2048 OR instr(").append(id).append(",char(0))>0 THEN 0 ELSE 1 END");
+            }
+        }
         stmt.append(" FROM ").append(name);
         String[] args=null;
         if(!search.isEmpty()){stmt.append(" WHERE ").append(filter);args=new String[]{search};}
@@ -97,8 +118,78 @@ final class SqliteBook implements Closeable {
                 String[] row=new String[count];
                 for(int i=0;i<count;i++)row[i]=c.isNull(i)?null:c.getString(i);
                 page.rows.add(row);
+                if(page.hasRowId){
+                    page.rowIds.add(c.getLong(count));
+                    boolean[] writable=new boolean[count];
+                    for(int i=0;i<count;i++){
+                        Column field=page.columns.get(first+i);
+                        writable[i]=!field.primary&&!"BLOB".equalsIgnoreCase(field.type)&&c.getInt(count+1+i)==1;
+                    }
+                    page.editable.add(writable);
+                }
             }
         }
         return page;
+    }
+
+    /** Every change is made on a fresh private clone. Failure leaves the open page intact. */
+    SqliteBook revise(Page page,Long row,Map<String,String> changes,CancellationSignal signal)throws IOException{
+        if(!page.hasRowId||row!=null&&!page.rowIds.contains(row))throw new IOException("Нет такой строки с rowid");
+        if(row!=null){
+            int slot=page.rowIds.indexOf(row);
+            for(String key:changes.keySet()){
+                boolean allowed=false;
+                boolean[] editable=page.editable.get(slot);
+                for(int i=0;i<editable.length;i++)
+                    if(editable[i]&&page.columns.get(page.first+i).name.equals(key)){allowed=true;break;}
+                if(!allowed)throw new IOException("Поле только для чтения");
+            }
+        }
+        File file=Files.createTempDirectory(temp.getParentFile().toPath(),"sqlite-").toFile();
+        File draft=new File(file,"data.db");
+        try{
+            Ops.copy(temp,draft,n->signal.throwIfCanceled(),0);
+            try(SQLiteDatabase write=SQLiteDatabase.openDatabase(draft.getPath(),null,SQLiteDatabase.OPEN_READWRITE|SQLiteDatabase.NO_LOCALIZED_COLLATORS)){
+                write.disableWriteAheadLogging();
+                try(Cursor mode=write.rawQuery("PRAGMA journal_mode=DELETE",null)){
+                    if(!mode.moveToFirst()||!"delete".equalsIgnoreCase(mode.getString(0)))throw new IOException("Журнал WAL не поддерживается");
+                }
+                try(Cursor unsafe=write.rawQuery("SELECT 1 FROM sqlite_master WHERE type='trigger' OR upper(ltrim(sql)) LIKE 'CREATE VIRTUAL%' LIMIT 1",null,signal)){
+                    if(unsafe.moveToFirst())throw new IOException("Базы с триггерами или виртуальными таблицами доступны только для чтения");
+                }
+                write.setForeignKeyConstraintsEnabled(true);
+                write.beginTransaction();
+                try{
+                    String table=quoted(names.get(page.table));
+                    ContentValues values=new ContentValues();
+                    for(Map.Entry<String,String> pair:changes.entrySet()){
+                        if(page.columns.stream().noneMatch(c->c.name.equals(pair.getKey())&&!c.primary&&!"BLOB".equalsIgnoreCase(c.type)))
+                            throw new IOException("Поле только для чтения");
+                        values.put(quoted(pair.getKey()),pair.getValue());
+                    }
+                    if(row==null){
+                        if(values.size()==0)throw new IOException("Заполните хотя бы одно поле");
+                        write.insertWithOnConflict(table,null,values,SQLiteDatabase.CONFLICT_ABORT);
+                    }else{
+                        String[] args={Long.toString(row)};
+                        int touched=values.size()==0?write.delete(table,"rowid=?",args)
+                            :write.updateWithOnConflict(table,values,"rowid=?",args,SQLiteDatabase.CONFLICT_ABORT);
+                        if(touched!=1)throw new IOException("Изменение отменено");
+                    }
+                    signal.throwIfCanceled();
+                    write.setTransactionSuccessful();
+                }finally{write.endTransaction();}
+                if(!write.isDatabaseIntegrityOk())throw new IOException("Ошибка проверки целостности");
+            }
+            signal.throwIfCanceled();
+            return copy(temp.getParentFile(),new FileInputStream(draft),signal);
+        }finally{SQLiteDatabase.deleteDatabase(draft);file.delete();}
+    }
+
+    File publish(File folder,String name)throws IOException{
+        if(!folder.isDirectory()&&!folder.mkdirs())throw new IOException("Папка недоступна");
+        File dest=Ops.child(folder,name),part=Ops.child(folder,".atlas-"+UUID.randomUUID());
+        try{Ops.copy(temp,part,n->{},0);Ops.move(part,dest);return dest;}
+        finally{part.delete();}
     }
 }

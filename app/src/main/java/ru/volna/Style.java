@@ -49,7 +49,8 @@ final class Style extends Drawable {
     }
     public void setAlpha(int a){}
     public void setColorFilter(ColorFilter f){}
-    public int getOpacity(){return PixelFormat.OPAQUE;}
+    @SuppressWarnings("deprecation") // Drawable.getOpacity is abstract.
+        public int getOpacity(){return PixelFormat.OPAQUE;}
     static void choose(Home h){
         h.choose("Оформление",new String[]{"Тема","Цвет акцента",h.option("motion","Анимированный фон"),h.option("left","Кнопки слева"),h.option("eco","Экономия заряда"),h.option("logos","Загружать логотипы каналов"),h.option("auto","Автообновление последнего списка при запуске"),h.option("autoplay","Следующий файл автоматически"),h.option("fade","Плавное затухание между треками"),h.option("covers","Искать обложки в iTunes • отправлять исполнителя и название"),"Выпадающие списки • форма и стиль"},i->{
             if(i==10){Drop.settings(h);return;}

@@ -70,8 +70,8 @@ public class Main extends Desk {
     void init(){
         pack=new File(getFilesDir(),"out.zip");partial=new File(getFilesDir(),"in.part");
         info.setText("Подключите оба устройства к одной сети Wi-Fi и сверьте код лично. Во время передачи оставьте приложение открытым.");
-        key("Сверить и синхронизировать папки",()->startActivity(new android.content.Intent(this,ru.atlas.one.DocumentsPage.class).putExtra("task","sync")));
-        key("Обмен папками по Wi-Fi",()->menu("Двусторонний обмен",new String[]{
+        key(ru.atlas.one.R.drawable.atlas_transfer,"Сверить и синхронизировать папки",()->startActivity(new android.content.Intent(this,ru.atlas.one.DocumentsPage.class).putExtra("task","sync")));
+        key(ru.atlas.one.R.drawable.atlas_wifi,"Обмен папками по Wi-Fi",()->menu("Двусторонний обмен",new String[]{
             "Предложить папку другому телефону","Принять или продолжить по коду","Сравнить полученное с папкой"},choice->{
                 if(busy||sending){say("Сначала завершите текущую передачу");return;}
                 if(choice==0)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),2);
@@ -81,22 +81,22 @@ public class Main extends Desk {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),4);
                 }
             }));
-        key("Отправить файлы",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),1));
-        key("Отправить папку",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),2));
-        key("Принять или продолжить",this::joinPrompt);
-        key("Остановить передачу",this::close);
-        key("Состояние и очередь",()->show("Передача",summary()+"\n\nПринято на диск • "+partial.length()+" байт\nАрхив отправителя • "+pack.length()+" байт\n\nДля продолжения используйте «Принять или продолжить» и повторно подтвердите передачу у отправителя."));
+        key(ru.atlas.one.R.drawable.drop_up,"Отправить файлы",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),1));
+        key(ru.atlas.one.R.drawable.bt_folder,"Отправить папку",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),2));
+        key(ru.atlas.one.R.drawable.drop_download,"Принять или продолжить",this::joinPrompt);
+        key(ru.atlas.one.R.drawable.bt_pause,"Остановить передачу",this::close);
+        key(ru.atlas.one.R.drawable.bt_clock,"Состояние и очередь",()->show("Передача",summary()+"\n\nПринято на диск • "+partial.length()+" байт\nАрхив отправителя • "+pack.length()+" байт\n\nДля продолжения используйте «Принять или продолжить» и повторно подтвердите передачу у отправителя."));
         if(partial.length()>0)info.append("\nЕсть загруженные данные • "+partial.length()+" байт. Сохраните ZIP или продолжите приём.");
-        key("Сравнить и извлечь полученные файлы",()->{
+        key(ru.atlas.one.R.drawable.drop_layers,"Сравнить и извлечь полученные файлы",()->{
             if(!busy&&!sending)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),4);
         });
-        key("Сохранить полученный ZIP повторно",()->{
+        key(ru.atlas.one.R.drawable.atlas_disk,"Сохранить полученный ZIP повторно",()->{
             if(busy||sending)return;
             work(()->partial.isFile()&&digest(partial).equals(get("tag")),ok->{
                 if(ok)save("Most.zip","application/zip",3);else say("Нет полной копии. Продолжите передачу");
             });
         });
-        key("Удалить временные копии",()->confirm("Удалить ZIP и прерванную загрузку?",()->{
+        key(ru.atlas.one.R.drawable.one_clear,"Удалить временные копии",()->confirm("Удалить ZIP и прерванную загрузку?",()->{
             if(!busy&&!sending){
                 if((pack.exists()&&!pack.delete())||(partial.exists()&&!partial.delete())){say("Не удалось удалить все файлы");return;}
                 put("tag","");put("checkpoint","");say("Копии удалены");
@@ -214,7 +214,7 @@ public class Main extends Desk {
     String serve(int job)throws Exception{
         if(job!=transferId)return "";
         ConnectivityManager cm=getSystemService(ConnectivityManager.class);InetAddress ip=null;
-        for(android.net.Network n:cm.getAllNetworks()){
+        for(android.net.Network n:ru.tools.Platform.snapshot(cm)){
             NetworkCapabilities caps=cm.getNetworkCapabilities(n);LinkProperties lp=cm.getLinkProperties(n);
             if(caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)&&lp!=null)
                 for(LinkAddress a:lp.getLinkAddresses())if(a.getAddress() instanceof Inet4Address&&a.getAddress().isSiteLocalAddress())ip=a.getAddress();

@@ -62,7 +62,10 @@ final class FrontPreview {
                     if(selected==null)continue;
                     Integer degrees=info.get(CameraCharacteristics.SENSOR_ORIENTATION);
                     ui.post(()->prepare(selected,degrees==null?0:degrees));
-                    if(!closed)manager.openCamera(id,callback,ui);
+                    if(!closed){
+                        if(Build.VERSION.SDK_INT>=28)manager.openCamera(id,ui::post,callback);
+                        else manager.openCamera(id,callback,ui);
+                    }
                     return;
                 }
             }catch(CameraAccessException|RuntimeException unavailable){/* report on UI thread */}
@@ -92,6 +95,11 @@ final class FrontPreview {
         matrix.postScale(scale*w/vw,scale*h/vh,vw/2,vh/2);
         view.setTransform(matrix);
     }
+    // Android 8.x has no SessionConfiguration or executor overload.
+    @SuppressWarnings("deprecation")
+    private void configureOreo(CameraDevice camera)throws CameraAccessException{
+        camera.createCaptureSession(Collections.singletonList(surface),configured,ui);
+    }
     private final CameraDevice.StateCallback callback=new CameraDevice.StateCallback(){
         @Override public void onOpened(CameraDevice cam){
             if(closed){cam.close();return;}
@@ -101,7 +109,7 @@ final class FrontPreview {
                 if(Build.VERSION.SDK_INT>=28){
                     cam.createCaptureSession(new SessionConfiguration(SessionConfiguration.SESSION_REGULAR,
                             Collections.singletonList(new OutputConfiguration(surface)),ui::post,configured));
-                }else cam.createCaptureSession(Collections.singletonList(surface),configured,ui);
+                }else configureOreo(cam);
             }catch(CameraAccessException|RuntimeException unavailable){failed();}
         }
         @Override public void onDisconnected(CameraDevice cam){if(cam!=device)cam.close();failed();}

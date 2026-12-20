@@ -32,7 +32,7 @@ class Timeline {
                 try{
                     source=f;voice=File.createTempFile("voice-",".m4a",a.getCacheDir());
                     player=new MediaPlayer();player.setDataSource(f.getPath());player.prepare();
-                    mic=android.os.Build.VERSION.SDK_INT>=31?new MediaRecorder(a):new MediaRecorder();mic.setAudioSource(1);mic.setOutputFormat(2);mic.setAudioEncoder(3);mic.setOutputFile(voice.getPath());mic.prepare();
+                    mic=ru.tools.Platform.recorder(a);mic.setAudioSource(1);mic.setOutputFormat(2);mic.setAudioEncoder(3);mic.setOutputFile(voice.getPath());mic.prepare();
                     AlertDialog d=new ru.tools.FieldDialog(a).setTitle("● Запись комментария").setMessage("Сохраните, чтобы свести звук с оригиналом.").setPositiveButton("Сохранить",(q,v)->stop(true)).setNegativeButton("Отмена",(q,v)->stop(false)).setOnCancelListener(q->stop(false)).show();
                     player.setOnCompletionListener(mp->{d.dismiss();stop(true);});mic.start();player.start();
                 }catch(Exception e){stop(false);a.toast("Проверьте доступ к микрофону");}

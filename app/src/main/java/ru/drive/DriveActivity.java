@@ -22,7 +22,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import static ru.drive.Library.*;
 
-public final class DriveActivity extends Activity {
+public final class DriveActivity extends ru.tools.BackActivity {
     static final int FULL=-1,AUTO=-2;
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     final Handler ui=new Handler(Looper.getMainLooper());
@@ -80,8 +80,9 @@ public final class DriveActivity extends Activity {
         super.onCreate(state);owner=profile(this);
         if(!allowed(this)){finish();return;}
         boolean dark=ru.atlas.one.SectionAppearance.mode(this)!=1;
-        bg=dark?0xff0d1723:0xfff3f6f8;card=dark?0xff1c2b3d:0xffffffff;
-        ink=dark?0xfff5f8ff:0xff122234;accent=dark?0xff6fe7cc:0xff006957;sub=dark?0xffa8bbce:0xff496275;
+        ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);
+        bg=palette.window;card=palette.card;
+        ink=palette.ink;accent=palette.accent;sub=palette.muted;
         ru.tools.SystemBars.colors(getWindow(),bg,bg);
         if(!dark)ru.tools.SystemBars.lightIconsOnDark(getWindow(),false,false);
         shell=row(true);shell.setBackgroundColor(bg);int pad=dp(15);shell.setPadding(pad,dp(10),pad,dp(10));
@@ -113,9 +114,10 @@ public final class DriveActivity extends Activity {
         });
         FrameLayout frame=new FrameLayout(this);
         about=label("",17,sub);about.setSingleLine(false);about.setGravity(Gravity.CENTER);about.setPadding(dp(14),0,dp(14),0);
-        about.setText("Подключение к медиатеке…");frame.addView(about);frame.addView(list);list.setEmptyView(about);
+        about.setCompoundDrawablesRelative(null,ru.atlas.one.Design.glyph(this,ru.atlas.one.R.drawable.atlas_car,accent,50),null,null);
+        about.setCompoundDrawablePadding(dp(14));about.setText("Подключение к медиатеке…");frame.addView(about,new FrameLayout.LayoutParams(FULL,AUTO,Gravity.CENTER));frame.addView(list);list.setEmptyView(about);
         shell.addView(frame,new LinearLayout.LayoutParams(FULL,0,1));
-        group=row(true);space(group,8);
+        group=row(true);group.setBackground(ru.atlas.one.Design.banner(this,palette,accent));group.setPadding(dp(12),dp(12),dp(12),dp(12));
         title=label("Выберите запись",19,ink);title.setTypeface(Typeface.DEFAULT_BOLD);
         group.addView(title,FULL,dp(30));line=label("Чтобы добавить аудио, нажмите +",14,sub);group.addView(line,FULL,dp(24));
         LinearLayout seek=row(false);slider=new SeekBar(this);slider.setMax(10000);
@@ -217,7 +219,7 @@ public final class DriveActivity extends Activity {
             }
         });
     }
-    @Override public void onBackPressed(){if(!folder.equals(DriveService.ROOT))show(DriveService.ROOT,"Коллекция");else finish();}
+    @Override public void navigateBack(){if(!folder.equals(DriveService.ROOT))show(DriveService.ROOT,"Коллекция");else finish();}
     void options(){
         List<String> names=new ArrayList<>();List<Runnable> tasks=new ArrayList<>();
         names.add("Единая очередь всех категорий"+(settings(this).getBoolean("allTracks",false)?" · вкл":" · выкл"));

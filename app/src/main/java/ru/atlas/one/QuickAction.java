@@ -1,6 +1,10 @@
 package ru.atlas.one;
 
 enum QuickAction {
+    PAIR("Сравнить два APK","два апк разрешения сертификаты"),
+    RECORD("Записать экран","запись экрана кадр"),
+    ROOMS("Свет комнаты","свет комнаты управление лентами"),
+    JAVA("Java-центр","jar jad class swing j2me midlet эмулятор игры ява java редактор консоль"),
     VERSIONS("Версии файлов","восстановить копия история снимок"),
     HASH("Проверить несколько файлов","пакетная массовая проверка целостность sha256 sha-256 хеш"),
     SYNC("Сверить папки","двусторонняя синхронизация мост"),
@@ -19,6 +23,7 @@ enum QuickAction {
     QuickAction(String title,String keywords){this.title=title;index=Section.normalize(title+" "+keywords);}
     Section owner(){
         switch(this){
+            case PAIR:return Section.PACKAGE;case RECORD:return Section.CAPTURE;case ROOMS:return Section.LIGHT;
             case VERSIONS:return Section.FILES;
             case HASH:return Section.DISK;
             case SYNC:return Section.BRIDGE;

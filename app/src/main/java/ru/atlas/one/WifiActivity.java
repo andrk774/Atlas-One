@@ -126,8 +126,8 @@ public final class WifiActivity extends Activity {
     }
     private void hero(){
         LinearLayout card=line(false);pad(card,14,15);
-        GradientDrawable surface=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff163a3c,0xff172331});
-        surface.setCornerRadius(dp(23));surface.setStroke(dp(1),0xff295054);card.setBackground(surface);
+        OnePalette palette=new OnePalette(this);
+        card.setBackground(Design.banner(this,palette,palette.accent));
         LinearLayout top=line(true);
         ImageView wifi=icon(R.drawable.one_wifi,TEAL,10);wifi.setBackground(shape(0xff22504e,16));
         top.addView(wifi,dp(48),dp(48));gap(top,12);

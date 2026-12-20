@@ -9,6 +9,7 @@ import static ru.unity.UnityFile.*;
 /** Restore original files only. Guessed code never enters the Unity import path. */
 final class UnityWorkspace {
     interface Writer {void write(String name,byte[] bytes)throws IOException;}
+    final CSharpStructure structure=new CSharpStructure();
     private final ProjectLayout layout;
     private final Writer writer;
     private final Map<String,String> byPath=new HashMap<>(),owners=new HashMap<>();
@@ -92,6 +93,7 @@ final class UnityWorkspace {
         if(relative.equals("ProjectSettings/ProjectVersion.txt"))version=true;
         if(relative.equals("Packages/manifest.json"))packages=true;
         index(relative,data);
+        structure.unity(relative,data);
     }
     void finish()throws IOException{
         StringBuilder report=new StringBuilder("\ufeffСтатус\tДокумент\tGUID\tНазначение\n");
@@ -113,11 +115,12 @@ final class UnityWorkspace {
             }
         }
         skipped=unscanned.size();issues=duplicate.size();
+        if(structure.available())writer.write("STRUCTURE.tsv",structure.report(owners,duplicate));
         writer.write("LINKS.tsv",report.toString().getBytes(StandardCharsets.UTF_8));
     }
     private static String cell(String s){return s.replaceAll("[\\p{Cntrl}\\p{Cf}\\p{Zl}\\p{Zp}]","_");}
     String summary(){
-        return "UnityProject — сохранённые оригиналы. Файлов "+files+", исходников "+recovered+", сцен "+scenes+
+        return structure.summary()+"UnityProject — сохранённые оригиналы. Файлов "+files+", исходников "+recovered+", сцен "+scenes+
             ".\nProjectVersion.txt "+(version?"найден":"отсутствует")+", Packages/manifest.json "+(packages?"найден":"отсутствует")+
             ".\nLINKS.tsv — ссылки GUID в текстовых файлах. Найдено "+links+", без однозначной цели "+missing+
             ", повторов GUID "+issues+", не проверено документов "+skipped+".\nКонфликтов путей "+conflicts+
