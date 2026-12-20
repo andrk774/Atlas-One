@@ -35,6 +35,7 @@ jobs:
           (cd tests/idle032 && python3 -B -m unittest discover)
           (cd tests/device && python3 -B -m unittest discover)
           ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest \
+            --tests ru.volna.GuideTest --tests ru.atlas.one.Release32Test --tests ru.unity.Skin32Test \
             --tests ru.atlas.one.JavaCenterTest --tests ru.atlas.one.PocketVMTest \
             --tests ru.kadr.PreviewTest --tests ru.paket.PlatformFixTest --tests ru.kadr.RecordingCheckTest --tests ru.atlas.one.Release24Test \
             --tests ru.kadr.ClockTest --tests ru.kadr.StopTest --tests ru.most.TransferStopTest \

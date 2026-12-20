@@ -1,0 +1,7 @@
+plugins { id 'java-library' }
+
+// This module is loaded only by JVM tests. Compile against the full JDK.
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}

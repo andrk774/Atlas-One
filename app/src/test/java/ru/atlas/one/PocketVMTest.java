@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.jar.*;
-import javax.tools.ToolProvider;
+import ru.atlas.testing.HostJdk;
 import static org.junit.Assert.*;
 import static ru.atlas.one.JavaLibrary.*;
 
@@ -17,7 +17,7 @@ public class PocketVMTest {
     File compiled(String body,int release)throws Exception{
         File d=tmp.newFolder();File src=new File(d,"Hello.java");
         Files.write(src.toPath(),("public class Hello { public static void main(String[] a) {"+body+"} }").getBytes(StandardCharsets.UTF_8));
-        assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,"--release",String.valueOf(release),src.getPath()));
+        assertEquals(0,HostJdk.compile("--release",String.valueOf(release),src.getPath()));
         return new File(d,"Hello.class");
     }
     File demo(){
@@ -251,7 +251,7 @@ public class PocketVMTest {
                 "public class "+names[k]+(k==6?" extends javax.microedition.midlet.MIDlet":"")+"{"+bodies[k]+"}";
             Files.write(file.toPath(),src.getBytes(StandardCharsets.UTF_8));args.add(file.getPath());
         }
-        assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,args.toArray(new String[0])));
+        assertEquals(0,HostJdk.compile(args.toArray(new String[0])));
         ByteArrayOutputStream b=new ByteArrayOutputStream();
         try(JarOutputStream jar=new JarOutputStream(b)){
             for(String file:new String[]{"TestGame.class","Board.class"}){

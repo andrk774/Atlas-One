@@ -1,5 +1,6 @@
 package ru.volna;
 import org.junit.Test;
+import ru.atlas.testing.HostJdk;
 import java.io.*;
 import java.time.Instant;
 import java.util.zip.*;
@@ -29,13 +30,7 @@ public class GuideTest{
         Gif gif=new Gif(stream,64,64);
         int[] pixels=new int[4096];java.util.Arrays.fill(pixels,0xffff0000);
         gif.frame(pixels,64,64);java.util.Arrays.fill(pixels,0xff0000ff);gif.frame(pixels,64,64);gif.end();
-        javax.imageio.ImageReader reader=javax.imageio.ImageIO.getImageReadersByFormatName("gif").next();
-        try(javax.imageio.stream.ImageInputStream data=javax.imageio.ImageIO.createImageInputStream(new ByteArrayInputStream(stream.toByteArray()))){
-            reader.setInput(data);
-            assertEquals(2,reader.getNumImages(true));
-            assertEquals(0xffff0000,reader.read(0).getRGB(63,63));
-            assertEquals(0xff0000ff,reader.read(1).getRGB(63,63));
-        }finally{reader.dispose();}
+        assertArrayEquals(new int[]{0xffff0000,0xff0000ff},HostJdk.gifPixels(stream.toByteArray(),63,63));
     }
     @Test public void xmltvAndGzip()throws Exception{
         long start=Instant.parse("2025-01-03T09:00:00Z").toEpochMilli();
