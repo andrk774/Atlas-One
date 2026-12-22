@@ -47,8 +47,9 @@ final class Sequences {
         if(rule.when>RuleFile.CLOCK&&(!Boolean.FALSE.equals(before.active(rule))||!Boolean.TRUE.equals(after.active(rule))))
             return "Событие не совпало с «"+RuleFile.trigger(rule.when,rule.parameter)+"».";
         Boolean test=after.condition(rule.condition);
-        String branch=Boolean.TRUE.equals(test)?"Тогда · "+RulesPage.THEN[rule.task]+describe(tail):
-            test==null?"Нет данных":"Иначе · "+RulesPage.ELSE[rule.alternate];
+        if(test==null)return RulesPage.IF[rule.condition]+" • нет данных. Действия пропущены.";
+        String branch=test?"Тогда · "+RulesPage.THEN[rule.task]+describe(tail):
+            "Иначе · "+RulesPage.ELSE[rule.alternate];
         return RulesPage.IF[rule.condition]+" • "+(Boolean.TRUE.equals(test)?"да":"нет")+"\n"+branch;
     }
 }

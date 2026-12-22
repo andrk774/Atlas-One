@@ -5,7 +5,7 @@ from pathlib import Path
 def check(device_page,abi,version,hashes,expected):
     if str(device_page).strip()!='16384':raise ValueError('Нужен размер страницы 16384')
     if 'arm64-v8a' not in abi.split(','):raise ValueError('Нет ABI ARM64')
-    if version!='0.32-preview':raise ValueError('Другая версия')
+    if version!='0.32.1-preview':raise ValueError('Другая версия')
     if not expected or hashes!=[expected]:raise ValueError('Неверный или составной APK')
     return {'version':version,'page_bytes':16384,'abi':'arm64-v8a','sha256':expected,
             'scope':'Проверена среда и идентичность установки. Функции нужно проверять отдельно.'}

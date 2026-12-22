@@ -30,6 +30,27 @@ public class FileManager30Test {
     }
     private String read(File file)throws Exception{return new String(Files.readAllBytes(file.toPath()),"UTF-8");}
 
+    private String compareText(String original,String revised)throws Exception{
+        File f=create("compare.txt",original),store=new File(app.getNoBackupFilesDir(),"snapshots");
+        AutoVersions.manual(app,f);create("compare.txt",revised);AutoVersions.manual(app,f);
+        List<FileHistory.Version> copies=FileHistory.list(store,f);
+        assertEquals(2,copies.size());
+        return FileHistory.compare(copies.get(0),copies.get(1));
+    }
+    @Test public void insertedTextDoesNotReplaceTail()throws Exception{
+        String diff=compareText("intro\nretained\nend","intro\nline1\nline2\nretained\nend");
+        assertTrue(diff,diff.contains("line1")&&diff.contains("line2"));
+        assertFalse(diff,diff.contains("retained"));
+    }
+    @Test public void validReplacementCharacterIsText()throws Exception{
+        String diff=compareText("word \uFFFD","amended");
+        assertTrue(diff,diff.contains("amended")&&diff.contains("word"));
+    }
+    @Test public void showLateColumnDifference()throws Exception{
+        String prefix="z".repeat(750);
+        String diff=compareText(prefix+"BEFORE",prefix+"AFTER");
+        assertTrue(diff,diff.contains("BEFORE")&&diff.contains("AFTER"));
+    }
     @Test public void compareTwoSnapshots()throws Exception{
         File f=create("revision.txt","old\nunchanged"),store=new File(app.getNoBackupFilesDir(),"snapshots");
         AutoVersions.manual(app,f);create("revision.txt","new\nunchanged");AutoVersions.manual(app,f);

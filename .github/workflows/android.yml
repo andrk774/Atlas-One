@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main, preview-0.32]
+    branches: [main, preview-0.32, preview-0.32.1]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -35,6 +35,7 @@ jobs:
           (cd tests/idle032 && python3 -B -m unittest discover)
           (cd tests/device && python3 -B -m unittest discover)
           ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest \
+            --tests ru.atlas.one.Repair321Test --tests ru.volna.Timeline321Test --tests ru.atlas.FileManager30Test \
             --tests ru.volna.GuideTest --tests ru.atlas.one.Release32Test --tests ru.unity.Skin32Test \
             --tests ru.atlas.one.JavaCenterTest --tests ru.atlas.one.PocketVMTest \
             --tests ru.kadr.PreviewTest --tests ru.paket.PlatformFixTest --tests ru.kadr.RecordingCheckTest --tests ru.atlas.one.Release24Test \

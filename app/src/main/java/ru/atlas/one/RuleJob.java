@@ -54,13 +54,18 @@ public final class RuleJob extends JobService {
         edit.putBoolean(key,active);
         return entered;
     }
+    // A slot saved as both a draft and an enabled rule by an older version
+    // stays off until the user explicitly saves the draft.
+    private static int scheduledCode(SharedPreferences db,int slot){
+        return db.contains("draft"+slot)?0:db.getInt("rule"+slot,0);
+    }
     public static void recover(Context c){
         SharedPreferences prefs=c.getSharedPreferences("atlas.rules",0);
         Set<Integer> scheduled=new HashSet<>();
         for(JobInfo j:c.getSystemService(JobScheduler.class).getAllPendingJobs())scheduled.add(j.getId());
         for(int i=0;i<Sequences.MAX;i++){
             if(!prefs.contains("rule"+i)&&!scheduled.contains(RulesPage.BASE+i))continue;
-            int code=prefs.getInt("rule"+i,0);
+            int code=scheduledCode(prefs,i);
             JobScheduler scheduler=c.getSystemService(JobScheduler.class);
             JobInfo existing=scheduler.getPendingJob(RulesPage.BASE+i);
             if(!RuleFile.validCode(code)||code/10000%100==0||BackgroundPage.paused(c,0)){if(existing!=null)scheduler.cancel(RulesPage.BASE+i);continue;}
@@ -70,17 +75,17 @@ public final class RuleJob extends JobService {
     }
     @Override public boolean onStartJob(JobParameters params){
         int slot=params.getJobId()-RulesPage.BASE;
-        int value=getSharedPreferences("atlas.rules",0).getInt("rule"+slot,0);
+        int value=scheduledCode(getSharedPreferences("atlas.rules",0),slot);
         if(!RuleFile.validCode(value)||value/10000%100==0||BackgroundPage.paused(this,0))return false;
         FutureTask<Void> f=new FutureTask<Void>(()->{
             SharedPreferences db=getSharedPreferences("atlas.rules",0);
-            if(value!=db.getInt("rule"+slot,0)||BackgroundPage.paused(this,0))return null;
+            if(value!=scheduledCode(db,slot)||BackgroundPage.paused(this,0))return null;
             RuleFile rule=new RuleFile(value,db.getInt("else"+slot,0));
             RuleSignal signal=RuleSignal.read(this,rule.bluetooth());
             long now=System.currentTimeMillis(),due=db.getLong("due"+slot,0);
             SharedPreferences.Editor edit=db.edit().putLong("due"+slot,now+RulesPage.MINUTES[rule.when]*60000L);
             boolean fire=record(rule,slot,db,edit,now,signal,false);
-            if(Thread.currentThread().isInterrupted()||value!=db.getInt("rule"+slot,0)||BackgroundPage.paused(this,0))return null;
+            if(Thread.currentThread().isInterrupted()||value!=scheduledCode(db,slot)||BackgroundPage.paused(this,0))return null;
             edit.apply();
             if(fire)evaluate(this,slot,rule.condition,rule.task,rule.alternate,signal,
                 rule.when>=RuleFile.CLOCK?RuleFile.trigger(rule.when,rule.parameter):
@@ -108,17 +113,23 @@ public final class RuleJob extends JobService {
     }
     static void restore(Context c)throws Exception{
         JSONObject obj=new JSONObject(c.getSharedPreferences("atlas.rules",0).getString("desktop",""));
-        SharedPreferences.Editor e=c.getSharedPreferences("atlas.one.launcher",0).edit();
+        SharedPreferences home=c.getSharedPreferences(SettingsTransfer.HOME,0);
+        if(LayoutProfiles.locked(home))throw new IOException("Сначала разблокируйте раскладку на главном экране");
+        JSONObject effective=new JSONObject(LayoutProfiles.snapshot(home,true));
+        SharedPreferences.Editor e=home.edit();
         Iterator<String> keys=obj.keys();
         while(keys.hasNext()){
             String key=keys.next();if(!allowed(key))continue;
             Object v=obj.get(key);
-            if(v==JSONObject.NULL)e.remove(key);
-            else if(v instanceof Integer)e.putInt(key,(Integer)v);
+            if(v==JSONObject.NULL){effective.remove(key);e.remove(key);continue;}
+            if(!SettingsTransfer.valid(key,v,true))throw new IOException("Повреждена копия рабочего стола");
+            effective.put(key,v);
+            if(v instanceof Integer)e.putInt(key,(Integer)v);
             else if(v instanceof Boolean)e.putBoolean(key,(Boolean)v);
             else if(v instanceof String)e.putString(key,(String)v);
         }
-        e.apply();
+        if(!SettingsTransfer.hasVisibleSection(effective))throw new IOException("В копии скрыты все разделы");
+        e.remove("layout.undo").apply();
     }
     static String perform(Context c,int condition,int task)throws Exception{
         return perform(c,condition,task,0);
@@ -129,7 +140,8 @@ public final class RuleJob extends JobService {
     private static String perform(Context c,int condition,int task,int otherwise,RuleSignal signal)throws Exception{
         int battery=signal.battery;boolean wifi=signal.wifi;
         Boolean matches=signal.condition(condition);
-        if(matches==null)return "Пропуск • Bluetooth недоступен. Проверьте разрешение.";
+        if(matches==null)return condition==3?"Пропуск • уровень заряда неизвестен.":
+            "Пропуск • Bluetooth недоступен. Проверьте разрешение.";
         if(!matches){
             if(otherwise<1||otherwise>3)return "Пропуск • условие не выполнено";
             return "Иначе · "+perform(c,0,otherwise-1,0,signal);

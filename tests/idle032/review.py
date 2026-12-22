@@ -199,11 +199,16 @@ def check(folder, instant=None):
                     trace.append(beat)
             require(bool(trace), 'no monitoring heartbeat')
             if finished:
-                require(bool(trace) and beat['stage'] == 'complete' and beat.get('observer_exit') == 0
-                        and beat.get('samples') == TOTAL and beat.get('emulator_exit') is None, 'no terminal heartbeat')
-                if trace and start:
-                    require(dt(trace[0]['updated_utc']) <= start and
-                            (dt(beat['updated_utc']) - dt(trace[-1]['updated_utc'])).total_seconds() <= 180,
+                terminal = bool(trace) and beat['stage'] == 'complete'
+                require(terminal and beat.get('observer_exit') == 0 and beat.get('samples') == TOTAL
+                        and beat.get('emulator_exit') is None and beat.get('emulator_pid') == meta['emulator_pid']
+                        and beat.get('observer_pid') == meta['observer_pid'], 'no terminal heartbeat')
+                if terminal and start and previous:
+                    end = dt(beat['updated_utc'])
+                    seconds = (end - dt(trace[-1]['updated_utc'])).total_seconds()
+                    delta = beat['monotonic_s'] - trace[-1]['monotonic_s']
+                    require(dt(trace[0]['updated_utc']) <= start and previous[1] <= end <= clock and
+                            0 < seconds <= 180 and 0 < delta <= 180 and abs(seconds-delta) <= 60,
                             'incomplete supervisor history')
         except (OSError, TypeError, ValueError, KeyError):
             require(False, 'missing or corrupt heartbeat')

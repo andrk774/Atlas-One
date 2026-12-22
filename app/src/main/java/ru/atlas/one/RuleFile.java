@@ -73,7 +73,7 @@ final class RuleFile {
     int add(SharedPreferences db)throws IOException{
         int n=0;while(n<Sequences.MAX&&(db.contains("rule"+n)||db.contains("draft"+n)||db.contains("name"+n)||db.contains("tail"+n)))n++;
         if(n==Sequences.MAX)throw new IOException("Все 48 мест заняты. Освободите одно.");
-        if(!db.edit().putInt("draft"+n,code).putInt("else"+n,alternate).commit())throw new IOException("Не удалось записать сценарий");
+        if(!db.edit().remove("resume"+n).putInt("draft"+n,code).putInt("else"+n,alternate).commit())throw new IOException("Не удалось записать сценарий");
         return n;
     }
 }

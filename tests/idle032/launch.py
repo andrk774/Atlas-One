@@ -3,7 +3,7 @@ import contextlib, argparse, re, datetime as dt, fcntl, hashlib, json, os, shuti
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
-ROOT=Path(os.environ.get("ATLAS_DIST",HERE.parents[1].with_name("Atlas-One-032-Dist")))
+ROOT=Path(os.environ.get("ATLAS_DIST",HERE.parents[1].with_name("Atlas-One-0321-Dist")))
 APK=ROOT/'Atlas-One-universal.apk'
 def expected():
     f=ROOT/'SHA256SUMS.txt'
@@ -18,8 +18,8 @@ SDK=Path(os.environ.get('ATLAS_SDK','/tmp/sdk'))
 ADB=[str(SDK/'platform-tools/adb'),'-P','5092']
 PHONE=ADB+['-s',SERIAL]
 SCRATCH=Path(os.environ.get("ATLAS_SCRATCH","/dev/shm"))
-VERSION="0.32-preview"
-VERSION_CODE=35
+VERSION="0.32.1-preview"
+VERSION_CODE=36
 def ref_hash():
     with APK.open('rb') as stream:
         actual=hashlib.file_digest(stream,'sha256').hexdigest()

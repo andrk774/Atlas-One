@@ -34,6 +34,46 @@ class ObservationTest(unittest.TestCase):
             writer.writerows(self.rows)
         return validate(self.root, self.sha, self.now)[0]
 
+    def test_terminal_in_future(self):
+        self.now -= timedelta(hours=1)
+        self.assertTrue(self.check())
+
+    def test_missing_utc_day(self):
+        self.rows[-1]['utc']=(self.now-timedelta(seconds=1)).isoformat()
+        self.assertTrue(self.check())
+
+    def test_zero_process(self):
+        self.status['pid']='0'
+        for r in self.rows:r['pid']='0'
+        self.assertTrue(self.check())
+
+    def test_truncated_csv(self):
+        self.check()
+        file=self.root/'samples.csv'
+        file.write_bytes(file.read_bytes().rstrip(b'\r\n'))
+        self.assertTrue(validate(self.root,self.sha,self.now)[0])
+
+    def test_fresh_status_does_not_mask_stale_sample(self):
+        self.rows=self.rows[:1]
+        self.status.update(samples=1,elapsed_s=0,max_gap_s=0,last_pss_kib=4000,max_pss_kib=4000,
+                           status='running',updated_utc=(self.start+timedelta(seconds=190)).isoformat())
+        self.now=self.start+timedelta(seconds=191)
+        self.assertIn('нет свежих замеров',self.check())
+
+    def test_legacy_status_keeps_start_evidence(self):
+        for key in ('package','expected_sha256','final_sha256'):
+            self.status.pop(key)
+        self.rows=self.rows[:9]
+        self.status.update(samples=9,elapsed_s=960,status='running',
+                           updated_utc=self.rows[-1]['utc'],last_pss_kib=4008,max_pss_kib=4008)
+        self.assertTrue(self.check())
+        errors,summary=validate(self.root,self.sha,self.now)
+        self.assertEqual('interrupted',summary['effective_status'])
+        self.assertEqual(712,summary['remaining_samples'])
+        self.assertTrue(summary['initial_sha256_matches'])
+        self.assertIsNone(summary['final_sha256_matches'])
+        self.assertIn('нет свежих замеров',errors)
+
     def test_matching(self):
         self.assertEqual([], self.check())
 

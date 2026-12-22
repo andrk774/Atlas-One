@@ -70,11 +70,23 @@ public class Schedule extends JobService {
     }
     static String timeline(long start,long end){
         java.text.SimpleDateFormat stamp=new java.text.SimpleDateFormat("dd.MM  HH:mm",Locale.ROOT);
-        Calendar a=Calendar.getInstance();a.setTimeInMillis(start);
-        int begin=a.get(Calendar.HOUR_OF_DAY),span=(int)Math.max(1,Math.min(24,(end-start+3599999)/3600000));
-        StringBuilder line=new StringBuilder();
-        for(int n=0;n<24;n++)line.append(n>=begin&&n<begin+span?"▰":"·");
-        return stamp.format(new Date(start))+" – "+stamp.format(new Date(end))+"\n"+line;
+        StringBuilder label=new StringBuilder(stamp.format(new Date(start))+" – "+stamp.format(new Date(end)));
+        if(end<=start)return label.toString();
+        java.time.ZoneId zone=java.time.ZoneId.systemDefault();
+        java.time.ZonedDateTime hour=java.time.Instant.ofEpochMilli(start).atZone(zone).truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+        java.time.LocalDate date=null;
+        char[] line=new char[24];
+        // The interval is half-open. Iterate real hours so skipped/repeated local hours follow DST.
+        for(int i=0;hour.toInstant().toEpochMilli()<end;i++,hour=hour.plusHours(1)){
+            if(i==72){label.append("\n").append(line);return label.append("\n…").toString();}
+            if(!hour.toLocalDate().equals(date)){
+                if(date!=null)label.append("\n").append(line);
+                date=hour.toLocalDate();
+                Arrays.fill(line,'·');
+            }
+            line[hour.getHour()]='▰';
+        }
+        return label.append("\n").append(line).toString();
     }
     static void list(Home h){
         JobScheduler jobs=h.getSystemService(JobScheduler.class);

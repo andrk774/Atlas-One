@@ -117,6 +117,10 @@ public final class SettingsTransfer extends SheetPage {
         }
         return root;
     }
+    static boolean hasVisibleSection(JSONObject data){
+        for(Section s:Section.values())if(!Boolean.TRUE.equals(data.opt("hide."+s.name())))return true;
+        return false;
+    }
     static boolean valid(String key,Object value,boolean home){
         if(!home){
             return Sequences.valid(key,value);
@@ -131,7 +135,7 @@ public final class SettingsTransfer extends SheetPage {
                     String k=it.next();
                     if(!RuleJob.allowed(k)||!valid(k,o.get(k),true))return false;
                 }
-                return true;
+                return hasVisibleSection(o);
             }catch(Exception bad){return false;}
         }
         if(!RuleJob.allowed(key))return false;
@@ -163,6 +167,14 @@ public final class SettingsTransfer extends SheetPage {
             if(!(desktop?home:rules)||!root.has(name))continue;
             SharedPreferences db=c.getSharedPreferences(name,0);
             SharedPreferences.Editor edit=db.edit();if(desktop)edit.remove("layout.undo");JSONObject group=root.getJSONObject(name);
+            if(desktop){
+                if(!hasVisibleSection(group))throw new IOException("В профиле скрыты все разделы");
+            }else{
+                for(int slot=0;slot<Sequences.MAX;slot++){
+                    if(group.has("rule"+slot)&&group.has("draft"+slot))
+                        throw new IOException("У сценария одновременно заданы активная версия и черновик");
+                }
+            }
             for(String key:db.getAll().keySet())if(desktop?desktopKey(key):key.matches(Sequences.KEY))edit.remove(key);
             for(Iterator<String> it=group.keys();it.hasNext();){
                 String k=it.next();Object v=group.get(k);
@@ -175,7 +187,7 @@ public final class SettingsTransfer extends SheetPage {
             for(Iterator<String> it=group.keys();it.hasNext();)restore.remove(it.next());
             for(Map.Entry<String,?> old:db.getAll().entrySet()){
                 String k=old.getKey();Object v=old.getValue();
-                if(!(desktop?desktopKey(k):k.matches(Sequences.KEY)))continue;
+                if(!(desktop?desktopKey(k)||k.equals("layout.undo"):k.matches(Sequences.KEY)))continue;
                 if(v instanceof Integer)restore.putInt(k,(Integer)v);
                 else if(v instanceof Boolean)restore.putBoolean(k,(Boolean)v);
                 else if(v instanceof String)restore.putString(k,(String)v);

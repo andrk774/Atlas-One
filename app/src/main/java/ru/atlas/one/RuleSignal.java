@@ -46,6 +46,7 @@ final class RuleSignal {
     }
     Boolean condition(int type){
         switch(type){
+            case 3:return battery<0||battery>100?null:battery>=50;
             case 5:return bluetooth;
             case 6:return bluetooth==null?null:!bluetooth;
             case 7:return audio;

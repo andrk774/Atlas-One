@@ -63,6 +63,27 @@ class Reliability(unittest.TestCase):
         self.assertIn(reason, result['errors'])
         return result
 
+    # Use the same complete synthetic run and alter only its final heartbeat.
+    def terminal(self,**fields):
+        self.complete()
+        lines=self.beats.read_text().splitlines()
+        end=json.loads(lines[-1])
+        end.update(fields)
+        lines[-1]=json.dumps(end)
+        self.beats.write_text('\n'.join(lines)+'\n')
+
+    def test_terminal_before_last_sample(self):
+        self.terminal(updated_utc=(self.epoch+timedelta(seconds=86390)).isoformat())
+        self.reject('incomplete supervisor history')
+
+    def test_terminal_monotonic_gap(self):
+        self.terminal(monotonic_s=87000)
+        self.reject('incomplete supervisor history')
+
+    def test_terminal_wrong_worker(self):
+        self.terminal(observer_pid=987654)
+        self.reject('no terminal heartbeat')
+
     def test_full_day_simulated(self):
         self.complete()
         result = self.report()

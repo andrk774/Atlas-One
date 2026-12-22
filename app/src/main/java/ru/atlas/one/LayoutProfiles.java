@@ -25,13 +25,14 @@ final class LayoutProfiles {
         try{
             int old=p.getInt("layout.active",0);
             JSONObject o=new JSONObject(p.getString(full?"layout."+index:"layout.undo","{}"));
+            if(!SettingsTransfer.hasVisibleSection(o))return false;
             SharedPreferences.Editor edit=p.edit().remove("layout.undo");
             if(full)edit.putInt("layout.active",index).putString("layout."+old,snapshot(p,true));
             JSONObject current=new JSONObject(snapshot(p,full));
             for(Iterator<String> it=current.keys();it.hasNext();)edit.remove(it.next());
             for(Iterator<String> it=o.keys();it.hasNext();){
                 String k=it.next();Object v=o.get(k);
-                if(!SettingsTransfer.valid(k,v,true))return false;
+                if(!RuleJob.allowed(k)||!SettingsTransfer.valid(k,v,true))return false;
                 if(v instanceof Integer)edit.putInt(k,(Integer)v);
                 else if(v instanceof Boolean)edit.putBoolean(k,(Boolean)v);
                 else edit.putString(k,(String)v);

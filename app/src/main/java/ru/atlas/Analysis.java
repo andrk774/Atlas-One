@@ -12,7 +12,8 @@ final class Analysis {
         for(int i=0;i<Math.max(x.length,y.length);i++){
             String old=i<x.length?x[i]:null,next=i<y.length?y[i]:null;
             if(Objects.equals(old,next))continue;
-            if(++count<=6)out.append("Строка ").append(i+1).append("\n− ").append(shorten(old)).append("\n+ ").append(shorten(next)).append("\n");
+            int changed=FileHistory.commonPrefix(old,next);
+            if(++count<=6)out.append("Строка ").append(i+1).append("\n− ").append(FileHistory.fragment(old,changed,120)).append("\n+ ").append(FileHistory.fragment(next,changed,120)).append("\n");
         }
         return out+"Различий по номерам строк • "+count;
     }

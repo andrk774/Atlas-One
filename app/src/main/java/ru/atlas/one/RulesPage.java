@@ -40,7 +40,7 @@ public final class RulesPage extends SheetPage {
         page.addView(graph,-1,-2);
         action("Название и последовательность",this::sequence);
         action("Три ближайших запуска",()->info("Расписание",Sequences.next(current(),java.time.ZonedDateTime.now(),
-            prefs.getInt("rule"+slot,-1)==current().code?prefs.getLong("due"+slot,0):0)));
+            !prefs.contains("draft"+slot)&&prefs.getInt("rule"+slot,-1)==current().code?prefs.getLong("due"+slot,0):0)));
         action("Проверить на примере",()->choose("Событие",new String[]{"Заряд снизился до 15 %","Отключение Wi-Fi","Гарнитура подключена","Гарнитура отключена","Заряд вырос до 95 %","Подключение Wi-Fi"},i->{
             RuleSignal before=new RuleSignal(i==4?10:100,i==4,i!=5,i==3,i==3);
             RuleSignal after=new RuleSignal(i==0?15:i==4?95:100,i==4,i!=1,i==2,i==2);
@@ -83,7 +83,8 @@ public final class RulesPage extends SheetPage {
             RuleJob.clearState(edit,slot);edit.remove("name"+slot).remove("tail"+slot).remove("resume"+slot).apply();load(slot);
         }));
         action("Вернуть настройки рабочего стола",()->confirm("Восстановить настройки?","Будет применена последняя локальная копия.",()->{
-            try{RuleJob.restore(this);status.setText("Откройте главный экран заново");}catch(Exception e){status.setText("Нет доступной копии");}
+            try{RuleJob.restore(this);status.setText("Откройте главный экран заново");}catch(java.io.IOException e){status.setText(e.getMessage());}
+            catch(Exception e){status.setText("Нет доступной копии");}
         }));
         action("Зашифрованная копия настроек",()->startActivity(new Intent(this,SettingsTransfer.class)));
         load(state==null?0:state.getInt("slot"));
@@ -131,7 +132,7 @@ public final class RulesPage extends SheetPage {
         int size=7;
         for(int i=6;i<Sequences.MAX;i++)if(prefs.contains("rule"+i)||prefs.contains("name"+i)||prefs.contains("draft"+i)||prefs.contains("tail"+i))size=Math.min(Sequences.MAX,i+2);
         String[] out=new String[size];
-        for(int i=0;i<out.length;i++)out[i]=Sequences.name(prefs,i)+(prefs.contains("rule"+i)?" • активен":prefs.contains("draft"+i)?" • черновик":"");
+        for(int i=0;i<out.length;i++)out[i]=Sequences.name(prefs,i)+(prefs.contains("draft"+i)?" • черновик":prefs.contains("rule"+i)?" • активен":"");
         return out;
     }
     void info(String title,String text){new FieldDialog(this).setTitle(title).setMessage(text).setPositiveButton("Закрыть",null).show();}
@@ -155,7 +156,7 @@ public final class RulesPage extends SheetPage {
         })).setNegativeButton("Закрыть",null).show();
     }
     void load(int n){
-        slot=n;int value=prefs.getInt("rule"+slot,prefs.getInt("draft"+slot,0));
+        slot=n;int value=prefs.getInt("draft"+slot,prefs.getInt("rule"+slot,0));
         try{
             RuleFile rule=new RuleFile(value,prefs.getInt("else"+n,0));
             when=rule.when;parameter=rule.parameter;condition=rule.condition;task=rule.task;

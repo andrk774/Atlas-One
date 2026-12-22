@@ -39,7 +39,17 @@ public class Appearance31Test {
     private void screen(Class<? extends Activity> cls,String id,int w,int h)throws Exception{
         try(org.robolectric.android.controller.ActivityController<? extends Activity> c=Robolectric.buildActivity(cls).setup()){
             Activity a=c.get();assertFalse(id,a.isFinishing());
-            draw(a.findViewById(android.R.id.content),w,h,id);
+            View root=a.findViewById(android.R.id.content);
+            if(cls==Section.PACKAGE.screen){
+                // Scanning runs on a real worker. Advancing the UI looper alone
+                // can capture an empty loading page on a busy host.
+                for(int attempt=0;attempt<150&&OneTest.find(root,"Сканирование…")!=null;attempt++){
+                    Thread.sleep(20);
+                    OneTest.waitUi();
+                }
+                assertNull(id+" scan timed out",OneTest.find(root,"Сканирование…"));
+            }
+            draw(root,w,h,id);
         }
     }
     private void pages(String style,String prefix)throws Exception{

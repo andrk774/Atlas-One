@@ -81,21 +81,76 @@ final class FileHistory {
         }
         if(a.hash.equals(b.hash))return out+"Содержимое одинаковое";
         if(Math.max(a.file.length(),b.file.length())>524288)return out+"Для построчного просмотра выберите текст до 512 КиБ";
-        String x=new String(Files.readAllBytes(a.file.toPath()),"UTF-8"),y=new String(Files.readAllBytes(b.file.toPath()),"UTF-8");
-        if(x.indexOf(0)>=0||y.indexOf(0)>=0||x.contains("�")||y.contains("�"))return out+"Двоичные данные или другая кодировка";
+        String x,y;
+        try{
+            x=readText(a.file);
+            y=readText(b.file);
+        }catch(java.nio.charset.CharacterCodingException invalid){
+            return out+"Двоичные данные или другая кодировка";
+        }
+        if(x.indexOf(0)>=0||y.indexOf(0)>=0)return out+"Двоичные данные или другая кодировка";
         try(BufferedReader one=new BufferedReader(new StringReader(x));BufferedReader two=new BufferedReader(new StringReader(y))){
-            int differences=0;
-            for(int i=1;;i++){
-                String l=one.readLine(),r=two.readLine();if(l==null&&r==null)break;
-                if(Objects.equals(l,r))continue;
+            Deque<String> old=new ArrayDeque<>(),next=new ArrayDeque<>();
+            int differences=0,left=1,right=1;
+            while(true){
+                fill(old,one,1);
+                fill(next,two,1);
+                if(old.isEmpty()&&next.isEmpty())break;
+                if(Objects.equals(old.peek(),next.peek())){
+                    old.remove();next.remove();left++;right++;
+                    continue;
+                }
                 if(++differences>150||out.length()>32000){out.append("… показано начало различий");break;}
-                out.append("Строка ").append(i).append("\n");
-                if(l!=null)out.append("− ").append(l.substring(0,Math.min(512,l.length()))).append("\n");
-                if(r!=null)out.append("+ ").append(r.substring(0,Math.min(512,r.length()))).append("\n");
+                // Bounded lookahead resynchronises short insertions and deletions.
+                fill(old,one,33);
+                fill(next,two,33);
+                int deleted=distance(old,next.peek()),inserted=distance(next,old.peek());
+                String l=inserted<deleted?null:old.poll();
+                String r=deleted<inserted?null:next.poll();
+                out.append("Строка ").append(l==null?right:left);
+                if(l!=null&&r!=null&&left!=right)out.append(" → ").append(right);
+                out.append("\n");
+                int start=commonPrefix(l,r);
+                if(l!=null){out.append("− ").append(fragment(l,start,512)).append("\n");left++;}
+                if(r!=null){out.append("+ ").append(fragment(r,start,512)).append("\n");right++;}
             }
             if(differences==0)out.append("Различаются окончания строк");
         }
         return out.toString();
+    }
+    private static String readText(File file)throws IOException{
+        return java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                .decode(java.nio.ByteBuffer.wrap(Files.readAllBytes(file.toPath()))).toString();
+    }
+    private static void fill(Deque<String> lines,BufferedReader reader,int limit)throws IOException{
+        while(lines.size()<limit){
+            String line=reader.readLine();
+            if(line==null)break;
+            lines.add(line);
+        }
+    }
+    private static int distance(Deque<String> lines,String target){
+        int n=0;
+        for(String line:lines){
+            if(line.equals(target))return n;
+            n++;
+        }
+        return Integer.MAX_VALUE;
+    }
+    static int commonPrefix(String a,String b){
+        if(a==null||b==null)return 0;
+        int n=0;
+        while(n<a.length()&&n<b.length()&&a.charAt(n)==b.charAt(n))n++;
+        return n;
+    }
+    static String fragment(String line,int position,int width){
+        if(line==null)return "∅";
+        if(line.length()<=width)return line;
+        int start=Math.max(0,position-width/3);
+        if(start>0&&Character.isLowSurrogate(line.charAt(start)))start--;
+        int end=Math.min(line.length(),start+width);
+        if(Character.isHighSurrogate(line.charAt(end-1)))end--;
+        return (start>0?"…":"")+line.substring(start,end)+(end<line.length()?"…":"");
     }
     void show(){
         if(!source.isFile()||TrashStore.inTrash(source)){host.toast("Выберите обычный файл");return;}
