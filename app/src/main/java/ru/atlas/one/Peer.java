@@ -30,10 +30,14 @@ public final class Peer extends Activity {
     private LinearLayout remote;
     private WifiScanner scanner;
     private TextView state;
-    private ImageView picture;
+    private SeekBar volume;
+    private volatile int level=100;
+    private volatile String viewerStatus="";
+    private PeerPicture picture;
     private LinearLayout root;
     private Spinner rate;
-    private CheckBox media,sound,resume;
+    private CheckBox media,sound,resume,pointer;
+    private boolean allowPointer;
     private boolean guestInvite,allowSound,allowMedia,allowResume;
     private int consentEpoch=-1;
     private final ArrayBlockingQueue<Integer> commands=new ArrayBlockingQueue<>(4);
@@ -65,6 +69,7 @@ public final class Peer extends Activity {
         media=new CheckBox(ru.tools.Fields.light(this));media.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff1564ce));media.setMinHeight(dp(48));media.setText("Разрешить пульт музыки и громкости");media.setTextColor(0xff214465);root.addView(media);
         sound=permissionBox("Звук приложений и игр • Android 10+");
         sound.setEnabled(Build.VERSION.SDK_INT>=29);
+        pointer=permissionBox("Разрешить зрителю локальный указатель без передачи касаний");
         resume=permissionBox("Восстановить связь с тем же телефоном в течение 20 с");
         rate=ru.tools.Fields.spinner(this,new String[]{"Экономно","Обычно","Детально"},
             new String[]{"480 px · 5 кадров/с","720 px · 10 кадров/с","960 px · 15 кадров/с"});
@@ -73,6 +78,7 @@ public final class Peer extends Activity {
             new String[]{"480 px · 5 кадров/с","720 px · 10 кадров/с","960 px · 15 кадров/с"}));rate.setSelection(1);
         root.addView(ru.tools.Fields.choice("Максимум качества",rate),-1,-2);
         root.addView(ru.tools.Fields.note(this,"При задержках разрешение и частота кадров снизятся автоматически. Текущие параметры видны в разрешениях сеанса."));
+        button("Проверить границы тестовым рисунком",()->host(true,true));
         button("Показать мой экран",()->host(false));
         button("Гостевой просмотр · 10 минут",()->host(true));
         root.addView(ru.tools.Fields.note(this,"Гость видит только экран. Звук, управление, буфер обмена, файлы и восстановление связи закрыты независимо от флажков выше."));
@@ -80,7 +86,15 @@ public final class Peer extends Activity {
         button("Действующие разрешения сеанса",this::permissionsPanel);
         button("Завершить сеанс",()->{cancel();endSession();});
         state=ru.tools.Fields.note(this,"QR действует две минуты. Показывайте его только второму устройству.");root.addView(state);
-        picture=new ImageView(this);picture.setAdjustViewBounds(true);picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        root.addView(ru.tools.Fields.note(this,"Громкость принимаемого звука • только на этом телефоне"));
+        volume=new SeekBar(this);volume.setMax(100);volume.setProgress(level);volume.setMinimumHeight(dp(48));
+        volume.setContentDescription("Громкость трансляции");
+        volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int value,boolean user){level=value;}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });root.addView(volume,-1,-2);
+        picture=new PeerPicture(this);picture.setAdjustViewBounds(true);picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(picture,-1,-2);
         remote=new LinearLayout(this);remote.setOrientation(LinearLayout.VERTICAL);root.addView(remote,-1,-2);
         remote.setVisibility(View.GONE);
@@ -98,7 +112,11 @@ public final class Peer extends Activity {
     }
     private void permissionsPanel(){
         CastService.Grant current=CastService.active;
-        if(current==null){state.setText("Нет активной передачи экрана");return;}
+        if(current==null){
+            if(showing)new ru.tools.FieldDialog(this).setTitle("Разрешения сеанса").setMessage(viewerStatus).setPositiveButton("Закрыть",null).show();
+            else state.setText("Нет активной передачи экрана");
+            return;
+        }
         AlertDialog.Builder panel=new ru.tools.FieldDialog(this).setTitle("Разрешения сеанса").setMessage(current.description()+"\n\nОтключение экрана завершит сеанс. Вернуть разрешения можно только при новом подключении.")
             .setNegativeButton("Завершить",(d,n)->{if(current==CastService.active)endSession();});
         if(!current.guest)panel.setNeutralButton("Без звука",(d,n)->{current.revoke(true);state.setText(current.description());})
@@ -149,12 +167,52 @@ public final class Peer extends Activity {
         CheckBox b=new CheckBox(ru.tools.Fields.light(this));b.setMinHeight(dp(48));
         b.setText(label);b.setTextColor(0xff214465);root.addView(b);return b;
     }
-    private void host(boolean guest){
+    static final class Invitation {
+        private String token;
+        private final long expires;
+        Invitation(String token,long now){this.token=token;expires=now+120000;}
+        synchronized boolean claim(String reply,long now){
+            if(token==null||now>=expires||!token.equals(reply))return false;
+            token=null;
+            return true;
+        }
+    }
+    static Bitmap chart(){
+        Bitmap bitmap=Bitmap.createBitmap(480,720,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);canvas.drawColor(0xff12223b);
+        Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);brush.setStrokeWidth(5);brush.setStyle(Paint.Style.STROKE);
+        brush.setColor(Color.WHITE);canvas.drawRect(4,4,476,716,brush);
+        brush.setColor(0xffffcc33);canvas.drawRect(24,24,456,696,brush);canvas.drawCircle(240,300,165,brush);
+        canvas.drawLine(240,80,240,520,brush);canvas.drawLine(60,300,420,300,brush);
+        brush.setStyle(Paint.Style.FILL);brush.setTextSize(26);brush.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText("Проверка границ",240,590,brush);canvas.drawText("480 × 720",240,638,brush);
+        return bitmap;
+    }
+    private void testFrame(int id,SSLSocket peer){
+        worker.execute(()->{
+            try{
+                Bitmap test=chart();ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                test.compress(Bitmap.CompressFormat.JPEG,92,bytes);
+                runOnUiThread(()->{if(id==epoch){picture.setImageBitmap(test);state.setText("Только рисунок на 2 минуты. Для показа экрана создайте новый QR.");}});
+                DataOutputStream out=new DataOutputStream(peer.getOutputStream());
+                DataInputStream in=new DataInputStream(peer.getInputStream());
+                out.writeBoolean(false);out.writeBoolean(false);out.writeUTF("");
+                long deadline=SystemClock.elapsedRealtime()+120000;
+                while(id==epoch&&SystemClock.elapsedRealtime()<deadline){
+                    out.writeInt(bytes.size());bytes.writeTo(out);out.flush();bytes.reset();
+                    in.readUnsignedByte();Thread.sleep(500);
+                }
+            }catch(Exception ignored){}finally{stopWaiting(id,"Проверка завершена. Для показа экрана нужен новый QR.");}
+        });
+    }
+    private void host(boolean guest){host(guest,false);}
+    private void host(boolean guest,boolean calibration){
         cancel();
         if(CastService.running||CastService.waiting!=null){state.setText("Сначала завершите текущую трансляцию");return;}
         if(!guest&&sound.isChecked()&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){
             requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},62);return;
         }
+        allowPointer=!guest&&pointer.isChecked();
         guestInvite=guest;allowMedia=!guest&&media.isChecked();allowSound=!guest&&sound.isChecked();allowResume=!guest&&resume.isChecked();
         final int id=epoch;state.setText("Создаём разовое приглашение…");
         worker.execute(()->{
@@ -183,6 +241,7 @@ public final class Peer extends Activity {
                 SSLContext ssl=SSLContext.getInstance("TLS");ssl.init(new KeyManager[]{only},null,null);
                 byte[] random=new byte[24];new SecureRandom().nextBytes(random);
                 String token=hex(random);
+                Invitation invite=new Invitation(token,SystemClock.elapsedRealtime());
                 SSLServerSocket ss=(SSLServerSocket)ssl.getServerSocketFactory().createServerSocket(0,1,ip);
                 if(id!=epoch){close(ss);return;}
                 {
@@ -193,10 +252,18 @@ public final class Peer extends Activity {
                     SSLSocket peer=(SSLSocket)ss.accept();socket=peer;peer.setSoTimeout(10000);
                     if(id!=epoch){peer.close();close(ss);return;}
                     String reply=new DataInputStream(peer.getInputStream()).readUTF();
-                    if(!token.equals(reply))throw new IOException();
-                    if(guest)close(ss);
+                    if(id!=epoch||!invite.claim(reply,SystemClock.elapsedRealtime()))throw new IOException();
+                    // A retained listener only accepts a fresh ticket delivered over this socket.
+                    if(!allowResume)close(ss);
                     runOnUiThread(()->{if(id!=epoch)return;
                         picture.setImageDrawable(null);
+                        if(calibration){
+                            new ru.tools.FieldDialog(this).setTitle("Отправить тестовый рисунок?")
+                                .setMessage("Будут показаны только рамка, круг и текст. Экран и звук останутся закрыты.")
+                                .setPositiveButton("Отправить",(dlg,n)->{if(id==epoch)testFrame(id,peer);})
+                                .setNegativeButton("Отмена",(dlg,n)->cancel()).setOnCancelListener(dlg->cancel()).show();
+                            return;
+                        }
                         state.setText("Подключение ожидает вашего согласия");
                         new ru.tools.FieldDialog(this).setTitle(guest?"Гость на 10 минут?":"Показать экран?").setMessage(guest?
                             "Телефон "+peer.getInetAddress().getHostAddress()+" увидит только экран в течение 10 минут. Закройте личные данные. После отключения потребуется новый QR и ваше согласие.":
@@ -220,7 +287,7 @@ public final class Peer extends Activity {
         else close(listener);
         listener=null;
         CastService.waiting=socket;socket=null;
-        try{startForegroundService(new Intent(this,CastService.class).putExtra("grant",data).putExtra("guest",guestInvite).putExtra("sound",allowSound).putExtra("mode",rate.getSelectedItemPosition()).putExtra("media",allowMedia));
+        try{startForegroundService(new Intent(this,CastService.class).putExtra("grant",data).putExtra("guest",guestInvite).putExtra("pointer",allowPointer).putExtra("sound",allowSound).putExtra("mode",rate.getSelectedItemPosition()).putExtra("media",allowMedia));
             state.setText((guestInvite?"Только просмотр · 10 минут. ":"")+"Для показа откройте другой экран. Остановить можно через уведомление или здесь.");}
         catch(RuntimeException ex){close(CastService.invited);CastService.invited=null;close(CastService.waiting);CastService.waiting=null;state.setText("Система не разрешила показ");}
     }
@@ -290,6 +357,10 @@ public final class Peer extends Activity {
         byte[] jpeg=new byte[65536];
         BitmapFactory.Options opts=new BitmapFactory.Options();
         if(getSystemService(ActivityManager.class).isLowRamDevice())opts.inPreferredConfig=Bitmap.Config.RGB_565;
+        PlaybackPipe.Rate rateMeter=new PlaybackPipe.Rate();
+        int ceiling=0,rights=(controls?1:0)|(soundOn?2:0),previous=-1;
+        boolean request=true;
+        String dimensions="";
         showing=true;
         runOnUiThread(()->{if(id==epoch){
             remote.setVisibility(controls?View.VISIBLE:View.GONE);
@@ -297,11 +368,22 @@ public final class Peer extends Activity {
         }});
         try{
             while(id==epoch){
-                if(soundOn){
-                    int n=PlaybackPipe.read(in,buffer);
-                    if(n>0&&audio!=null)audio.write(buffer,0,n,android.media.AudioTrack.WRITE_NON_BLOCKING);
-                }
+                int n=soundOn?PlaybackPipe.read(in,buffer):0;
                 int len=in.readInt();
+                if(len==PlaybackPipe.METADATA){
+                    ceiling=in.readUnsignedByte();rights=in.readUnsignedByte();len=in.readInt();
+                }
+                if(id!=epoch)return;
+                boolean muted=(rights&2)==0;
+                if(audio!=null){
+                    if(muted&&previous!=rights)PlaybackPipe.flush(audio);
+                    if(!muted){
+                        if((previous&2)==0)audio.play();
+                        audio.setVolume(level/100f);
+                        if(n>0)audio.write(buffer,0,n,android.media.AudioTrack.WRITE_NON_BLOCKING);
+                    }
+                }
+                previous=rights;
                 if(len<0||len>4000000)throw new IOException();
                 if(len>0){
                     if(jpeg.length<len)jpeg=new byte[len];
@@ -310,21 +392,37 @@ public final class Peer extends Activity {
                     BitmapFactory.decodeByteArray(jpeg,0,len,opts);
                     if(opts.outHeight<=0||opts.outWidth<=0||opts.outWidth>1200||opts.outHeight>1200)throw new IOException();
                     opts.inJustDecodeBounds=false;
+                    dimensions=opts.outWidth+" × "+opts.outHeight;
                     Bitmap frame=BitmapFactory.decodeByteArray(jpeg,0,len,opts);
                     if(frame==null)throw new IOException();
                     CountDownLatch ui=new CountDownLatch(1);
                     runOnUiThread(()->{if(id==epoch)picture.setImageBitmap(frame);ui.countDown();});
                     if(!ui.await(3,TimeUnit.SECONDS))throw new IOException();
                 }
-                Integer cmd=commands.poll();out.writeByte(cmd==null||!controls?0:cmd);out.flush();
+                boolean canControl=controls&&(rights&1)!=0,hidden=(rights&4)!=0,canPoint=(rights&8)!=0;
+                String measured=rateMeter.sample(SystemClock.elapsedRealtime(),len>0&&!hidden);
+                String label=hidden?"Приватная пауза • экран скрыт, звук и пульт выключены":
+                    "Экран • "+dimensions+(ceiling>0?" • до "+ceiling+" кадр/с":"")+" • "+measured+
+                    "\nЗвук • "+(muted?"выключен":audio==null?"недоступен":"разрешён")+
+                    " • Пульт • "+(canControl?"разрешён":"выключен")+(canPoint?" • Указатель • коснитесь кадра":"");
+                if(!label.equals(viewerStatus)){
+                    viewerStatus=label;
+                    runOnUiThread(()->{if(id==epoch){
+                        picture.pointer(canPoint&&!hidden);state.setText(label);remote.setVisibility(canControl?View.VISIBLE:View.GONE);
+                        if(hidden)picture.setImageDrawable(null);
+                    }});
+                }
+                Integer cmd=request?null:commands.poll();
+                out.writeByte(request?PlaybackPipe.REQUEST_METADATA:cmd==null||!canControl?0:cmd);request=false;out.flush();
             }
         }finally{
-            showing=false;
-            if(audio!=null){try{audio.pause();audio.flush();}finally{audio.release();}}
-            runOnUiThread(()->{if(id==epoch){picture.setImageDrawable(null);remote.setVisibility(View.GONE);}});
+            showing=false;viewerStatus="";commands.clear();
+            java.util.Arrays.fill(buffer,(byte)0);
+            if(audio!=null){try{PlaybackPipe.flush(audio);}finally{audio.release();}}
+            runOnUiThread(()->{if(id==epoch){picture.pointer(false);picture.setImageDrawable(null);remote.setVisibility(View.GONE);}});
         }
     }
     static void close(Closeable c){try{if(c!=null)c.close();}catch(IOException ignored){}}
-    void cancel(){if(remote!=null)remote.setVisibility(View.GONE);epoch++;showing=false;commands.clear();close(listener);close(socket);listener=null;socket=null;picture.setImageDrawable(null);}
+    void cancel(){if(remote!=null)remote.setVisibility(View.GONE);epoch++;showing=false;commands.clear();close(listener);close(socket);listener=null;socket=null;picture.pointer(false);picture.setImageDrawable(null);}
     protected void onDestroy(){cancel();if(scanner!=null)scanner.close();worker.shutdownNow();super.onDestroy();}
 }

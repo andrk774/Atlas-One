@@ -14,6 +14,24 @@ final class ResourceStrings {
     final Map<String,String> samples=new HashMap<>();
     final Map<String,Integer> slots=new LinkedHashMap<>();
     private final Map<Integer,String> used=new HashMap<>();
+    final Map<String,String> names=new LinkedHashMap<>();
+    private final Map<String,Map<String,List<Integer>>> references=new HashMap<>();
+    Map<String,String> resolve(String source)throws IOException{
+        String key=names.getOrDefault(source.toLowerCase(Locale.ROOT),source);
+        Map<String,String> values=new TreeMap<>();
+        Map<String,List<Integer>> variants=references.get(key);
+        if(variants==null)return values;
+        for(Map.Entry<String,List<Integer>> config:variants.entrySet()){
+            StringBuilder text=new StringBuilder();
+            for(int id:config.getValue()){
+                if(text.length()>4000){text.append("…");break;}
+                if(text.length()>0)text.append("\n");
+                text.append(pool.get(id));
+            }
+            values.put(config.getKey(),text.toString());
+        }
+        return values;
+    }
     ResourceStrings(byte[] bytes)throws IOException{
         binary=new ApkIndex.Binary(bytes);binary.resources(this);
     }
@@ -34,11 +52,14 @@ final class ResourceStrings {
         }
         return tag.length()==0?"default":tag.toString();
     }
-    void add(String key,int chunk,int address,int index)throws IOException{
+    void add(String key,int chunk,int address,int index,int resourceId)throws IOException{
         require(index>=0&&index<pool.count&&address>=pool.stop);
+        if(used.size()>=24000||key.length()>250)return;
+        String ref="@string/"+key;
+        names.put(String.format(Locale.ROOT,"@0x%08x",resourceId),ref);
+        references.computeIfAbsent(ref,k->new TreeMap<>()).computeIfAbsent(language(chunk,binary.u(chunk+2)),k->new ArrayList<>()).add(index);
         if(index<styles&&binary.i(styleOffsets+index*4)!=-1)return;
         if(used.containsKey(address)){slots.remove(used.get(address));return;}
-        if(used.size()>=24000||key.length()>250)return;
         String label="string/"+key+"  ["+language(chunk,binary.u(chunk+2))+"] · "+Integer.toHexString(address-pool.stop);
         used.put(address,label);slots.put(label,address);
         if(samples.size()<10000)samples.put(label,ApkProject.shortText(pool.get(index)));

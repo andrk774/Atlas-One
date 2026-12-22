@@ -28,7 +28,53 @@ public final class WifiActivity extends Activity {
         public void run(){if(started){readState();main.postDelayed(this,8000);}}
     };
     private boolean started,reading,importing;
+    private WifiSurvey probe;
+    private AlertDialog probeWindow;
+    private Network observed;
+    private long since;
+    private long duration(){
+        Network n=currentNetwork();
+        if(n==null||!n.equals(observed)){observed=n;since=android.os.SystemClock.elapsedRealtime();}
+        return (android.os.SystemClock.elapsedRealtime()-since)/1000;
+    }
+    void testAddress(){
+        if(probe!=null){toast("Проверка уже идёт");return;}
+        EditText target=new EditText(this);target.setSingleLine();target.setHint("https://example.org/");
+        new ru.tools.FieldDialog(this).setTitle("Проверка доступа").setMessage("Только указанный адрес HTTPS, без параметров и переадресаций. Пять запросов HEAD. Возможен расход трафика.")
+          .setView(target).setNegativeButton("Отмена",null).setPositiveButton("Проверить",(d,n)->{
+             java.net.URL url;
+             try{url=WifiSurvey.endpoint(target.getText().toString());}catch(Exception e){toast("Укажите корректный адрес HTTPS");return;}
+             WifiSurvey job=new WifiSurvey(this);probe=job;
+             Network net=currentNetwork();String status=state.status();
+             AlertDialog wait=new ru.tools.FieldDialog(this).setTitle("Проверка соединения").setMessage("Проверяю DNS и HTTPS…")
+               .setNegativeButton("Остановить",null).show();
+             probeWindow=wait;
+             wait.setOnDismissListener(x->{if(probeWindow==wait)probeWindow=null;if(probe==job){probe=null;job.cancel();}});
+             worker.execute(()->{
+                String report=job.check(net,url,status);
+                main.post(()->{if(probe==job){probe=null;wait.dismiss();if(started)message("Проверка связи",Objects.equals(net,currentNetwork())?report:"Сеть изменилась, повторите замер");}});
+             });
+          }).show();
+    }
     private WifiSpeed test;
+    private ConnectivityManager.NetworkCallback transferObserver;
+    private TextView signalSummary;
+    private Network currentNetwork(){
+        try{return getSystemService(ConnectivityManager.class).getActiveNetwork();}
+        catch(RuntimeException err){return null;}
+    }
+    private void unwatch(){
+        if(transferObserver==null)return;
+        try{getSystemService(ConnectivityManager.class).unregisterNetworkCallback(transferObserver);}
+        catch(RuntimeException ignored){}
+        transferObserver=null;
+    }
+    static String describeSignal(int[] data,int count){
+        int[] valid=java.util.Arrays.stream(data,Math.max(0,data.length-count),data.length).filter(v->v<0&&v>=-126).sorted().toArray();
+        int n=valid.length;
+        if(n==0)return "Пока нет замеров сигнала";
+        return "Мин. "+valid[0]+" · медиана "+((valid[(n-1)/2]+valid[n/2])/2.0)+" · макс. "+valid[n-1]+" дБм\nЗамеров "+n+" · пропусков "+(count-n);
+    }
     private WifiScanner scanner;
     private AlertDialog sensitive;
     private WifiJournal journal;
@@ -49,6 +95,7 @@ public final class WifiActivity extends Activity {
             last=now;count=Math.min(history.length,count+1);
             System.arraycopy(history,1,history,0,history.length-1);
             history[history.length-1]=s.wifi?s.rssi:0;
+            signalSummary.setText(describeSignal(history,count));
             setContentDescription("Уровень Wi-Fi • "+(s.rssi==0?"нет данных":s.rssi+" дБм"));
             invalidate();
         }
@@ -143,7 +190,7 @@ public final class WifiActivity extends Activity {
         card.addView(share,FILL,AUTO);column.addView(card,FILL,AUTO);
     }
     @Override protected void onCreate(Bundle saved){
-        super.onCreate(saved);journal=WifiJournal.get(getApplication());
+        super.onCreate(saved);if(saved!=null)exportSurvey=saved.getString("signalReport");journal=WifiJournal.get(getApplication());
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Rect bounds=ru.tools.SystemBars.edges(i);v.setPadding(bounds.left,bounds.top,bounds.right,bounds.bottom);return i;
@@ -163,6 +210,9 @@ public final class WifiActivity extends Activity {
         speedSub=action(R.drawable.wifi_speed,BLUE,"Скорость интернета","Загрузка и время ответа","speed",this::speedPrompt);
         gap(column,8);
         diagnosticSub=action(R.drawable.wifi_health,TEAL,"Диагностика","Статус подключения","diagnostic",()->message("Диагностика",state.diagnostic()));
+        gap(column,8);action(R.drawable.wifi_health,TEAL,"Доступ и задержка","Android, DNS и HTTPS","steps",this::testAddress);
+        gap(column,8);action(R.drawable.wifi_history,LILAC,"Карта сигнала","Сравнение мест и экспорт CSV","points",()->new WifiSurvey(this).open(this::duration));
+        gap(column,8);action(R.drawable.wifi_qr,BLUE,"Без интернета","Локальные устройства","offline",()->message("Локальная сеть","Если Android не подтвердил доступ в интернет, локальная сеть всё ещё может работать. Оставьте Wi-Fi включённым и откройте сохранённый адрес контроллера вручную в разделе «Свет». Автоматический поиск не нужен."));
         section("Подключение");
         LinearLayout details=ru.tools.Fields.section(this);
         detailsTitle=label("",16,ru.tools.Fields.INK,true);details.addView(detailsTitle);gap(details,6);
@@ -176,6 +226,7 @@ public final class WifiActivity extends Activity {
         gap(column,10);
         column.addView(label("Сигнал • последние 6 минут",15,INK,true));
         signalGraph=new SignalGraph();column.addView(signalGraph,FILL,dp(58));
+        signalSummary=label("Ожидание сигнала",14,INK,false);column.addView(signalSummary,FILL,AUTO);
         column.addView(label("Каждые 8 секунд • серый цвет означает отсутствие замера",13,MUTED,false));
         gap(column,10);historySub=action(R.drawable.wifi_history,LILAC,"История подключений","Выключена","history",this::historyDialog);
         gap(column,15);
@@ -192,6 +243,7 @@ public final class WifiActivity extends Activity {
     }
     private String val(String s){return s.isEmpty()?"Нет данных":s;}
     void render(WifiState s){
+        duration();
         state=s;
         if(signalGraph!=null)signalGraph.append(s);
         title.setText(s.wifi?(s.ssid.isEmpty()?"Wi-Fi подключён":s.ssid):!s.known?"Wi-Fi":s.on?"Нет подключения Wi-Fi":"Wi-Fi выключен");
@@ -200,10 +252,11 @@ public final class WifiActivity extends Activity {
         signal.setText(s.rssi!=0?s.rssi+" дБм":"—");frequency.setText(s.band());rate.setText(s.speed>0?String.valueOf(s.speed):"—");
         diagnosticSub.setText(s.wifi&&s.rssi!=0?"Сигнал · "+s.signal().toLowerCase(Locale.ROOT):s.status());
         detailsTitle.setText(s.wifi?"Параметры Wi-Fi":"Параметры основной сети");
-        route.setText(s.route()+(s.metered?"\nТарифицируемое подключение":""));
+        route.setText(s.route()+(s.transport.isEmpty()?"":" · "+s.transport)+(s.metered?"\nТарифицируемое подключение":""));
         frequencyValue.setVisibility(s.mhz>0?View.VISIBLE:View.GONE);
         frequencyValue.setText(s.mhz+" МГц");
         ipValue.setText(val(s.ip));gatewayValue.setText(val(s.gateway));dnsValue.setText(val(s.dns));
+        showName.setText(WifiState.canName(this)?"Имя сети скрыто Android · Подробнее":"Имя сети скрыто · Нужен доступ к геопозиции");
         showName.setVisibility(s.wifi&&s.ssid.isEmpty()?View.VISIBLE:View.GONE);
         historyLabel();
     }
@@ -240,7 +293,16 @@ public final class WifiActivity extends Activity {
     }
     private void historyDialog(){
         new ru.tools.FieldDialog(this).setTitle("История Wi-Fi").setItems(
-            new String[]{"За час","За сутки","За 7 дней","Все записи и настройки"},(d,k)->{
+            new String[]{"За час","За сутки","За 7 дней","Все записи и настройки","Срок хранения"},(d,k)->{
+                if(k==4){
+                    new ru.tools.FieldDialog(this).setTitle("Хранение истории").setItems(
+                        new String[]{"1 день","7 дней","30 дней","Без ограничения по времени · до 30 записей","Отключить сбор"},
+                        (dialog,index)->{
+                            if(index==4)journal.enable(false);
+                            else journal.retention(new int[]{1,7,30,0}[index]);
+                            historyLabel();
+                        }).show();return;
+                }
                 if(k==3){historyDetails();return;}
                 long start=System.currentTimeMillis()-new long[]{1,24,168}[k]*3600000L;
                 new ru.tools.FieldDialog(this).setTitle("Статистика Wi-Fi")
@@ -278,12 +340,21 @@ public final class WifiActivity extends Activity {
         if(test!=null){stopSpeed();return;}
         if(!state.active){message("Скорость интернета","Подключитесь к интернету и обновите данные.");return;}
         new ru.tools.FieldDialog(this).setTitle("Замер скорости")
-            .setMessage("Через основное подключение ("+state.route()+") будет загружено 4 МиБ с speed.cloudflare.com. Возможны расходы на трафик. Сервер увидит ваш внешний IP-адрес.\n\nРезультат — приблизительная скорость загрузки одного файла и время до первого блока данных. При смене сети замер лучше повторить.")
+            .setMessage("Через основное подключение ("+state.route()+") будет загружено 4 МиБ с speed.cloudflare.com. Возможны расходы на трафик. Сервер увидит ваш внешний IP-адрес.\n\nРезультат — приблизительная скорость загрузки одного файла и время до первого блока данных. При смене сети замер прервётся."+(state.metered?"\n\nAndroid пометил эту сеть как тарифицируемую. Учитывайте также служебный трафик.":""))
             .setPositiveButton("Начать",(d,i)->startSpeed()).setNegativeButton("Отмена",null).show();
     }
     private void startSpeed(){
         if(test!=null||!started)return;
+        final Network start=currentNetwork();
+        if(start==null){speedSub.setText("Нет активного подключения");return;}
         final WifiSpeed job=new WifiSpeed();test=job;
+        transferObserver=new ConnectivityManager.NetworkCallback(){
+            void changed(){if(test==job){stopSpeed();speedSub.setText("Сеть изменилась · повторите замер");}}
+            @Override public void onAvailable(Network n){if(!n.equals(start))changed();}
+            @Override public void onLost(Network n){if(n.equals(start))changed();}
+        };
+        try{getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(transferObserver,main);}
+        catch(RuntimeException e){stopSpeed();speedSub.setText("Недоступна проверка сети");return;}
         speedSub.setText("Загрузка 4 МиБ · нажмите для отмены");
         worker.execute(()->{
             String value;
@@ -292,11 +363,11 @@ public final class WifiActivity extends Activity {
                 value=String.format(Locale.getDefault(),"%.1f Мбит/с · ответ %d мс",result.mbps,result.firstMillis);
             }catch(Exception err){value="Замер не удался · повторить";}
             final String report=value;
-            main.post(()->{if(started&&test==job){test=null;speedSub.setText(report);}});
+            main.post(()->{if(started&&test==job){unwatch();test=null;speedSub.setText(start.equals(currentNetwork())?report:"Сеть изменилась · повторите замер");}});
         });
     }
     private void stopSpeed(){
-        if(test!=null){test.cancel();test=null;speedSub.setText("Замер остановлен · повторить");}
+        unwatch();if(test!=null){test.cancel();test=null;speedSub.setText("Замер остановлен · повторить");}
     }
     private void scanOptions(){
         if(importing){toast("Идёт чтение изображения");return;}
@@ -411,8 +482,33 @@ public final class WifiActivity extends Activity {
             else toast("Без камеры можно выбрать изображение.");
         }
     }
+    private static final int STORE_SURVEY=4381;
+    private String exportSurvey;
+    void saveSurvey(String csv){
+        exportSurvey=csv;
+        try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/csv")
+            .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Atlas-signal.csv"),STORE_SURVEY);}
+        catch(ActivityNotFoundException e){exportSurvey=null;toast("Нет приложения для записи CSV");}
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);if(exportSurvey!=null)out.putString("signalReport",exportSurvey);
+    }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==STORE_SURVEY){
+            String csv=exportSurvey;exportSurvey=null;
+            if(result!=RESULT_OK||data==null||data.getData()==null||csv==null)return;
+            Uri uri=data.getData();if(!"content".equals(uri.getScheme()))return;
+            worker.execute(()->{
+                try{
+                    RestoreTrial.requireEmpty(getContentResolver(),uri);
+                    try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                        if(out==null)throw new java.io.IOException();out.write(csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    main.post(()->{if(started)toast("Сводка сохранена");});
+                }catch(Exception e){main.post(()->{if(started)toast("Не удалось записать CSV. Выберите новый файл.");});}
+            });return;
+        }
         if(request==IMAGE&&result==RESULT_OK&&data!=null&&data.getData()!=null)importImage(data.getData());
         if(request==ADD){
             if(result!=RESULT_OK||data==null){toast("Добавление сети не подтверждено");return;}
@@ -426,9 +522,12 @@ public final class WifiActivity extends Activity {
     @Override protected void onStart(){super.onStart();started=true;refresh.run();}
     @Override protected void onPause(){
         if(scanner!=null){scanner.close();scanner=null;}
+        if(sensitive!=null){sensitive.dismiss();sensitive=null;}
         super.onPause();
     }
     @Override protected void onStop(){
+        if(probeWindow!=null)probeWindow.dismiss();
+        observed=null;if(probe!=null){probe.cancel();probe=null;}
         started=false;main.removeCallbacks(refresh);stopSpeed();
         if(sensitive!=null){sensitive.dismiss();sensitive=null;}
         super.onStop();

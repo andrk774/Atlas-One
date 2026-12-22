@@ -21,7 +21,7 @@ public class Player extends Screen {
     VLCVideoLayout video;
     Remote remote;
     Frames frames;
-    TextView lyric,unlock;
+    TextView lyric,secondLyric,unlock;
     boolean live,hidden;
     long until;
     void restart(){
@@ -40,6 +40,7 @@ public class Player extends Screen {
         if(id==736){Intelligence.convert(this,data.getData(),true,true);return;}
         if(id==33&&!hidden&&!kids())try{getContentResolver().takePersistableUriPermission(data.getData(),1);prefs().edit().putString("subsTree",data.getData().toString()).apply();}catch(Exception ignored){}
         if(id==34||id==35){Intelligence.convert(this,data.getData(),id==35);return;}
+        if(id==743){panel.readSecond(data.getData());return;}
         if(id==29||id==33)panel.read(data.getData(),id==33);
         if(id==30||id==31)frames.write(data.getData(),id==31);
     }
@@ -53,7 +54,23 @@ public class Player extends Screen {
     Uri uri;
     SeekBar seek;
     String key;
-    boolean dragging,ended,background;
+    boolean dragging,ended,background,openFailed;
+    static boolean saveable(boolean playing,boolean error,long position,long duration){
+        return playing&&!error&&position>3000&&position<duration-5000;
+    }
+    boolean skipStation(){
+        if(live&&!background&&!requested&&!hidden&&!kids()&&getIntent().getBooleanExtra("routeSkip",false)
+            &&panel.index>=0&&panel.index+1<panel.urls.size()){
+            panel.next(1,false);return true;
+        }
+        return false;
+    }
+    void stationResult(boolean ok){
+        if(!live||hidden||kids())return;
+        String suffix=Playlist.token(uri.toString());
+        if(ok)prefs().edit().putLong("played/"+suffix,System.currentTimeMillis()).apply();
+        else prefs().edit().putInt("drops/"+suffix,prefs().getInt("drops/"+suffix,0)+1).apply();
+    }
     boolean routePaused,watchingOutput;
     final BroadcastReceiver noisy=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
@@ -144,6 +161,12 @@ public class Player extends Screen {
         lyric.setVisibility(View.GONE);
         FrameLayout.LayoutParams lines=new FrameLayout.LayoutParams(AUTO,AUTO,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         lines.bottomMargin=dp(148);root.addView(lyric,lines);
+        secondLyric=label("",18,0xffffe4ab);secondLyric.setGravity(Gravity.CENTER);secondLyric.setBackgroundColor(0x99000000);
+        secondLyric.setVisibility(View.GONE);
+        root.addView(secondLyric,new FrameLayout.LayoutParams(AUTO,AUTO,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
+        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(!panel.second.lines.isEmpty()&&b-t!=ob-ot)panel.arrange();
+        });
         unlock=button("Удерживайте • снять блокировку",false,v->{});unlock.setVisibility(View.GONE);
         unlock.setOnLongClickListener(v->{panel.locked=false;v.setVisibility(View.GONE);controls(true);return true;});
         root.addView(unlock,new FrameLayout.LayoutParams(AUTO,AUTO,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
@@ -238,15 +261,17 @@ public class Player extends Screen {
                         extra.buffering=e.getBuffering()<100;break;
                     case MediaPlayer.Event.Playing:
                         if(routePaused){player.pause();controls(true);break;}
-                        Scenes.play(this,0);extra.played=true;extra.syncRoute(true);
+                        Scenes.play(this,0);if(!extra.played){stationResult(true);handler.postDelayed(()->SeriesLanguage.restore(this),600);}extra.played=true;extra.syncRoute(true);
                         if(live)prefs().edit().putString("health:"+uri,"В эфире").apply();
                         cast.playing(); if(background)player.pause(); controls(true); break;
                     case MediaPlayer.Event.Paused:Scenes.play(this,1); controls(true); break;
                     case MediaPlayer.Event.EndReached:Scenes.play(this,2);
-                        prefs().edit().remove(key).apply();ended=true;toggle.setText("▶");
+                        if(extra.played&&!openFailed&&!live&&player.getLength()>0)prefs().edit().remove(key).apply();
+                        if(live){stationResult(false);if(skipStation())return;}
+                        ended=true;toggle.setText("▶");
                         if(!routePaused&&!background&&!live&&flag("autoplay"))panel.next(1,false);
                         status.setText("Просмотр завершён"); controls(true);break;
-                    case MediaPlayer.Event.EncounteredError:Scenes.play(this,2);
+                    case MediaPlayer.Event.EncounteredError:openFailed=true;stationResult(false);if(skipStation())return;Scenes.play(this,2);
                         if(live&&!kids()&&!hidden&&!requested&&!getIntent().getBooleanExtra("backup",false)){
                             String alt=prefs().getString("alt:"+uri,"");
                             if(Playlist.valid(alt)){getIntent().putExtra("url",alt).putExtra("backup",true);hint("Перехожу на резерв");restart();return;}
@@ -315,9 +340,31 @@ public class Player extends Screen {
         super.onPictureInPictureModeChanged(small,config);
         controls(!small);if(player!=null)player.updateVideoSurfaces();
     }
+    static final int[] BUTTONS={KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,KeyEvent.KEYCODE_HEADSETHOOK,
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS,KeyEvent.KEYCODE_MEDIA_NEXT,KeyEvent.KEYCODE_MEDIA_REWIND,KeyEvent.KEYCODE_MEDIA_FAST_FORWARD};
+    void keys(){
+        choose("Профиль кнопок",new String[]{"Музыка","Аудиокнига"},profile->{
+            prefs().edit().putInt("headsetMode",profile).apply();
+            choose("Активный профиль • кнопка",new String[]{"Пуск / пауза","Гарнитура","Предыдущая","Следующая","Назад","Вперёд"},i->
+                choose("Действие",new String[]{"По умолчанию","Пуск / пауза","Назад на 15 с","Вперёд на 30 с","Предыдущая","Следующая"},n->
+                    prefs().edit().putInt("headset/"+profile+"/"+BUTTONS[i],n).apply()));
+        });
+    }
     public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()==KeyEvent.ACTION_DOWN&&player!=null){
             int k=e.getKeyCode();
+            if(!background&&!hidden&&!kids()&&hasWindowFocus()&&!live){
+                for(int button:BUTTONS)if(k==button){
+                    int profile=prefs().getInt("headsetMode",0);
+                    switch(prefs().getInt("headset/"+profile+"/"+button,0)){
+                        case 1:toggle.performClick();return true;
+                        case 2:jump(-15000);return true;
+                        case 3:jump(30000);return true;
+                        case 4:panel.next(-1,true);return true;
+                        case 5:panel.next(1,true);return true;
+                    }
+                }
+            }
             if(k==KeyEvent.KEYCODE_MENU){menu();return true;}
             if(k==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||k==KeyEvent.KEYCODE_MEDIA_PLAY||k==KeyEvent.KEYCODE_MEDIA_PAUSE){
                 if(k==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||(k==KeyEvent.KEYCODE_MEDIA_PLAY)!=player.isPlaying())toggle.performClick();
@@ -341,8 +388,9 @@ public class Player extends Screen {
         if(!kids()&&!hidden)choices.addAll(Arrays.asList("На другой экран","Приём пульта • Bluetooth"));
         if(!kids()&&Playlist.valid(uri.toString()))choices.add(requested?"Остановить запись":"Начать запись");
         if(!kids()&&!hidden)choices.addAll(Arrays.asList("Кино • ИИ и озвучка","Инструменты просмотра"));
-        if(!kids()&&!hidden)choices.addAll(Arrays.asList("Очередь воспроизведения","Аудиоцентр"));
+        if(!kids()&&!hidden)choices.addAll(Arrays.asList("Очередь воспроизведения","Аудиоцентр","Кнопки гарнитуры"));
         Drop.show(this,menuAnchor,"Воспроизведение",choices.toArray(new String[0]),-1,i->{
+            if(choices.get(i).equals("Кнопки гарнитуры")){keys();return;}
             if(choices.get(i).equals("Аудиоцентр")){openAudioCenter();return;}
             if(choices.get(i).equals("Очередь воспроизведения")){panel.editQueue();return;}
             if(choices.get(i).equals("Инструменты просмотра")){extra.menu();return;}if(choices.get(i).equals("Кино • ИИ и озвучка")){voice.menu();return;}if(i==4){pip();return;}
@@ -365,6 +413,7 @@ public class Player extends Screen {
                 for(int j=0;j<labels.length;j++)labels[j]=tracks[j].id==-1?"Отключить":tracks[j].name;
                 new ru.tools.FieldDialog(this).setTitle(i==1?"Звуковая дорожка":"Субтитры").setItems(labels,(a,n)->{
                     if(i==1)player.setAudioTrack(tracks[n].id);else player.setSpuTrack(tracks[n].id);
+                    SeriesLanguage.remember(this,tracks[n].id,i==1);
                 }).show();
             }
         });
@@ -390,13 +439,13 @@ public class Player extends Screen {
     }
     protected void onStop(){
         if(audio!=null)audio.stopRhythm();
-        background=true;handler.removeCallbacks(tick);handler.removeCallbacks(hide);panel.flush();
+        background=true;extra.cancelPause();handler.removeCallbacks(tick);handler.removeCallbacks(hide);panel.flush();
         if(requested&&player!=null){player.record(null);requested=false;}
         art.active(false);
         if(player!=null&&!ended){
             long pos=player.getTime();
-            if(!hidden&&!live&&player.isSeekable()&&player.getLength()>0)
-                prefs().edit().putLong(key,pos>3000&&pos<player.getLength()-5000?pos:0).apply();
+            if(!hidden&&!live&&player.isSeekable()&&saveable(extra.played,openFailed,pos,player.getLength()))
+                prefs().edit().putLong(key,pos).apply();
             if(player.isPlaying())player.pause();
         }
         super.onStop();

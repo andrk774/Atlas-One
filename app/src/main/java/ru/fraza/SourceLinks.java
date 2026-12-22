@@ -11,6 +11,43 @@ import org.json.*;
 
 /** Card columns 3 and 4 store video and book URIs. Column 7 is optional on older cards. */
 public final class SourceLinks {
+    static String label(String uri){
+        return "Источник "+UUID.nameUUIDFromBytes(uri.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString().substring(0,8);
+    }
+    static long[] range(long mark,long duration,int before,int after){
+        long middle=Math.max(0,Math.min(mark,duration));
+        return new long[]{Math.max(0,middle-1000L*before),Math.min(duration,middle+1000L*after)};
+    }
+    static void preview(Main a,Uri uri,long mark,int before,int after){
+        if(!"content".equals(uri.getScheme())){a.say("Выберите локальное видео");return;}
+        android.widget.VideoView video=new android.widget.VideoView(a);
+        android.widget.FrameLayout box=new android.widget.FrameLayout(a);box.addView(video,-1,a.dp(230));
+        android.app.AlertDialog dialog=new ru.tools.FieldDialog(a).setTitle(label(uri.toString())).setView(box)
+            .setPositiveButton("Закрыть",null).setNeutralButton("Снова",null).show();
+        android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+        dialog.setOnDismissListener(d->{ui.removeCallbacksAndMessages(null);video.stopPlayback();});
+        video.setOnErrorListener((p,w,e)->{a.say("Не удалось открыть видео. Проверьте доступ к источнику");dialog.dismiss();return true;});
+        video.setOnPreparedListener(p->{
+            if(!dialog.isShowing())return;
+            long[] span=range(mark,p.getDuration(),before,after);
+            if(span[0]>=span[1]){a.say("Время вне видео");dialog.dismiss();return;}
+            Runnable stop=new Runnable(){public void run(){
+                if(!dialog.isShowing())return;
+                if(video.getCurrentPosition()>=span[1]||!video.isPlaying()){video.pause();return;}
+                ui.postDelayed(this,35);
+            }};
+            Runnable play=()->{
+                ui.removeCallbacksAndMessages(null);
+                p.seekTo(span[0],android.media.MediaPlayer.SEEK_CLOSEST);
+            };
+            p.setOnSeekCompleteListener(player->{
+                if(!dialog.isShowing())return;
+                video.start();ui.postDelayed(stop,35);
+            });
+            dialog.getButton(-3).setOnClickListener(v->play.run());play.run();
+        });
+        video.setVideoURI(uri);
+    }
     private final String old;
     private final Uri next;
     private final boolean book;

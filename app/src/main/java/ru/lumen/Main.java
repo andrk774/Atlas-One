@@ -7,7 +7,11 @@ import android.view.*;
 import android.widget.*;
 import android.animation.ValueAnimator;
 public class Main extends Activity{
-    int mode;
+    static final int FRAMES=132;
+    int mode,frame;
+    final int[] pose=new int[4];
+    static final String[] JOINTS={"Левое плечо","Левый локоть","Правое плечо","Правый локоть"};
+    static final int[] LIMITS={25,90,25,90};
     int bg=0xff071322,mint=0xff7ef6d5,white=0xffeffaff;
     Scope scope;
     TextView button,status;
@@ -32,21 +36,103 @@ public class Main extends Activity{
             mode=n;title.setText(models[n]+"   ▾");scope.invalidate();
         }).show());
         TextView batch=text("Распознать фотографии  •  офлайн",15,mint);batch.setFocusable(true);batch.setMinHeight(dp(48));
-        batch.setOnClickListener(v->startActivity(new android.content.Intent(this,ru.atlas.one.BatchVision.class)));root.addView(batch,-1,-2);
+        batch.setOnClickListener(v->new ru.tools.FieldDialog(this).setTitle("Распознавание без сети")
+            .setItems(new String[]{"Один снимок • камера или файл","Серия фотографий • до 50"},(d,n)->{
+                if(n==0)startActivity(new android.content.Intent(this,ru.atlas.one.Hub.class).putExtra("action","CAMERA"));
+                else startActivity(new android.content.Intent(this,ru.atlas.one.BatchVision.class));
+            }).show());root.addView(batch,-1,-2);
         scope=new Scope();root.addView(scope,new LinearLayout.LayoutParams(-1,0,1));
         status=text("Модель 01     •     Готово",15,white);root.addView(status,-1,dp(44));
+        LinearLayout controls=new LinearLayout(this);
+        for(int i=0;i<3;i++){
+            int action=i;TextView key=text(new String[]{"‹ Кадр","Поза","Кадр ›"}[i],15,mint);
+            key.setFocusable(true);key.setContentDescription(new String[]{"Предыдущий кадр","Редактор позы","Следующий кадр"}[i]);
+            key.setOnClickListener(v->{
+                if(sweep!=null)sweep.cancel();
+                if(action==1){mode=0;title.setText(models[0]+"   ▾");setFrame(frame);editPose();}
+                else setFrame(frame+action-1);
+            });
+            controls.addView(key,new LinearLayout.LayoutParams(0,dp(48),1));
+        }
+        root.addView(controls,-1,-2);
         button=text("Запустить сканирование",17,bg);button.setTypeface(Typeface.DEFAULT_BOLD);button.setFocusable(true);
         GradientDrawable pill=new GradientDrawable();pill.setColor(mint);pill.setCornerRadius(dp(19));button.setBackground(pill);
         root.addView(button,-1,dp(54));root.addView(text("Шуточная анимация без камеры",13,palette.muted),-1,dp(36));
         button.setOnClickListener(v->{
-            if(sweep!=null&&sweep.isRunning()){sweep.cancel();button.setText("Начать заново");return;}
-            sweep=ValueAnimator.ofFloat(0,1);sweep.setDuration(4400);
-            sweep.addUpdateListener(a->{scope.f=(float)a.getAnimatedValue();scope.invalidate();
-                status.setText(scope.f==1?"Обнаружено отличное настроение!":"Сканирование    "+Math.round(scope.f*100)+" %");
-                button.setText(scope.f==1?"Повторить":"Остановить");});sweep.start();
+            if(sweep!=null&&sweep.isRunning()){sweep.cancel();setFrame(frame);return;}
+            if(frame==FRAMES)frame=0;
+            sweep=ValueAnimator.ofInt(frame,FRAMES);
+            sweep.setInterpolator(new android.view.animation.LinearInterpolator());
+            sweep.setDuration(Math.max(1,4400L*(FRAMES-frame)/FRAMES));
+            sweep.addUpdateListener(a->{
+                setFrame((int)a.getAnimatedValue());
+                if(frame<FRAMES)button.setText("Пауза");
+            });
+            sweep.start();
         });if(android.os.Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,in)->{
             Rect r=ru.tools.SystemBars.edges(in);v.setPadding(dp(22)+r.left,dp(16)+r.top,dp(22)+r.right,dp(16)+r.bottom);return in;
         });setContentView(root);
+        if(state!=null){
+            int[] saved=state.getIntArray("joints");
+            if(saved!=null&&saved.length==4)System.arraycopy(saved,0,pose,0,4);
+            mode=state.getInt("model");title.setText(models[mode]+"   ▾");setFrame(state.getInt("frame"));
+        }
+    }
+    @Override protected void onSaveInstanceState(Bundle bundle){
+        bundle.putInt("frame",frame);bundle.putInt("model",mode);bundle.putIntArray("joints",pose);
+        super.onSaveInstanceState(bundle);
+    }
+    void setFrame(int value){
+        frame=Math.max(0,Math.min(FRAMES,value));
+        scope.f=frame/(float)FRAMES;scope.invalidate();
+        status.setText("Кадр "+frame+" из "+FRAMES+"    •    "+Math.round(scope.f*100)+" %");
+        button.setText(frame==FRAMES?"Повторить":frame>0?"Продолжить":"Начать");
+    }
+    void savePose(){
+        android.content.SharedPreferences.Editor edit=getPreferences(MODE_PRIVATE).edit();
+        for(int i=0;i<4;i++)edit.putInt("joint"+i,pose[i]);
+        edit.apply();
+    }
+    boolean loadPose(){
+        android.content.SharedPreferences storage=getPreferences(MODE_PRIVATE);
+        if(!storage.contains("joint0"))return false;
+        for(int i=0;i<4;i++)pose[i]=Math.max(0,Math.min(LIMITS[i],storage.getInt("joint"+i,0)));
+        scope.invalidate();return true;
+    }
+    void editPose(){
+        LinearLayout body=ru.tools.Fields.body(this);
+        Scope preview=new Scope();preview.f=1;body.addView(preview,-1,dp(185));
+        SeekBar[] bars=new SeekBar[pose.length];
+        for(int i=0;i<pose.length;i++){
+            int j=i;
+            TextView title=ru.tools.Fields.heading(this,JOINTS[i]);body.addView(title);
+            SeekBar bar=new SeekBar(this);bars[i]=bar;bar.setMax(LIMITS[i]);
+            bar.setContentDescription(JOINTS[i]);bar.setProgress(pose[i]);
+            Runnable refresh=()->{
+                title.setText(JOINTS[j]+" • "+pose[j]+"°   (0–"+LIMITS[j]+"°)");
+                preview.invalidate();scope.invalidate();
+            };
+            refresh.run();
+            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                public void onProgressChanged(SeekBar b,int n,boolean user){pose[j]=n;refresh.run();}
+                public void onStartTrackingTouch(SeekBar b){}
+                public void onStopTrackingTouch(SeekBar b){}
+            });
+            body.addView(bar,-1,dp(44));
+        }
+        TextView load=ru.tools.Fields.heading(this,"Загрузить сохранённую позу");
+        load.setTextColor(ru.tools.Fields.BLUE);load.setFocusable(true);
+        load.setOnClickListener(v->{
+            if(!loadPose()){Toast.makeText(this,"Сначала сохраните позу",Toast.LENGTH_LONG).show();return;}
+            for(int i=0;i<pose.length;i++)bars[i].setProgress(pose[i]);
+        });
+        body.addView(load);
+        new ru.tools.FieldDialog(this).setTitle("Поза скелета").setView(body)
+            .setPositiveButton("Сохранить",(d,i)->savePose()).setNegativeButton("Готово",null).show();
+    }
+    @Override protected void onPause(){
+        if(sweep!=null&&sweep.isRunning()){sweep.cancel();setFrame(frame);}
+        super.onPause();
     }
     protected void onDestroy(){if(sweep!=null)sweep.cancel();super.onDestroy();}
     class Scope extends View{
@@ -86,9 +172,14 @@ public class Main extends Activity{
             for(int i=0;i<11;i++)line(c,-5,100+i*11,5,100+i*11,5);
             for(int sign:new int[]{1,-1}){
                 c.save();c.scale(sign,1);
-                line(c,5,107,48,111,7);line(c,54,117,70,181,8);
+                line(c,5,107,48,111,7);
+                int side=sign>0?0:2;
+                c.save();c.rotate(-pose[side],54,117);
+                line(c,54,117,70,181,8);
+                c.rotate(-pose[side+1],70,181);
                 line(c,73,190,86,249,5);line(c,80,190,93,246,4);
                 for(int i=0;i<4;i++)line(c,84+i*4,255,80+i*7,267+i%3*4,3);
+                c.restore();
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);
                 for(int j=0;j<7;j++){
                     Path rib=new Path();rib.moveTo(8,119+j*11);rib.quadTo(58-j*3,109+j*11,44-j*2,135+j*11);c.drawPath(rib,p);

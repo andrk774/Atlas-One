@@ -122,7 +122,9 @@ public class Sstv extends Activity {
                         runOnUiThread(()->{if(job==owner){bitmap=Bitmap.createBitmap(finalPixels,selected.w,selected.h,Bitmap.Config.ARGB_8888);image.setImageBitmap(bitmap);}});
                     }
                 }
-                runOnUiThread(()->{if(job==owner)idle(r.rows==0?"Сигнал SSTV не обнаружен":r.rows==mode.h?"Кадр принят":"Неполный кадр • "+r.rows+" / "+mode.h);});
+                runOnUiThread(()->{if(job==owner){idle(r.rows==0?"Сигнал SSTV не обнаружен":r.rows==mode.h?"Кадр принят":"Неполный кадр • "+r.rows+" / "+mode.h);
+                    if(r.losses>0)new ru.tools.FieldDialog(this).setTitle("Интервалы синхронизации").setMessage("Удлинённых интервалов · "+r.losses+" (первые 10)"+r.gaps).setPositiveButton("Закрыть",null).show();
+                }});
             }catch(EOFException truncated){
                 runOnUiThread(()->{if(job==owner)idle("Запись пуста или оборвана");});
             }catch(Exception ex){runOnUiThread(()->{if(job==owner)idle(uri==null?"Проверьте доступ к микрофону":"Не удалось прочитать WAV PCM 16 бит");});}

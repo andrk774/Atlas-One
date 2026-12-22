@@ -34,13 +34,13 @@ abstract class Desk extends Activity {
     }
     void say(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     void error(Exception e){say("Ошибка • "+(e.getMessage()==null?e.getClass().getSimpleName():e.getMessage()));}
-    void show(String title,String msg){
-        if(isFinishing()||isDestroyed())return;
+    android.app.AlertDialog show(String title,String msg){
+        if(isFinishing()||isDestroyed())return null;
         TextView text=new TextView(this);
         text.setText(msg);text.setTextSize(16);text.setTextIsSelectable(true);
         text.setPaddingRelative(dp(20),dp(10),dp(20),dp(14));
         ScrollView page=new ScrollView(this);page.addView(text);
-        new ru.tools.FieldDialog(this).setTitle(title).setView(page).setPositiveButton("Закрыть",null).show();
+        return new ru.tools.FieldDialog(this).setTitle(title).setView(page).setPositiveButton("Закрыть",null).show();
     }
     void ask(String title,String value,Consumer<String> cb){
         if(isFinishing()||isDestroyed())return;
@@ -65,7 +65,7 @@ abstract class Desk extends Activity {
     String get(String k){return prefs.getString(k,"");}
     void put(String k,String s){prefs.edit().putString(k,s).apply();}
     static String text(InputStream in)throws Exception{
-        try(InputStream s=in;ByteArrayOutputStream b=new ByteArrayOutputStream()){
+        try(InputStream s=ImageReader.require(in);ByteArrayOutputStream b=new ByteArrayOutputStream()){
             byte[] buf=new byte[8192];int n;
             while((n=s.read(buf))>0){if(b.size()+n>4000000)throw new IOException("Лимит текста 4 МБ");b.write(buf,0,n);}
             return b.toString("UTF-8");

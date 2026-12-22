@@ -44,6 +44,21 @@ final class LightStore {
         copy.remove(address);prefs.edit().putStringSet(key,copy).apply();
         db.edit().remove("name:"+address).remove("zone:"+address).apply();
     }
+    void renameRoom(String from,String name)throws JSONException{
+        String title=name(name),to=ROOM+title;
+        if(!rooms().contains(from)||rooms().contains(to))throw new IllegalArgumentException();
+        SharedPreferences.Editor editor=db.edit();
+        for(String d:targets(from))editor.putString("zone:"+d,title);
+        if(saved().equals(from))editor.putString("selected",to);
+        for(int i=0;i<LightJob.COUNT;i++){
+            String key="daily"+i;
+            if(!db.contains(key))continue;
+            JSONObject rule=new JSONObject(db.getString(key,""));
+            if(from.equals(rule.optString("label")))
+                editor.putString(key,rule.put("label",to).put("name",title).toString());
+        }
+        editor.apply();
+    }
     String zone(String addr){return db.getString("zone:"+addr,"");}
     Set<String> rooms(){
         Set<String> rooms=new TreeSet<>();

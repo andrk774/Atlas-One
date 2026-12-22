@@ -283,9 +283,41 @@ final class SshDesk {
             }).setNegativeButton("Отмена",null).create();
         prompt.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);prompt.show();
     }
+    final Map<SshTab,LinkedList<String>> histories=new WeakHashMap<>();
+    private void commandHistory(SshTab tab){
+        if(tab.closed||tab!=current)return;
+        LinkedList<String> entries=histories.get(tab);
+        List<String> labels=new ArrayList<>(Arrays.asList("Ввести команду",entries==null?"Включить историю этой вкладки":"Отключить и забыть","Очистить историю вкладки"));
+        if(entries!=null)labels.addAll(entries);
+        AlertDialog menu=new ru.tools.FieldDialog(h).setTitle(tab.name+" • команды в памяти до закрытия")
+            .setItems(labels.toArray(new String[0]),(d,n)->{
+                if(tab.closed||tab!=current)return;
+                if(n==1){
+                    if(entries!=null)histories.remove(tab);
+                    else histories.put(tab,new LinkedList<>());
+                    commandHistory(tab);return;
+                }
+                if(n==2){if(entries!=null)entries.clear();commandHistory(tab);return;}
+                EditText field=h.field("Без паролей и ключей",n==0?"":labels.get(n));
+                field.setSaveEnabled(false);field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+                field.setSingleLine(true);
+                AlertDialog prompt=new ru.tools.FieldDialog(h).setTitle("Вставить без Enter")
+                    .setMessage(entries==null?"История отключена":"Только команды из этого поля сохраняются в памяти вкладки.")
+                    .setView(field).setNegativeButton("Отмена",null).setPositiveButton("Вставить",(a,b)->{
+                        if(tab.closed||current!=tab)return;
+                        String line=field.getText().toString().replaceAll("\\p{Cntrl}"," ");
+                        if(line.trim().isEmpty()||line.length()>4096)return;
+                        if(entries!=null){entries.remove(line);entries.addFirst(line);if(entries.size()>30)entries.removeLast();}
+                        tab.send(line);
+                    }).create();
+                prompt.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);prompt.show();
+            }).create();
+        menu.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);menu.show();
+    }
     void actions(SshTab t){
         if(t.id.isEmpty()){h.choose(t.name,new String[]{"Оформление","Переименовать вкладку"},i->{if(i==0)theme();else renameTab(t);});return;}
-        h.choose(t.name,new String[]{"Заготовки","Оформление","Открыть SFTP","Переподключиться","Закрыть все вкладки","Переименовать вкладку","Новая вкладка этого профиля"},n->{
+        h.choose(t.name,new String[]{"Заготовки","Оформление","Открыть SFTP","Переподключиться","Закрыть все вкладки","Переименовать вкладку","Новая вкладка этого профиля","Команды и история"},n->{
+            if(n==7)commandHistory(t);
             if(n==5)renameTab(t);
             if(n==6)login(t.id,false);
             if(n==3&&val(t.id,"").isEmpty()){h.toast("Профиль удалён");return;}

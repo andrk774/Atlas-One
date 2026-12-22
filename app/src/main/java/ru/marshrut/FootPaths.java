@@ -83,6 +83,22 @@ final class FootPaths {
         if(nearest==null)throw new IOException("В радиусе 150 м нет доступного узла. Выберите другую область OSM.");
         return nearest;
     }
+    String via(org.json.JSONArray stops)throws Exception{
+        if(stops.length()<2)throw new IOException("Добавьте начальную и конечную точки");
+        StringBuilder result=new StringBuilder();
+        for(int i=1;i<stops.length();i++){
+            org.json.JSONArray a=stops.getJSONArray(i-1),b=stops.getJSONArray(i);
+            result.append(a.getString(0)).append(" → ").append(b.getString(0)).append("\n");
+            if(!Gpx.linked(a,b)){result.append("Разрыв трека GPX\n\n");continue;}
+            try{
+                String path=route(new double[]{a.getDouble(1),a.getDouble(2)},new double[]{b.getDouble(1),b.getDouble(2)});
+                result.append(path);
+            }catch(InterruptedIOException cancelled){throw cancelled;}
+            catch(IOException notFound){result.append("Участок недоступен • ").append(notFound.getMessage());}
+            result.append("\n\n");
+        }
+        return result.toString();
+    }
     String route(double[] start,double[] finish)throws IOException{
         for(Node node:map.values()){node.prev=null;node.distance=Double.POSITIVE_INFINITY;}
         Node from=closest(new Node(start[0],start[1])),to=closest(new Node(finish[0],finish[1]));

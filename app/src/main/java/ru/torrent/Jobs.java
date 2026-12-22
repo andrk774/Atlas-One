@@ -38,12 +38,18 @@ final class Jobs {
     }
     static final class Item {
         String id,name,note;long total,have,added;boolean done;
-        String mask="",destination="";boolean seed,sequential,exported;
+        final Map<String,String> renamed=new HashMap<>();
+        String mask="",destination="",volume="";boolean seed,sequential,exported;
         boolean metadata,fromFeed,magnet;long cap;
         boolean needsCopy(){return done&&!exported&&!destination.isEmpty();}
         boolean eligible(){return metadata&&(!done||needsCopy());}
         Item(String raw)throws JSONException{
             JSONObject j=new JSONObject(raw);id=j.getString("id");name=j.getString("name");
+            volume=j.optString("volume","");
+            JSONObject names=j.optJSONObject("renamed");
+            if(names!=null)for(Iterator<String> keys=names.keys();keys.hasNext();){
+                String path=keys.next();renamed.put(path,names.getString(path));
+            }
             total=j.getLong("total");have=j.getLong("have");note=j.getString("note");
             added=j.getLong("added");done=j.getBoolean("done");
             magnet=j.optBoolean("magnet");cap=j.optLong("cap");fromFeed=j.optBoolean("fromFeed",cap>0);mask=j.optString("mask");destination=j.optString("destination");seed=j.optBoolean("seed");
@@ -51,7 +57,7 @@ final class Jobs {
         }
         Item(Engine.Meta m){id=m.id;name=m.name;metadata=true;note="Пауза";total=m.bytes;added=System.currentTimeMillis();}
         String json(){
-            try{return new JSONObject().put("id",id).put("name",name).put("note",note).put("added",added)
+            try{return new JSONObject().put("volume",volume).put("renamed",new JSONObject(renamed)).put("id",id).put("name",name).put("note",note).put("added",added)
                 .put("magnet",magnet).put("fromFeed",fromFeed).put("cap",cap).put("mask",mask).put("destination",destination).put("seed",seed).put("sequential",sequential)
                 .put("exported",exported).put("metadata",metadata).put("have",have).put("total",total).put("done",done).toString();}
             catch(JSONException err){throw new IllegalStateException(err);}
@@ -113,10 +119,26 @@ final class Jobs {
         }
         Files.deleteIfExists(f.toPath());
     }
-    void forget(String id)throws IOException{
+    void forget(String id)throws IOException{forget(id,false);}
+    void forget(String id,boolean clean)throws IOException{
+        synchronized(LOCK){
         if(!valid(id)||Transfer.owns(id))throw new IOException("Сначала остановите загрузку");
+        Item item=get(id);
+        if(item==null)return;
+        // The only owned data is the private per-hash directory. Never follow
+        // links, walk an export tree or delete a shared user destination.
+        if(clean&&item.done&&item.volume.isEmpty()){
+            File own=child(downloads,id);
+            for(Item other:list())if(!id.equals(other.id)){
+                File sibling=new File(downloads,other.id);
+                if(sibling.getCanonicalFile().toPath().startsWith(own.getCanonicalFile().toPath()))
+                    throw new IOException("Папка используется ещё одной задачей. Уберите только запись");
+            }
+            purge(own);
+        }
         purge(child(staging,id));purge(child(receipts,id));
         new AtomicFile(child(requests,id)).delete();
         prefs.edit().remove(id).apply();
+        }
     }
 }

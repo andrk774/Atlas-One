@@ -43,12 +43,13 @@ public final class QueueForecast {
         long general=generalMb*1048576L,rss=rssMb*1048576L;
         String blocked=p.blocked();
         Map<String,String> plan=plan(live,slots,general,rss,blocked);
+        live.sort(Comparator.comparingInt((Transfer.Live x)->x.copying?0:x.running?1:2).thenComparingLong(x->x.order));
         for(Transfer.Live l:live){
             seen.add(l.id);
             String why=plan.get(l.id);
             String action=l.manual?"Пауза":!why.isEmpty()?"В очереди · "+why:
                 l.copying?"Копирование продолжится":l.running?"Продолжится":"Запустится";
-            text.append(l.name).append(" — ").append(action).append('\n');
+            text.append(l.name).append(" • ключ ").append(l.order).append(" — ").append(action).append('\n');
         }
         for(Jobs.Item item:new Jobs(context).list()){
             if(seen.contains(item.id)||!item.eligible()||!p.waiting(item.id))continue;

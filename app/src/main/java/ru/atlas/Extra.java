@@ -15,17 +15,29 @@ final class Extra {
     }
     static void preview(FilesActivity h,List<File> items,String pattern,boolean fallback,boolean skip){
         List<String> missing=new ArrayList<>();
-        h.task("Проверка имён",()->Changes.plan(items,pattern,fallback,missing),plan->{
+        h.task("Проверка имён",()->Changes.candidates(items,pattern,fallback,missing),plan->{
             if(!missing.isEmpty()&&!fallback&&!skip){
                 h.choose("Нет EXIF • "+missing.size()+" · "+missing.get(0),new String[]{"Взять дату изменения","Пропустить без даты","Отмена"},n->{
                     if(n!=2)preview(h,items,pattern,n==0,n==1);
                 });return;
             }
             if(plan.isEmpty()){h.toast("Нет изменений");return;}
-            StringBuilder preview=new StringBuilder();
-            if(!missing.isEmpty())preview.append(fallback?"Дата изменения • ":"Пропущено • ").append(missing.size()).append("\n");
-            for(File f:plan.keySet())preview.append(f.getName()).append(" → ").append(plan.get(f).getName()).append("\n");
-            h.confirm("Переименовать • "+plan.size(),preview.toString(),"Применить",()->h.task("Переименование",()->{Changes.rename(plan);return true;},ok->h.go(h.dir)));
+            List<File> files=new ArrayList<>(plan.keySet());
+            Set<File> names=new HashSet<>();String[] lines=new String[files.size()];boolean[] include=new boolean[files.size()];
+            for(int i=0;i<files.size();i++){
+                File src=files.get(i),dest=plan.get(src);
+                boolean busy=dest.exists()||java.nio.file.Files.isSymbolicLink(dest.toPath());
+                include[i]=!busy&&names.add(dest);
+                lines[i]=src.getName()+" → "+dest.getName()+(include[i]?"":busy?" • занято":" • повтор");
+            }
+            new ru.tools.FieldDialog(h).setTitle("Переименование • "+files.size()+(missing.isEmpty()?"":(fallback?" · по дате изменения ":" · пропущено ")+missing.size()))
+                .setMultiChoiceItems(lines,include,(d,i,on)->include[i]=on)
+                .setNegativeButton("Отмена",null).setPositiveButton("Применить",(d,n)->{
+                    Map<File,File> selected=new LinkedHashMap<>();
+                    for(int i=0;i<include.length;i++)if(include[i])selected.put(files.get(i),plan.get(files.get(i)));
+                    if(selected.isEmpty()){h.toast("Не выбраны файлы");return;}
+                    h.task("Переименование",()->{Changes.rename(selected);return true;},ok->h.go(h.dir));
+                }).show();
         });
     }
     static void edit(FilesActivity h,File src){

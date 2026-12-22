@@ -75,7 +75,7 @@
     </queries>
     <permission android:name="ru.atlas.one.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature" />
     <uses-permission android:name="ru.atlas.one.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
-    <application android:name="ru.tools.Guard" android:label="Атлас One" android:icon="@drawable/one" android:theme="@style/OneTheme" android:allowBackup="false" android:requestLegacyExternalStorage="true" android:extractNativeLibs="true" android:networkSecurityConfig="@xml/atlas_network" android:banner="@drawable/banner" android:appComponentFactory="androidx.core.app.CoreComponentFactory">
+    <application android:name="ru.tools.Guard" android:label="Атлас One" android:icon="@drawable/one" android:theme="@style/OneTheme" android:allowBackup="false" android:requestLegacyExternalStorage="true" android:networkSecurityConfig="@xml/atlas_network" android:banner="@drawable/banner" android:appComponentFactory="androidx.core.app.CoreComponentFactory">
         <service android:name="ru.torrent.Automation" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name="ru.torrent.Transfer" android:foregroundServiceType="dataSync" android:exported="false" />
         <provider android:name="ru.atlas.one.EditorLimitProvider" android:authorities="ru.atlas.one.limits" android:exported="false" />
@@ -101,6 +101,7 @@
         <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.one.DeviceCenter" android:exported="false" android:label="Центр устройств" android:windowSoftInputMode="adjustResize" />
         <service android:name="ru.volna.LightJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <activity android:name="ru.atlas.one.WifiActivity" android:exported="false" android:label="Wi-Fi и сети" android:windowSoftInputMode="adjustResize" />
+        <service android:name="ru.atlas.one.StorageWatch" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <service android:name="ru.atlas.one.RuleJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <activity android:name="ru.atlas.one.DocumentsPage" android:exported="false" />
         <activity android:name="ru.torrent.DownloadPage" android:exported="false" />
@@ -216,6 +217,15 @@
                 <data android:scheme="content" android:host="ru.atlas.one.files" />
             </intent-filter>
         </activity>
+        <activity-alias android:name="ru.most.ReceiveShare" android:targetActivity="ru.most.Main"
+            android:exported="true" android:label="Мост · выбрать файлы">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity-alias>
         <receiver android:name="ru.paket.InstallResult" android:exported="false" />
         <activity android:enableOnBackInvokedCallback="true" android:name="ru.paket.ApkViewer" android:exported="false" android:label="Просмотр APK" android:theme="@style/TorrentTheme" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
         <activity android:name="ru.paket.Main" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" android:label="Пакет">

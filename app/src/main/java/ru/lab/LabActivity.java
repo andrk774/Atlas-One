@@ -22,7 +22,7 @@ import java.util.concurrent.*;
 public final class LabActivity extends ru.tools.BackActivity {
     static final int BG=0xff0c1019,CARD=0xff192131,MINT=0xff85e9d0,WHITE=0xfff1f6ff,DIM=0xffb4c4d9,
         BLUE=0xff9dbdff,AMBER=0xffffcb8e,FULL=-1,FIT=-2;
-    static final int OPEN=501,COMPARE=502,PROFILE=503,HASH=504,REPORT=505,SAVE=506;
+    static final int OPEN=501,COMPARE=502,PROFILE=503,HASH=504,REPORT=505,SAVE=506,IMPORTS=507,CONTRACT=508;
     FrameLayout root,stage;
     LinearLayout content;
     TextView title,note;
@@ -108,6 +108,7 @@ public final class LabActivity extends ru.tools.BackActivity {
         card("AOT","Native AOT","Проверка .csproj и .pubxml без сборки",AMBER,()->editExample("example.csproj"));
         card("GPU","Диагностика","Android, CUDA, PyTorch, llama.cpp и .NET",MINT,()->tools("diag"));
         card("Aa","Локальный редактор","Текст UTF-8, сравнение файлов и SHA-256",BLUE,()->edit("note.txt",""));
+        card("ZIP","Импорты Python","Модули и циклы в локальном ZIP до 8 МиБ",MINT,()->pick(IMPORTS));
         card("ƒx","Схемы Python","Ветвления, связи вызовов и экспорт DOT",AMBER,()->editExample("example.py"));
         TextView h=label("Файл не отправляется на сервер",13,DIM,false);h.setGravity(Gravity.CENTER);content.addView(h,FULL,FIT);
     }
@@ -181,6 +182,7 @@ public final class LabActivity extends ru.tools.BackActivity {
         content.addView(meta,FULL,FIT);gap(content,8);
         fill(content,editor);gap(content,8);
         pair("Сравнить",()->pick(COMPARE),"SHA-256",this::hashMenu);
+        pair("Сравнить API C#",()->pick(CONTRACT),"Карта импортов",()->pick(IMPORTS));
         pair("Схема Python",this::analyze,"Native AOT",this::aot);
     }
     String text(){return editor.getText().toString();}
@@ -271,6 +273,11 @@ public final class LabActivity extends ru.tools.BackActivity {
                 }
                 return "Копия сохранена";
             },s->{if(pending!=null)original=pending;toast(s);});return;
+        }
+        if(code==IMPORTS){run("Разбор ZIP…",()->LocalMap.imports(resolver.openInputStream(uri)),s->result("Карта импортов",s,null));return;}
+        if(code==CONTRACT){
+            String current=text();
+            run("Сравнение объявлений…",()->LocalMap.compare(current,LocalTools.utf8(read(resolver.openInputStream(uri),false))),s->result("Публичный API C#",s,null));return;
         }
         if(code==HASH){
             run("Чтение для SHA-256…",()->{

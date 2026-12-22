@@ -334,7 +334,12 @@ public class Home extends Screen {
     void source(){
         if(busy)return;
         new ru.tools.FieldDialog(this).setTitle("Добавить плейлист")
-            .setItems(new String[]{"Выбрать файл M3U / M3U8","Загрузить по ссылке","Xtream Codes"},(d,i)->{
+            .setItems(new String[]{"Выбрать файл M3U / M3U8","Загрузить по ссылке","Xtream Codes","Папка M3U и местных треков"},(d,i)->{
+                if(i==3){
+                    try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),742);}
+                    catch(ActivityNotFoundException unavailable){hint("Недоступен выбор папки");}
+                    return;
+                }
                 if(i==0)pick(2);else if(i==1)link(true);else Library.xtream(this);
             }).show();
     }
@@ -351,6 +356,11 @@ public class Home extends Screen {
             else hint("Подключение VPN не разрешено");return;
         }
         if(result!=RESULT_OK||data==null||kids())return;
+        if(code==742&&data.getData()!=null){
+            try{getContentResolver().takePersistableUriPermission(data.getData(),Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+            catch(SecurityException denied){hint("Разрешение будет временным");}
+            new LocalPlaylist(this,data.getData()).browse();return;
+        }
         if(code==740||code==741){LocalMedia.play(this,data.getData(),code==741);return;}
         if(code>=4){Library.result(this,code,data);return;}
         if(data.getData()==null)return;

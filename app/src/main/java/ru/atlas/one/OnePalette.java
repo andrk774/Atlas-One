@@ -15,8 +15,21 @@ public final class OnePalette {
     public final boolean light;
     public final int window, card, ink, muted, edge, accent;
 
+    static long boundary(java.util.Calendar now){
+        java.util.Calendar next=(java.util.Calendar)now.clone();
+        int h=now.get(java.util.Calendar.HOUR_OF_DAY);
+        if(h>=22)next.add(java.util.Calendar.DATE,1);
+        next.set(java.util.Calendar.HOUR_OF_DAY,h<7||h>=22?7:22);next.set(java.util.Calendar.MINUTE,0);
+        next.set(java.util.Calendar.SECOND,0);next.set(java.util.Calendar.MILLISECOND,0);return next.getTimeInMillis();
+    }
+    static String effective(android.content.SharedPreferences p,java.util.Calendar now){
+        int mode=p.getInt("night.mode",0);
+        if(mode==0||p.getLong("night.override",0)>now.getTimeInMillis())return p.getString("theme","Тёмная");
+        int hour=now.get(java.util.Calendar.HOUR_OF_DAY);
+        return hour>=7&&hour<22?"Светлая":mode==2?"AMOLED":"Тёмная";
+    }
     public OnePalette(Context c) {
-        this(c,c.getSharedPreferences(PREFS,0).getString("theme","Тёмная"),c.getSharedPreferences(PREFS,0).getInt("accent",0));
+        this(c,effective(c.getSharedPreferences(PREFS,0),java.util.Calendar.getInstance()),c.getSharedPreferences(PREFS,0).getInt("accent",0));
     }
     OnePalette(Context c,String theme,int index){
         int mode="Светлая".equals(theme)?1:"AMOLED".equals(theme)?2:"Системная".equals(theme)&&

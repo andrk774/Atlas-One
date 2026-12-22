@@ -4,6 +4,22 @@ import java.io.*;
 import java.util.function.BooleanSupplier;
 
 final class Transfer {
+    static final int PROBE=2*1024*1024;
+    static final class Estimate {
+        private long time=-1,bytes;
+        private double rate;
+        String sample(long now,long done,long total){
+            if(time>=0&&now>time&&done>bytes){
+                double instant=(done-bytes)*1000.0/(now-time);
+                rate=rate==0?instant:rate*.8+instant*.2;
+            }
+            if(time<0||done>bytes){time=now;bytes=done;}
+            if(done>=total)return "";
+            if(now-time>=6000)return " • ожидание";
+            if(rate<=0)return " • оценка скорости";
+            return " • около "+(long)Math.ceil((total-done)/rate)+" с";
+        }
+    }
     interface Progress { void show(long bytes,long total); }
     private static void checkStop(BooleanSupplier stop)throws InterruptedIOException{
         if(stop.getAsBoolean()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("Остановлено");

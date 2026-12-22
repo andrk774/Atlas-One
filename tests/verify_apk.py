@@ -1,5 +1,6 @@
 """Verify the assembled Android APK using Python and Android SDK build-tools on PATH."""
-import collections, io
+import collections, io, os
+from release_guard import verify_signer
 import hashlib
 import pathlib
 import re
@@ -30,6 +31,7 @@ entries={"ru.atlas.one.DeviceCenter","ru.volna.LightActivity","ru.atlas.one.Wifi
 entries.update("ru."+x+".Main" for x in "most kadr paket reader nositel marshrut reliz fraza lumen".split())
 launcher="ru.atlas.one.Dashboard"
 sign=run("apksigner","-J-enable-native-access=ALL-UNNAMED","verify","--verbose","--print-certs",apk)
+verify_signer(sign,os.getenv("ATLAS_CHANNEL","preview"),os.getenv("ATLAS_RELEASE_CERT_SHA256",""))
 for s in (2,3):
     assert re.search(rf"Verified using v{s} .*: true",sign)
 run("zipalign","-c","4",apk)
@@ -105,7 +107,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='37' versionName='0.33-preview'" in badging
+    assert "versionCode='38' versionName='0.34-preview'" in badging
     assert {"ru.unity.BuildInventory","ru.torrent.MobileBudget","ru.torrent.QueueForecast","ru.atlas.one.RuleResult","ru.marshrut.TripBundle","ru.fraza.SourceLinks","ru.volna.LightBatch"} <= classes
     assert {'ru.atlas.one.JavaCenter','ru.atlas.one.JavaSandbox','ru.atlas.one.PocketVM','org.objectweb.asm.tree.ClassNode'} <= classes
     assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes

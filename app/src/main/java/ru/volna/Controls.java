@@ -15,9 +15,77 @@ final class Controls {
     final List<String> urls=new ArrayList<>(),titles=new ArrayList<>();
     final List<JSONArray> entries=new ArrayList<>();
     TimedText captions=new TimedText();
+    String captionKey;
+    int captionDelay;
+    void timing(){
+        String key=captionKey;
+        int track=p.player.getSpuTrack();
+        if(key==null&&track<0){p.hint("Сначала выберите дорожку субтитров");return;}
+        String setting=key!=null?key:"spu/"+Playlist.token(p.uri.toString())+"/"+track;
+        p.ask("Сдвиг субтитров • "+p.prefs().getInt(setting,0)+" мс","От −60000 до 60000 мс",value->{
+            try{
+                int delay=Integer.parseInt(value);
+                if(Math.abs((long)delay)>60000)throw new NumberFormatException();
+                p.prefs().edit().putInt(setting,delay).apply();
+                if(key==null)p.player.setSpuDelay(delay*1000L);
+                else if(key.equals(captionKey))captionDelay=delay;
+            }catch(NumberFormatException invalid){p.hint("Введите целое число от −60000 до 60000");}
+        });
+    }
+    int lastSpu=Integer.MIN_VALUE;
+    TimedText second=new TimedText();
+    String secondKey;
+    int secondDelay;
+    boolean inverted;
+    void arrange(){
+        int height=p.lyric.getRootView().getHeight();
+        if(height<=0)return;
+        for(TextView view:new TextView[]{p.lyric,p.secondLyric}){
+            boolean above=(view==p.lyric)==inverted;
+            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)view.getLayoutParams();
+            lp.gravity=Gravity.CENTER_HORIZONTAL|(above?Gravity.TOP:Gravity.BOTTOM);
+            int margin=Math.min(p.dp(65),height/8);
+            lp.topMargin=above?margin:0;lp.bottomMargin=above?0:margin;
+            view.setTranslationY(0);view.setMaxHeight(Math.max(1,height/2-margin));view.setLayoutParams(lp);
+        }
+    }
+    void readSecond(Uri file){
+        new Thread(()->{
+            try(InputStream in=p.getContentResolver().openInputStream(file)){
+                TimedText text=TimedText.parse(new String(Library.bytes(in,3000000),"UTF-8"));
+                if(text.lines.isEmpty())throw new IOException();
+                p.runOnUiThread(()->{
+                    if(p.isDestroyed())return;
+                    second=text;secondKey="sub/"+Playlist.token(file.toString());secondDelay=p.prefs().getInt(secondKey,0);arrange();
+                });
+            }catch(Exception bad){p.runOnUiThread(()->p.hint("Нужен файл SRT, VTT или LRC в UTF-8"));}
+        }).start();
+    }
+    void dual(){
+        p.choose("Две дорожки",new String[]{"Загрузить вторую","Поменять верх и низ","Размер первой","Размер второй","Сдвиг второй","Убрать вторую"},i->{
+            if(i==0){
+                try{p.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),743);}
+                catch(Exception unavailable){p.hint("Нет выбора файлов");}
+                return;
+            }
+            if(secondKey==null){p.hint("Загрузите вторую дорожку");return;}
+            if(i==1){inverted=!inverted;arrange();}
+            if(i==2||i==3)p.choose("Размер",new String[]{"14","18","22","26","32"},j->
+                (i==2?p.lyric:p.secondLyric).setTextSize(new int[]{14,18,22,26,32}[j]));
+            if(i==4)p.ask("Сдвиг второй • "+secondDelay+" мс","От −60000 до 60000",value->{
+                try{
+                    int delay=Integer.parseInt(value);if(Math.abs((long)delay)>60000)throw new NumberFormatException();
+                    secondDelay=delay;p.prefs().edit().putInt(secondKey,delay).apply();
+                }catch(NumberFormatException bad){p.hint("Проверьте число");}
+            });
+            if(i==5){
+                second=new TimedText();secondKey=null;inverted=false;arrange();p.lyric.setMaxHeight(Integer.MAX_VALUE);
+            }
+        });
+    }
     Provider translation;boolean pending;long batch;
     int index=-1;
-    long last,played;
+    long last,played,stationTime;
     boolean locked,changing,wasPlaying;
     float zoom=1;
     final Runnable sleep;
@@ -69,6 +137,8 @@ final class Controls {
         if(changing||p.isFinishing()||p.isDestroyed())return;
         changing=true;
         p.startActivity(new Intent(p,Player.class).putExtra("live",p.live).putExtra("title",titles.get(n)).putExtra("url",urls.get(n))
+            .putExtra("stationMs",p.getIntent().getIntExtra("stationMs",0))
+            .putExtra("routeSkip",p.getIntent().getBooleanExtra("routeSkip",false))
             .putExtra("sleep",p.until),android.app.ActivityOptions.makeCustomAnimation(
                 p,android.R.anim.fade_in,android.R.anim.fade_out).toBundle());
         p.finish();
@@ -76,7 +146,14 @@ final class Controls {
     void tick(long pos,long len){
         long now=android.os.SystemClock.elapsedRealtime();
         if(p.player.isPlaying()&&!p.background){
-            if(last>0)played+=Math.min(1000,now-last);
+            if(last>0){
+                long delta=Math.min(1000,now-last);played+=delta;
+                int stationMs=p.getIntent().getIntExtra("stationMs",0);
+                if(stationMs>0&&p.live&&(stationTime+=delta)>=stationMs&&!p.requested){
+                    stationTime=0;
+                    if(index+1>=urls.size()){p.player.pause();p.hint("Маршрут завершён");}else next(1,false);
+                }
+            }
             if(played>=10000)flush();
             if(p.music&&p.flag("fade")&&len>0&&!p.live){
                 long remain=index>=0&&index<urls.size()-1?len-pos:3000;
@@ -86,7 +163,15 @@ final class Controls {
         }
         last=now;
         if(!p.background&&p.player.isPlaying())Intelligence.translate(p,pos);
-        String text=captions.current(pos);
+        if(!p.hidden&&!p.kids()){
+            int track=p.player.getSpuTrack();
+            if(track!=lastSpu&&track>=0)p.player.setSpuDelay(p.prefs().getInt("spu/"+Playlist.token(p.uri.toString())+"/"+track,0)*1000L);
+            lastSpu=track;
+        }
+        String other=second.current(pos-secondDelay);
+        if(!other.contentEquals(p.secondLyric.getText()))p.secondLyric.setText(other);
+        p.secondLyric.setVisibility(other.isEmpty()?View.GONE:View.VISIBLE);
+        String text=captions.current(pos-captionDelay);
         p.extra.tick(pos);p.voice.tick(pos,text);
         String orig=p.extra.original.current(pos);
         if(p.flag("dual")&&!orig.isEmpty()&&!orig.equals(text))text=orig+"\n"+text;
@@ -124,7 +209,7 @@ final class Controls {
         });
     }
     void video(){
-        p.choose("Видео",new String[]{"Цвет, контраст и насыщенность","Кадр PNG","GIF • 3 секунды","Добавить закладку","Перейти к закладке","Заблокировать касания","Субтитры SRT / VTT / LRC","Найти сцену по тексту","Автопоиск субтитров в папке","Пауза эфира • TimeShift","ИИ и текст"},i->{
+        p.choose("Видео",new String[]{"Цвет, контраст и насыщенность","Кадр PNG","GIF • 3 секунды","Добавить закладку","Перейти к закладке","Заблокировать касания","Субтитры SRT / VTT / LRC","Найти сцену по тексту","Автопоиск субтитров в папке","Пауза эфира • TimeShift","ИИ и текст","Сдвиг выбранных субтитров","Две локальные дорожки"},i->{
             if((p.kids()||p.hidden)&&i!=0&&i!=5&&i!=9){p.hint("Недоступно в этом режиме");return;}
             if(i==0)picture();
             if(i==1||i==2)p.frames.export(i==2);
@@ -134,7 +219,7 @@ final class Controls {
             if(i==7)search();
             if(i==8)try{p.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),33);}catch(Exception e){p.hint("Нет выбора папки");}
             if(i==9){if(p.player.isPlaying())p.player.pause();else p.playSelected();p.hint("Сдвиг зависит от потока и буфера LibVLC");}
-            if(i==10)Intelligence.menu(p);
+            if(i==10)Intelligence.menu(p);if(i==11)timing();if(i==12)dual();
         });
     }
     void picture(){
@@ -202,7 +287,7 @@ final class Controls {
         p.ask("Найти сцену","Слова из субтитров",q->{
             List<Long> results=captions.find(q);
             if(results.isEmpty()){p.hint("Ничего не найдено");return;}
-            p.choose("Результаты",results.stream().map(t->p.clock(t)+"  "+captions.current(t)).toArray(String[]::new),n->p.player.setTime(results.get(n)));
+            p.choose("Результаты",results.stream().map(t->p.clock(t)+"  "+captions.current(t)).toArray(String[]::new),n->p.player.setTime(Math.max(0,results.get(n)+captionDelay)));
         });
     }
     void read(Uri data,boolean folder){
@@ -226,7 +311,8 @@ final class Controls {
                 try(InputStream in=p.getContentResolver().openInputStream(file)){
                     TimedText text=TimedText.parse(new String(Library.bytes(in,3000000),"UTF-8"));
                     if(text.lines.isEmpty())throw new IOException();
-                    p.runOnUiThread(()->{translation=null;p.extra.original.lines.clear();captions=text;p.hint("Текст загружен");});
+                    String setting="sub/"+Playlist.token(file.toString());
+                    p.runOnUiThread(()->{captionKey=setting;captionDelay=p.prefs().getInt(setting,0);translation=null;p.extra.original.lines.clear();captions=text;p.hint("Текст загружен");});
                 }
             }catch(Exception e){p.runOnUiThread(()->p.hint("Нужен файл SRT, VTT или LRC в UTF-8"));}
         }).start();

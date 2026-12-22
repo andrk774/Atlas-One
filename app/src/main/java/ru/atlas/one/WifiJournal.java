@@ -37,7 +37,28 @@ public final class WifiJournal implements Application.ActivityLifecycleCallbacks
         return enabled();
     }
     void clear(){sessionStart=true;prefs.edit().remove("items").apply();}
+    void retention(int days){
+        if(days!=0&&days!=1&&days!=7&&days!=30)throw new IllegalArgumentException();
+        prefs.edit().putInt("days",days).apply();
+        entries();
+    }
+    static JSONArray keep(JSONArray source,long since){
+        JSONArray result=new JSONArray();
+        for(int i=0;i<source.length();i++){
+            JSONObject row=source.optJSONObject(i);
+            if(row!=null&&row.optLong("at",-1)>=since)result.put(row);
+        }
+        return result;
+    }
     JSONArray entries(){
+        int days=prefs.getInt("days",0);
+        JSONArray all=raw();
+        if(days==0)return all;
+        JSONArray filtered=keep(all,System.currentTimeMillis()-days*86400000L);
+        if(filtered.length()!=all.length())prefs.edit().putString("items",filtered.toString()).apply();
+        return filtered;
+    }
+    private JSONArray raw(){
         try{return new JSONArray(prefs.getString("items","[]"));}catch(JSONException bad){return new JSONArray();}
     }
     void remember(String name,String band,long time){

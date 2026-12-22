@@ -15,7 +15,8 @@ final class Scene {
     static void vector(In r,int stride)throws IOException{r.skip((long)stride*r.size(500000));r.align(4);}
     static class Mesh {
         final String name;
-        final float[] positions;
+        final float[] positions,dimensions=new float[3];
+        final Map<Integer,float[]> uv=new LinkedHashMap<>();
         final int[] indices,groupLengths;
         final float[] center={0,0,0};
         float radius;
@@ -38,8 +39,10 @@ final class Scene {
             int vertices=r.size(100000);need(vertices>0,"Нет вершин");
             int ch=r.size(32),offset=0,stream=0;int[] stride=new int[16];
             final int[] bytes={4,2,1,1,2,2,1,1,2,2,4,4};
+            Map<Integer,int[]> textures=new LinkedHashMap<>();
             for(int i=0;i<ch;i++){
                 int s=r.u8(),o=r.u8(),fmt=r.u8(),dim=r.u8()&15;
+                if(i>=4&&i<=11&&dim>=2&&(fmt==0||fmt==1))textures.put(i-4,new int[]{s,o,fmt});
                 if(i==0){need(fmt==0&&dim>=3,"Требуются позиции Float32 XYZ");offset=o;stream=s;}
                 need(s<16&&fmt<bytes.length&&dim<=4,"Неизвестный канал Mesh");
                 if(dim!=0)stride[s]=Math.max(stride[s],o+bytes[fmt]*dim);
@@ -55,7 +58,22 @@ final class Scene {
                     float f=value(r);positions[3*i+d]=f;lo[d]=Math.min(lo[d],f);hi[d]=Math.max(hi[d],f);
                 }
             }
-            for(int d=0;d<3;d++)center[d]=(lo[d]+hi[d])/2;
+            for(int d=0;d<3;d++){center[d]=(lo[d]+hi[d])/2;dimensions[d]=hi[d]-lo[d];}
+            for(Map.Entry<Integer,int[]> desc:textures.entrySet()){
+                int[] def=desc.getValue();int baseUV=def[1],step=stride[def[0]];
+                for(int i=0;i<def[0];i++)baseUV+=(stride[i]*vertices+15)&~15;
+                if(baseUV+(long)(vertices-1)*step+bytes[def[2]]*2>stored)continue;
+                float[] data=new float[vertices*2];boolean valid=true;
+                for(int i=0;i<vertices&&valid;i++){
+                    r.buf.position(start+baseUV+step*i);
+                    for(int j=0;j<2;j++){
+                        float val=def[2]==0?r.buf.getFloat():android.util.Half.toFloat(r.buf.getShort());
+                        if(!Float.isFinite(val)||Math.abs(val)>1e6){valid=false;break;}
+                        data[2*i+j]=val;
+                    }
+                }
+                if(valid)uv.put(desc.getKey(),data);
+            }
             for(int i=0;i<positions.length;i+=3){
                 float x=positions[i]-center[0],y=positions[i+1]-center[1],z=positions[i+2]-center[2];
                 radius=Math.max(radius,(float)Math.sqrt(x*x+y*y+z*z));

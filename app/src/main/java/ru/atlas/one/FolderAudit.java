@@ -19,6 +19,7 @@ import ru.tools.FieldDialog;
 public final class FolderAudit extends SheetPage {
     boolean unity;
     String report;
+    byte[] export;
     AtomicFile baseline;
     static String change(String old,String now){
         if("?".equals(old)||"?".equals(now))return "Не прочитан";
@@ -66,18 +67,36 @@ public final class FolderAudit extends SheetPage {
             }
             return result;
         }
+        static long size(String value){
+            if(value==null)return 0;
+            int split=value.indexOf(' ');
+            if(split<=0)return -1;
+            try{return Math.max(-1,Long.parseLong(value.substring(0,split)));}
+            catch(NumberFormatException bad){return -1;}
+        }
+        long impact(String path,Snapshot other){
+            long a=size(files.get(path)),b=size(other.files.get(path));
+            return a<0||b<0?-1:Math.max(a,b);
+        }
         String compare(Snapshot other,StringBuilder summary){
             SortedSet<String> all=new TreeSet<>(files.keySet());all.addAll(other.files.keySet());
             StringBuilder csv=new StringBuilder("Состояние,Тип,Относительный путь,Размер до и SHA-256,Размер после и SHA-256\r\n");
             Map<String,Integer> totals=new LinkedHashMap<>();StringBuilder sample=new StringBuilder();
-            for(String path:all){
-                String a=files.get(path),b=other.files.get(path),state=change(a,b);
+            List<String> ordered=new ArrayList<>(all);
+            ordered.sort(Comparator.comparingLong((String path)->impact(path,other)).reversed());
+            int unknown=0;
+            for(String path:ordered){
+                String a=files.get(path),b=other.files.get(path),state=other.skipped>0&&b==null?"Не проверено":change(a,b);
                 totals.put(state,totals.getOrDefault(state,0)+1);
-                if(!state.equals("Без изменений")&&sample.length()<2600)sample.append("\n").append(state).append(" • ").append(path);
+                long bytes=impact(path,other);
+                if(bytes<0)unknown++;
+                if(!state.equals("Без изменений")&&sample.length()<2600)sample.append("\n").append(state).append(" • ")
+                    .append(bytes<0?"Размер неизвестен":bytes+" Б").append(" • ").append(path);
                 csv.append(state).append(',').append(kind(path)).append(',').append(quote(path)).append(',')
                    .append(quote(a==null?"":a)).append(',').append(quote(b==null?"":b)).append("\r\n");
             }
             for(Map.Entry<String,Integer> v:totals.entrySet())summary.append(v.getKey()).append(" • ").append(v.getValue()).append("\n");
+            if(unknown>0)summary.append("Размер неизвестен • ").append(unknown).append("\n");
             List<String> missing=other.missing();
             if(!missing.isEmpty())summary.append("Ссылки без цели в наборе • ").append(missing.size()).append("\n");
             for(String dep:missing){
@@ -89,7 +108,9 @@ public final class FolderAudit extends SheetPage {
             return csv.toString();
         }
     }
+    @Override public Object onRetainNonConfigurationInstance(){return report;}
     @Override public void onCreate(Bundle b){
+        if(getLastNonConfigurationInstance() instanceof String)report=(String)getLastNonConfigurationInstance();
         super.onCreate(b);unity=getIntent().getBooleanExtra("unity",false);
         baseline=new AtomicFile(new File(getNoBackupFilesDir(),unity?"unity-baseline.json":"folder-baseline.json"));
         showPage(unity?"Сравнение ресурсов Unity":"Снимки папок",
@@ -109,6 +130,10 @@ public final class FolderAudit extends SheetPage {
             else pick(31);
         });
         action("Сравнить с эталоном",()->{if(baseline.getBaseFile().exists())pick(32);else status.setText("Сначала создайте эталон");});
+        if(!unity){
+            action("Создать SHA256SUMS для папки",()->pick(36));
+            action("Занятое место по типам",()->pick(38));
+        }
         action("Сохранить полную таблицу CSV",()->{
             if(report==null){status.setText("Сначала выполните сравнение");return;}
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv").putExtra(Intent.EXTRA_TITLE,"Atlas-compare.csv"),33);
@@ -116,6 +141,43 @@ public final class FolderAudit extends SheetPage {
         action("Удалить локальный эталон",()->confirm("Удалить эталон?","Исходные файлы останутся на месте.",()->{
             baseline.delete();report=null;status.setText("Эталон удалён");
         }));
+    }
+    static String category(String path){
+        int dot=path.lastIndexOf('.');
+        return dot<=path.lastIndexOf('/')+1||dot==path.length()-1?"Без расширения":path.substring(dot+1).toUpperCase(Locale.ROOT);
+    }
+    void chart(Snapshot snapshot){
+        Map<String,List<String>> groups=new TreeMap<>();Map<String,Long> sizes=new HashMap<>();
+        long total=0;int unknown=0;
+        for(Map.Entry<String,String> row:snapshot.files.entrySet()){
+            long bytes=Snapshot.size(row.getValue());
+            if(bytes<0){unknown++;continue;}
+            String type=category(row.getKey());
+            groups.computeIfAbsent(type,k->new ArrayList<>()).add(row.getKey()+" • "+bytes+" Б");
+            sizes.put(type,sizes.getOrDefault(type,0L)+bytes);total+=bytes;
+        }
+        String title="Всего "+total+" Б • недоступно "+unknown;
+        status.setText(title);
+        List<String> keys=new ArrayList<>(groups.keySet());
+        keys.sort(Comparator.comparingLong((String k)->sizes.get(k)).reversed());
+        long sum=total;
+        android.widget.ListView bars=new android.widget.ListView(this);
+        bars.setAdapter(new android.widget.BaseAdapter(){
+            public int getCount(){return keys.size();}
+            public String getItem(int i){return keys.get(i);}
+            public long getItemId(int i){return i;}
+            public android.view.View getView(int i,android.view.View unused,android.view.ViewGroup parent){
+                String key=getItem(i);long bytes=sizes.get(key);
+                android.widget.LinearLayout row=new android.widget.LinearLayout(FolderAudit.this);row.setOrientation(1);row.setPadding(dp(18),dp(10),dp(18),dp(10));
+                android.widget.TextView t=new android.widget.TextView(FolderAudit.this);t.setText(key+" • "+bytes+" Б • "+groups.get(key).size());row.addView(t);
+                android.widget.ProgressBar bar=new android.widget.ProgressBar(FolderAudit.this,null,android.R.attr.progressBarStyleHorizontal);
+                bar.setMax(1000);bar.setProgress(sum==0?0:(int)Math.round(1000d*bytes/sum));row.addView(bar,-1,dp(14));
+                return row;
+            }
+        });
+        bars.setOnItemClickListener((v,row,i,id)->new FieldDialog(this).setTitle(keys.get(i))
+            .setItems(groups.get(keys.get(i)).toArray(new String[0]),null).setPositiveButton("Закрыть",null).show());
+        new FieldDialog(this).setTitle(title).setView(bars).setPositiveButton("Закрыть",null).show();
     }
     AtomicFile buildFile(){return new AtomicFile(new File(getNoBackupFilesDir(),"unity-objects.json"));}
     void pickBuild(int n){startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),n);}
@@ -162,6 +224,29 @@ public final class FolderAudit extends SheetPage {
         super.onActivityResult(code,result,data);
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();if(!"content".equals(uri.getScheme()))return;
+        if(code==36||code==38){
+            work(()->{
+                Snapshot s=new Snapshot();visit(s,uri,DocumentsContract.getTreeDocumentId(uri),"",0);
+                if(code==36)export=ChecksumList.export(s.files);
+                return s;
+            },s->{
+                if(code==38){chart(s);return;}
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"SHA256SUMS"),37);
+            });return;
+        }
+        if(code==37){
+            byte[] payload=export;export=null;
+            if(payload==null){status.setText("Выберите папку повторно");return;}
+            work(()->{
+                RestoreTrial.requireEmpty(getContentResolver(),uri);
+                try(OutputStream out=getContentResolver().openOutputStream(uri)){
+                    if(out==null)throw new IOException("Запись недоступна");
+                    out.write(payload);
+                }
+                return "Ведомость SHA256SUMS сохранена";
+            },status::setText);return;
+        }
         if(code==33){
             String payload=report;if(payload==null){status.setText("Повторите сравнение");return;}
             work(()->{try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
@@ -180,7 +265,7 @@ public final class FolderAudit extends SheetPage {
                 current.files.putAll(inventory.files);current.unresolved.addAll(inventory.missing);current.skipped=inventory.skipped;
             }else visit(current,uri,DocumentsContract.getTreeDocumentId(uri),"",0);
             if(code==31||code==34){
-                if(current.files.containsValue("?"))throw new IOException("Есть непрочитанные файлы. Эталон не изменён.");
+                if(binary&&current.skipped>0||current.files.containsValue("?"))throw new IOException("Есть непрочитанные файлы. Эталон не изменён.");
                 byte[] body=new JSONObject(current.files).toString().getBytes(StandardCharsets.UTF_8);
                 FileOutputStream f=store.startWrite();
                 try{f.write(body);store.finishWrite(f);}catch(Exception e){store.failWrite(f);throw e;}

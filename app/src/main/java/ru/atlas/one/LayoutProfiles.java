@@ -41,7 +41,7 @@ final class LayoutProfiles {
         push(p,e,active,false);
         return e;
     }
-    static boolean restore(SharedPreferences p,int index){
+    static synchronized boolean restore(SharedPreferences p,int index){
         int old=p.getInt("layout.active",0);
         if(locked(p)||index==old||index>=3||index< -2)return false;
         boolean full=index>=0,redo=index== -2;

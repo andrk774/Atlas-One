@@ -151,6 +151,7 @@ final class TileEditor {
         LinearLayout body=Fields.body(owner);
         float density=owner.getResources().getDisplayMetrics().density;
         TextView preview=new TextView(owner);
+        TextView contrast=Fields.note(owner,"");
         GradientDrawable sample=new GradientDrawable();
         sample.setCornerRadius(18*density);
         sample.setStroke(Math.max(1,Math.round(density)),Fields.RULE);
@@ -167,11 +168,13 @@ final class TileEditor {
                 sample.setColor(color==null?Fields.PAPER:color);
                 preview.setTextColor(color==null?Fields.LABEL:OnePalette.foreground(color));
                 preview.setText(color==null?"Введите цвет целиком":s.label);
+                contrast.setText(color==null?"":"Контраст "+
+                    String.format(Locale.getDefault(),"%.2f",androidx.core.graphics.ColorUtils.calculateContrast(OnePalette.foreground(color),color))+" к 1");
             }
         });
         value.setText(String.format(Locale.ROOT,"#%06X",current&0xffffff));
         value.selectAll(); Fields.label(value,"Цвет RGB");
-        body.addView(value);body.addView(preview);
+        body.addView(value);body.addView(preview);body.addView(contrast);
         AlertDialog dialog=new FieldDialog(owner).setTitle("Свой цвет • "+s.label)
             .setView(body).setMessage("Шесть цифр или букв A–F, например #3367CC")
             .setPositiveButton("Применить",null).setNegativeButton("Отмена",null).show();

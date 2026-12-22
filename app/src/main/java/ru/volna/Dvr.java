@@ -9,6 +9,9 @@ import java.net.*;
 import java.util.*;
 import org.videolan.libvlc.*;
 public class Dvr extends Service {
+    static long estimate(int kbps,long ms){
+        return (long)Math.ceil(kbps*(double)ms*1.15/(8*1048576));
+    }
     static final long RESERVE=64L<<20;
     static final Map<String,File> active=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,MediaPlayer> players=new HashMap<>();

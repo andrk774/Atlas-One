@@ -38,6 +38,29 @@ final class Sources {
         Result(String n,String l){name=n;link=l;}
         public String toString(){return name;}
     }
+    static List<Result> combined(Set<String> feeds,String search)throws Exception{
+        Map<String,Result> entries=new LinkedHashMap<>();
+        Map<String,Set<String>> origins=new LinkedHashMap<>();
+        int fetched=0;
+        for(String source:feeds){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+            for(Result row:feed(Tools.feedUrl(source),search)){
+                String id;
+                try{
+                    if(row.link.startsWith("magnet:?"))id=Engine.parse(row.link,null).id;
+                    else if(fetched++<30)id=Engine.parse(null,fetch(row.link)).id;
+                    else id=row.link;
+                }catch(IOException invalid){continue;}
+                entries.putIfAbsent(id,row);origins.computeIfAbsent(id,key->new LinkedHashSet<>()).add(source);
+            }
+        }
+        List<Result> rows=new ArrayList<>();
+        for(Map.Entry<String,Result> entry:entries.entrySet()){
+            Result row=entry.getValue();
+            rows.add(new Result(row.name+"\n"+String.join("\n",origins.get(entry.getKey())),row.link));
+        }
+        return rows;
+    }
     static List<Result> archive(String query)throws Exception{
         String q=query.replaceAll("[^\\p{L}\\p{N} _-]"," ").trim();
         if(q.length()<2||q.length()>140)throw new IOException("Введите от 2 до 140 букв или цифр");

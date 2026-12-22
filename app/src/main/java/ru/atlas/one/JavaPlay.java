@@ -28,6 +28,9 @@ public final class JavaPlay extends SheetPage {
     private boolean bound,closed;
     private volatile IBinder channel;
     private JavaLibrary.Profile profile;
+    private long opened=android.os.SystemClock.elapsedRealtime();
+    private int highWater;
+    private String reason="Закрыто пользователем или Android";
     private JavaLibrary.Info item;
     private PictureView picture;
     private TextView console;
@@ -110,6 +113,8 @@ public final class JavaPlay extends SheetPage {
                     }
                     runOnUiThread(()->{
                         if(closed||isFinishing()||isDestroyed())return;
+                        highWater=Math.max(highWater,(JavaLibrary.HEAP[profile.heap]<<20)-f.remaining);
+                        if(!f.active)reason="Штатное завершение";
                         status.setText(f.active?item.title+"   ·   без сети":"Выполнено   ·   без сети");
                         console.setText(f.log.isEmpty()&&f.draw.isEmpty()&&!f.active?"Программа завершилась без вывода":f.log);
                         console.setVisibility(console.length()==0?View.GONE:View.VISIBLE);
@@ -235,9 +240,13 @@ public final class JavaPlay extends SheetPage {
     private void fail(String cause){
         if(closed||isFinishing()||isDestroyed())return;
         if(fullscreen!=null)fullscreen.dismiss();
-        status.setText("Выполнение остановлено · "+cause);stop();
+        reason="Ошибка или остановка процесса";status.setText("Выполнение остановлено · "+cause);stop();
     }
     private void stop(){
+        if(!closed&&id!=null&&id.length()<=128&&item!=null){
+            JavaCenter.data(this).edit().putString("run."+id,reason+" · "+(android.os.SystemClock.elapsedRealtime()-opened)+" мс · "+
+                ((highWater+1023)/1024)+" КиБ по счётчику выделений учебной ВМ").apply();
+        }
         closed=true;schedule();channel=null;runner.shutdownNow();assets.stop();
         if(bound){bound=false;unbindService(connection);}
     }

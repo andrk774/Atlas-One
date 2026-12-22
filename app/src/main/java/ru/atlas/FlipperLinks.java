@@ -13,6 +13,10 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 
 @SuppressLint("MissingPermission")
 final class FlipperLinks {
+    static String change(String previous,String next){
+        if(previous.isEmpty()||previous.equals(next))return "";
+        return previous+" → "+next+". Подтвердите новое подключение. Незавершённые записи не будут повторены автоматически. Проверьте файлы .part на карте перед отправкой.";
+    }
     static boolean compatible(UsbDevice d){
         if(d.getVendorId()!=0x0483||d.getProductId()!=0x5740)return false;
         String model=d.getProductName();

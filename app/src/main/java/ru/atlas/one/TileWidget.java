@@ -5,6 +5,10 @@ import android.appwidget.*;
 import android.widget.*;
 import java.util.*;
 public class TileWidget extends AppWidgetProvider {
+    static void refresh(Context c){
+        try{AppWidgetManager m=AppWidgetManager.getInstance(c);new TileWidget().onUpdate(c,m,m.getAppWidgetIds(new ComponentName(c,TileWidget.class)));}
+        catch(RuntimeException ignored){}
+    }
     static void pick(Activity a){
         int[] ids=a.getSystemService(AppWidgetManager.class).getAppWidgetIds(new ComponentName(a,TileWidget.class));
         if(ids.length==0){configure(a,0);return;}
@@ -52,11 +56,14 @@ public class TileWidget extends AppWidgetProvider {
             catch(IllegalArgumentException e){s=Section.DEVICES;}
             boolean light=p.getBoolean("light",false);
             RemoteViews v=new RemoteViews("android",android.R.layout.simple_list_item_1);
-            v.setTextViewText(android.R.id.text1,"  ◈  "+p.getString("title",s.label));
+            SharedPreferences home=c.getSharedPreferences(OnePalette.PREFS,0);
+            boolean hidden=home.getBoolean("hide."+s.name(),false);
+            v.setTextViewCompoundDrawables(android.R.id.text1,hidden?R.drawable.atlas_folder:s.icon,0,0,0);
+            v.setTextViewText(android.R.id.text1,"  "+p.getString("title",s.label)+" · "+(hidden?"Скрыто":LayoutProfiles.NAMES[home.getInt("layout.active",0)]));
             v.setTextColor(android.R.id.text1,light?0xff00695d:0xff85e9d0);
             v.setInt(android.R.id.text1,"setBackgroundColor",light?0xfff3f6fc:0xff0c1729);
             v.setOnClickPendingIntent(android.R.id.text1,PendingIntent.getActivity(c,id,
-                new Intent(c,s.screen),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+                new Intent(c,hidden?Dashboard.class:s.screen),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
             m.updateAppWidget(id,v);
         }
     }

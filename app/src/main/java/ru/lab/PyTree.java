@@ -62,7 +62,9 @@ final class Diagram {
                 String resolved=a.substring(0,a.lastIndexOf('.')+1)+b.substring(5);
                 if(definitions.contains(resolved))b=resolved;
             }
-            out.append(a).append("  →  ").append(b).append('\n');
+            out.append(a).append("  →  ").append(b);
+            if(!definitions.contains(b))out.append("  ·  цель не определена");
+            out.append('\n');
             graph.append("  ").append(quote(a)).append(" -> ").append(quote(b)).append('\n');
         }
         dot=graph.append("}\n").toString();

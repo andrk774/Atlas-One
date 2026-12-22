@@ -263,6 +263,13 @@ public final class TextureActivity extends ru.tools.BackActivity {
         LinearLayout box=ru.tools.Fields.body(this);
         BoneView view=new BoneView(this,clip);
         box.addView(view,FULL,dp(245));
+        StringBuilder missing=new StringBuilder();
+        for(int i=0;i<view.bones.size();i++){
+            BoneView.Bone b=view.bones.get(i);
+            if(b.parent==null&&b.path.lastIndexOf('/')>0&&missing.length()<2048)
+                missing.append("Узел №").append(i+1).append(" · ").append(b.path).append(" · нет дорожки родителя").append((char)10);
+        }
+        if(missing.length()>0)box.addView(ru.tools.Fields.note(this,missing.toString()));
         TextView clock=ru.tools.Fields.note(this,"");box.addView(clock);
         SeekBar seek=new SeekBar(ru.tools.Fields.light(this));seek.setMax(1000);
         seek.setContentDescription("Положение в скелетной анимации");
@@ -332,7 +339,18 @@ public final class TextureActivity extends ru.tools.BackActivity {
         obj.setContentDescription("Сохранить OBJ");head.addView(obj);gap(head,6);
         head.addView(button("Сброс",false,v::reset));page.addView(head,FULL,FIT);
         TextView facts=text(mesh.positions.length/3+" вершин   ·   "+mesh.indices.length/3+" треугольников",14,ACCENT,false);
-        facts.setPadding(0,dp(7),0,dp(7));page.addView(facts,FULL,FIT);
+        String shape=facts.getText()+"\n"+java.lang.String.format(java.util.Locale.ROOT,"X %.4g  ·  Y %.4g  ·  Z %.4g",mesh.dimensions[0],mesh.dimensions[1],mesh.dimensions[2]);
+        facts.setText(shape);facts.setPadding(0,dp(7),0,dp(7));page.addView(facts,FULL,FIT);
+        if(!mesh.uv.isEmpty()){
+            java.util.List<Integer> ids=new java.util.ArrayList<>(mesh.uv.keySet());
+            String[] channels=new String[ids.size()+1];channels[0]="Геометрия 3D";
+            for(int i=0;i<ids.size();i++)channels[i+1]="UV"+ids.get(i)+" · развёртка";
+            page.addView(button("3D / UV · режим просмотра",false,()->new ru.tools.FieldDialog(this)
+                .setTitle("Канал модели").setItems(channels,(d,k)->{
+                    v.channel=k==0?-1:ids.get(k-1);v.reset();v.setTime(v.time);
+                    facts.setText(k==0?shape:channels[k]+" · оранжевый за пределами 0…1");
+                }).show()),FULL,FIT);
+        }
         fill(page,v);gap(page,6);
         if(clip!=null){
             v.duration=clip.duration;v.curves=clip.tracks.get(track);

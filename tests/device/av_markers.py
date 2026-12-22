@@ -41,7 +41,7 @@ def analyze(path):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("mp4",type=Path)
-    p.add_argument("--target-100ms",action="store_true",help="Check both markers against 0.33 acceptance instead of one frame")
+    p.add_argument("--target-100ms",action="store_true",help="Check both markers against 0.34 acceptance instead of one frame")
     args=p.parse_args()
     result=analyze(args.mp4)
     print(json.dumps(result,indent=2))

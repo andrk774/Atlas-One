@@ -231,6 +231,7 @@ public final class FlipperActivity extends CleanViews {
         row(p,6,"Экран и кнопки","Трансляция дисплея и управление",()->require(this::startScreen));
         row(p,9,"Карта microSD",online&&capacity!=null?"Свободно "+Ops.size(capacity[1])+" из "+Ops.size(capacity[0]):"Просмотр, приём и отправка файлов",()->require(()->browse("/ext")));
         row(p,4,"Резервные копии","Создать ZIP или восстановить в новую папку",()->require(()->backups("/ext")));
+        if(online)row(p,10,"Паспорт устройства","Модель, прошивка, заряд и память без серийного номера",this::passport);
         row(p,10,"Сведения и диагностика",online?"Прошивка "+info.getOrDefault("firmware_version","—")+" · "+ping+" мс":"Заряд, память и состояние связи",()->require(this::diagnostics));
         caption(p,"Сервисы Flipper");
         row(p,8,"Каталог приложений","Поиск и описание приложений",()->catalog("",0));
@@ -352,6 +353,14 @@ public final class FlipperActivity extends CleanViews {
     }
     private void connect(String name,Callable<FlipperRpc.Link> link){
         if(busy||connected())return;
+        String change=FlipperLinks.change(connection,name);
+        if(!change.isEmpty()){
+            confirm("Сменить способ подключения?",change,"Подключить",()->connectNow(name,link));return;
+        }
+        connectNow(name,link);
+    }
+    private void connectNow(String name,Callable<FlipperRpc.Link> link){
+        if(busy||connected())return;
         disconnect();connection=name;
         int token=epoch+1;
         task("Подключение · "+name,()->{
@@ -373,6 +382,17 @@ public final class FlipperActivity extends CleanViews {
     private void refresh(){
         FlipperRpc r=rpc;
         task("Обновление данных",()->new Snapshot(r),this::apply);
+    }
+    private void passport(){
+        String note=passport(info,power,capacity);
+        confirm("Паспорт Flipper",note+"\n\nИмя, адрес и серийный номер не включены.","Поделиться",()->open(Intent.createChooser(
+            new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,note),"Паспорт Flipper")));
+    }
+    static String passport(Map<String,String> info,Map<String,String> power,long[] capacity){
+        return "Модель • Flipper Zero "+info.getOrDefault("hardware_target","")+
+            "\nПрошивка • "+info.getOrDefault("firmware_version","нет данных")+
+            "\nЗаряд • "+(power.containsKey("charge_level")?power.get("charge_level")+" %":"нет данных")+
+            "\nmicroSD • "+(capacity==null||capacity.length<2?"нет данных":"свободно "+capacity[1]+" из "+capacity[0]+" Б");
     }
     private void diagnostics(){
         FlipperRpc r=rpc;
@@ -484,7 +504,7 @@ public final class FlipperActivity extends CleanViews {
             }else field("Имя на карте · "+dir,name,n->{
                 try{
                     String dest=join(dir,writable(n));
-                    confirm("Отправить на Flipper?",name+"\n→ "+dest+"\n\nСуществующие файлы сохранятся.","Отправить",()->send(uri,r,dest));
+                    confirm("Отправить на Flipper?",name+"\n→ "+dest+"\n"+(capacity==null?"Flipper не сообщил свободное место. Без проверки запись не начнётся.":"Последняя проверка • свободно "+Ops.size(capacity[1]))+"\n\nСуществующие файлы сохранятся.","Отправить",()->send(uri,r,dest));
                 }catch(IOException e){toast(e.getMessage());}
             });
         });

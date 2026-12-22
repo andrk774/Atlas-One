@@ -63,6 +63,9 @@ public final class DeviceCenter extends ru.tools.BackActivity {
             if(phone)lp.setMarginStart(gap);toolbar.addView(item,lp);
         }
         root.addView(toolbar,-1,-2);
+        TextView help=new TextView(this);help.setText("Способы связи и история показов");
+        help.setMinHeight(Design.dp(this,48));help.setGravity(Gravity.CENTER);help.setTextColor(palette.accent);
+        help.setFocusable(true);help.setOnClickListener(v->connectionInfo());root.addView(help,-1,-2);
         TextView rules=new TextView(this);rules.setText("Сценарии на телефоне");rules.setGravity(Gravity.CENTER_VERTICAL);
         rules.setTextSize(16);rules.setMinHeight(Design.dp(this,52));rules.setTextColor(palette.ink);rules.setFocusable(true);
         rules.setBackground(Design.banner(this,palette,palette.accent));rules.setPadding(gutter,gap,gutter,gap);
@@ -125,6 +128,19 @@ public final class DeviceCenter extends ru.tools.BackActivity {
         if(code!=PICK||pending==null)return;
         Uri u=result==RESULT_OK&&data!=null?data.getData():null;
         pending.onReceiveValue(u!=null&&"content".equals(u.getScheme())?new Uri[]{u}:null);pending=null;
+    }
+    private void connectionInfo(){
+        SharedPreferences prefs=getSharedPreferences("cast.usage",0);
+        boolean enabled=prefs.getBoolean("enabled",false);
+        String help="Два телефона • Android 8+, общая сеть Wi-Fi с IPv4, камера для QR и системное разрешение на показ. "+
+            (android.os.Build.VERSION.SDK_INT<29?"На этом устройстве недоступен звук приложений. Нужен Android 10+.":"Звук доступен с Android 10, если исходное приложение разрешает захват.")+
+            "\n\nПК • Android 8+, USB с отладкой ADB, обратный туннель на порт 8765 и панель на ПК. Общая сеть Wi-Fi не нужна. Для панели нужен Android System WebView."+
+            "\n\nИстория отправителя • "+(enabled?"включена":"выключена")+". До десяти записей. Объём учитывает только кадры и звук.\n"+prefs.getString("log","");
+        new ru.tools.FieldDialog(this).setTitle("Подключение и история").setMessage(help)
+            .setPositiveButton("Закрыть",null)
+            .setNeutralButton(enabled?"Отключить и стереть":"Включить историю",(d,k)->{
+                prefs.edit().putBoolean("enabled",!enabled).remove("log").apply();connectionInfo();
+            }).show();
     }
     private void scan(){
         if(checkSelfPermission(android.Manifest.permission.CAMERA)!=0){requestPermissions(new String[]{android.Manifest.permission.CAMERA},71);return;}

@@ -19,4 +19,20 @@ public class CheckpointTest {
             assertTrue(Main.validCheckpoint(f,tag,""));
         }finally{f.delete();}
     }
+
+    @Test public void completeFileSurvivesCorruptAndCancelledReplacements()throws Exception{
+        File old=File.createTempFile("previous-",".zip"),next=File.createTempFile("receiving-",".part");
+        try{
+            Files.write(old.toPath(),new byte[]{9,8});Files.write(next.toPath(),new byte[]{1,2,3,4});
+            String hash=Main.digest(next);
+            Files.write(next.toPath(),new byte[]{1,2});
+            try{Main.publishVerified(next,old,hash,()->true);fail();}catch(IOException ok){}
+            assertArrayEquals(new byte[]{9,8},Files.readAllBytes(old.toPath()));
+            Files.write(next.toPath(),new byte[]{1,2,3,4});
+            try{Main.publishVerified(next,old,hash,()->false);fail();}catch(InterruptedIOException ok){}
+            assertArrayEquals(new byte[]{9,8},Files.readAllBytes(old.toPath()));
+            Main.publishVerified(next,old,hash,()->true);
+            assertEquals(hash,Main.digest(old));
+        }finally{old.delete();next.delete();}
+    }
 }

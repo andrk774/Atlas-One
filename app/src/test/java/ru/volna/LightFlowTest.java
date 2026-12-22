@@ -51,6 +51,16 @@ public class LightFlowTest {
         screen.preview(screen.scene.brightness(54));owner.recreate();screen=owner.get();idle();
         assertEquals(3,screen.scene.fx);assertEquals(54,screen.scene.level);assertFalse(screen.sending.get());
     }
+    @Test public void leavingCancelsMicrophoneAndLatePermission(){
+        java.util.concurrent.atomic.AtomicBoolean active=screen.live;
+        active.set(true);
+        owner.pause().stop();
+        assertFalse(active.get());
+        screen.onRequestPermissionsResult(LightActivity.MIC,new String[]{android.Manifest.permission.RECORD_AUDIO},new int[]{0});
+        assertSame(active,screen.live);
+        assertFalse(active.get());
+        owner.restart().start().resume();
+    }
     @Test public void cancelMicrophone(){
         screen.music.performClick();assertTrue(dialog().isShowing());assertFalse(screen.live.get());
         dialog().getButton(-2).performClick();idle();assertFalse(screen.live.get());

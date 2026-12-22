@@ -28,6 +28,19 @@ final class LocalSigner {
         }
         return (KeyStore.PrivateKeyEntry)store.getEntry(NAME,null);
     }
+    static String details(){
+        try{
+            KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
+            if(!store.containsAlias(NAME))return "Сертификат создаётся при первой сборке копии.";
+            X509Certificate cert=(X509Certificate)store.getCertificate(NAME);
+            java.text.DateFormat fmt=java.text.DateFormat.getDateInstance();
+            long remaining=cert.getNotAfter().getTime()-System.currentTimeMillis();
+            String warning=remaining<=0?" • истёк":remaining<=30L*86400000?" • истекает в ближайшие 30 дней":"";
+            String fingerprint=ArchiveMetrics.hex(MessageDigest.getInstance("SHA-256").digest(cert.getEncoded()));
+            return "Локальный сертификат\n"+fmt.format(cert.getNotBefore())+" — "+fmt.format(cert.getNotAfter())+warning+
+                "\nSHA-256 • "+fingerprint;
+        }catch(Exception ex){return "Нет доступа к сведениям о сертификате";}
+    }
     static File build(ApkProject project,File dir)throws Exception{
         KeyStore.PrivateKeyEntry e=identity();
         return project.build(dir,e.getPrivateKey(),(X509Certificate)e.getCertificate());

@@ -68,8 +68,29 @@ final class RadioDesk {
             .setNeutralButton("Избранное",(d,k)->{
                 stations.clear();
                 for(Item x:h.stars)if("Прямой эфир".equals(x.group))stations.add(new Station(x,Double.NaN,Double.NaN));
-                if(stations.isEmpty())h.hint("Нет сохранённых эфиров");else results();
+                if(stations.isEmpty())h.hint("Нет сохранённых эфиров");
+                else h.choose("Избранное радио",new String[]{"Все станции","Составить маршрут"},n->{
+                    if(n==0)results();else route(new ArrayList<>(),new ArrayList<>(stations));
+                });
             }).setNegativeButton("Закрыть",null).show();
+    }
+    void route(List<Item> queue,List<Station> available){
+        if(queue.size()>=5||available.isEmpty()){
+            h.choose("Время на станцию",new String[]{"1 мин","5 мин","10 мин","15 мин"},time->
+                h.choose("При ошибке",new String[]{"Пропустить станцию","Остановиться"},failure->{
+                    if(h.kids())return;
+                    h.save("queue",queue);
+                    Item item=queue.get(0);
+                    h.startActivity(new android.content.Intent(h,Player.class).putExtra("live",true)
+                        .putExtra("url",item.url).putExtra("title",item.title).putExtra("routeSkip",failure==0)
+                        .putExtra("stationMs",new int[]{1,5,10,15}[time]*60000));
+                }));
+            return;
+        }
+        h.choose("Станция "+(queue.size()+1)+" из "+Math.min(5,queue.size()+available.size()),
+            available.stream().map(s->s.item.title).toArray(String[]::new),i->{
+                queue.add(available.remove(i).item);route(queue,available);
+            });
     }
     static String value(EditText f){return f.getText().toString().trim();}
     void search(String query){
@@ -96,7 +117,7 @@ final class RadioDesk {
         if(h.kids())return;
         LinearLayout root=h.box(false);
         ListView rows=new ListView(h);ArrayList<String> labels=new ArrayList<>();
-        for(Station s:stations)labels.add((h.starredUrls.contains(s.item.url)?"★  ":"")+s.item.title+(s.item.country.isEmpty()?"":"  ·  "+s.item.country));
+        for(Station s:stations)labels.add((h.starredUrls.contains(s.item.url)?"★  ":"")+s.item.title+(h.prefs().getInt("drops/"+Playlist.token(s.item.url),0)>=2?"  ·  нестабильно":"")+(s.item.country.isEmpty()?"":"  ·  "+s.item.country));
         rows.setAdapter(new ArrayAdapter<>(ru.tools.Fields.light(h),android.R.layout.simple_list_item_1,labels));
         AlertDialog dialog=new ru.tools.FieldDialog(h).setTitle("Радио мира • "+stations.size()).setView(root)
             .setNeutralButton("Случайный город",null)
@@ -104,7 +125,16 @@ final class RadioDesk {
         Consumer<Integer> pick=k->{
             if(h.kids())return;
             Station s=stations.get(k);Item x=s.item;
-            h.choose(x.title,new String[]{"Слушать",h.starredUrls.contains(x.url)?"Убрать из избранного":"Добавить в избранное"},i->{
+            h.choose(x.title,new String[]{"Слушать",h.starredUrls.contains(x.url)?"Убрать из избранного":"Добавить в избранное","Стабильность станции"},i->{
+                if(i==2){
+                    String id=Playlist.token(x.url);
+                    long time=h.prefs().getLong("played/"+id,0);
+                    new ru.tools.FieldDialog(h).setTitle(x.title).setMessage("Обрывы и ошибки • "+h.prefs().getInt("drops/"+id,0)
+                        +"\nУспешный запуск • "+(time==0?"нет данных":java.text.DateFormat.getDateTimeInstance().format(new Date(time))))
+                        .setPositiveButton("Сбросить",(d,n)->h.prefs().edit().remove("drops/"+id).remove("played/"+id).apply())
+                        .setNegativeButton("Закрыть",null).show();
+                    return;
+                }
                 if(h.kids())return;
                 if(i==0){List<Item> items=new ArrayList<>();for(Station a:stations)items.add(a.item);
                     dialog.dismiss();h.launch(x,items,true);return;}

@@ -30,8 +30,24 @@ class Extras {
         }
         return false;
     }
+    int remaining=-1,pauseMs;
+    boolean waiting,rewound;
+    final Runnable replay=()->{
+        waiting=false;
+        if(!p.routePaused&&!p.background&&p.player!=null&&!p.player.isPlaying()&&!p.ended)p.player.play();
+    };
+    void cancelPause(){waiting=false;p.handler.removeCallbacks(replay);}
     void tick(long pos){
-        if(b>a&&a>=0&&pos>=b&&p.player.isSeekable())p.player.setTime(a);
+        if(pos<b)rewound=false;
+        if(b>a&&a>=0&&pos>=b&&!rewound&&!waiting&&p.player.isPlaying()&&p.player.isSeekable()){
+            if(remaining==0){a=b=-1;p.hint("Тренировка завершена");}
+            else{
+                if(remaining>0)remaining--;
+                rewound=true;
+                if(pauseMs>0){p.player.pause();waiting=true;p.handler.postDelayed(replay,pauseMs);}
+                p.player.setTime(a);
+            }
+        }
         if(p.player.isPlaying()&&android.os.SystemClock.elapsedRealtime()>next)syncRoute(false);
     }
     void syncRoute(boolean resumed){
@@ -149,10 +165,15 @@ class Extras {
                 String[] list=marks.stream().map(s->p.clock(Long.parseLong(s))).toArray(String[]::new),values=marks.toArray(new String[0]);
                 p.choose("Начало A",list,x->p.choose("Конец B",list,y->{
                     if(y<=x){p.hint("B должна быть позже A");return;}
-                    a=Long.parseLong(values[x]);b=Long.parseLong(values[y]);p.player.setTime(a);
+                    p.choose("Повторы фрагмента",new String[]{"Без ограничения","1 повтор","2 повтора","3 повтора","5 повторов","10 повторов"},count->
+                        p.choose("Пауза между повторами",new String[]{"Без паузы","1 с","2 с","3 с","5 с"},delay->{
+                            cancelPause();rewound=false;
+                            remaining=new int[]{-1,1,2,3,5,10}[count];pauseMs=new int[]{0,1000,2000,3000,5000}[delay];
+                            a=Long.parseLong(values[x]);b=Long.parseLong(values[y]);p.player.setTime(a);p.playSelected();
+                        }));
                 }));
             }
-            if(i==1){a=b=-1;p.hint("Повтор отключён");}
+            if(i==1){cancelPause();a=b=-1;p.hint("Повтор отключён");}
             if(i==2){
                 route=output();String selectedRoute=route;p.ask("Поправка в мс • "+p.prefs().getInt("delay"+route,0),"От −5000 до 5000",v->{
                     try{int value=Integer.parseInt(v);if(value< -5000||value>5000)throw new Exception();p.prefs().edit().putInt("delay"+selectedRoute,value).apply();apply();}catch(Exception e){p.hint("Введите число от −5000 до 5000");}

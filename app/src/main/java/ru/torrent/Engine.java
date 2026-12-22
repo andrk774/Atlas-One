@@ -76,6 +76,7 @@ final class Engine implements AutoCloseable {
         s.connectionsLimit(48);s.listenInterfaces("0.0.0.0:0,[::]:0");
         return s;
     }
+    final Set<Integer> damaged=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Policy policy;
     private final MobileBudget.Counter traffic;
     Engine(){this(null);}
@@ -140,6 +141,14 @@ final class Engine implements AutoCloseable {
         if(!directory.isDirectory()&&!directory.mkdirs())throw new IOException("Нет папки для загрузки");
         if(Files.isSymbolicLink(directory.toPath()))throw new IOException("Недоступная папка");
         path=directory;
+        if(traffic!=null)traffic.job=meta.id;
+        session.addListener(new AlertListener(){
+            public int[] types(){return new int[]{org.libtorrent4j.alerts.AlertType.HASH_FAILED.swig()};}
+            public void alert(org.libtorrent4j.alerts.Alert<?> event){
+                if(event instanceof org.libtorrent4j.alerts.HashFailedAlert)
+                    damaged.add(((org.libtorrent4j.alerts.HashFailedAlert)event).pieceIndex());
+            }
+        });
         session.start(new SessionParams(cfg));
         AddTorrentParams p=meta.params;
         pending=meta.files==0;

@@ -158,7 +158,7 @@ final class Tools {
             String address=val(feed),query=val(filter),ignore=val(omit);
             if(query.length()<2){a.toast("Введите минимум два символа для поиска");return;}
             a.task(()->Automation.preview(a.policy,address,query,ignore),hits->{
-                StringBuilder s=new StringBuilder("Только просмотр названий. Размер и повторы проверяются при добавлении.\n");
+                StringBuilder s=new StringBuilder("Правило • "+query+"\nИсключить • "+ignore+"\nТолько просмотр названий. Размер и повторы проверяются при добавлении.\n");
                 for(int i=0;i<Math.min(hits.size(),30);i++)s.append("\n• ").append(hits.get(i).name);
                 if(hits.size()>30)s.append("\n…");
                 new ru.tools.FieldDialog(a).setTitle("Совпадений • "+hits.size()).setMessage(s)
@@ -220,6 +220,13 @@ final class Tools {
                 ed.apply();feed.setText("");a.toast("Лента удалена");
             }catch(IOException e){a.toast(e.getMessage());}
         },false);
+        g.addView(a.button("Все подписки без повторов",false,()->{
+            String query=val(term);Set<String> saved=feeds();
+            new ru.tools.FieldDialog(a).setTitle("Сравнить идентификаторы?")
+                .setMessage("Будут прочитаны ленты и до 30 описаний .torrent. Остальные ссылки сравниваются по адресу. Загрузка содержимого раздач не начнётся.")
+                .setPositiveButton("Сравнить",(d,n)->a.task(()->Sources.combined(saved,query),this::results))
+                .setNegativeButton("Отмена",null).show();
+        }));
         new ru.tools.FieldDialog(a).setTitle("Поиск и RSS").setView(scroll(g)).setNegativeButton("Закрыть",null).show();
     }
     void results(List<Sources.Result> rows){
@@ -259,17 +266,22 @@ final class Tools {
             }catch(Exception ex){a.toast("Нет постоянного доступа к папке");}
         }else if(code==Torrents.MAKE){
             a.task(()->{
-                String key=OpenableColumns.DISPLAY_NAME,name=null;
-                try(Cursor c=cr.query(u,new String[]{key},null,null,null)){if(c!=null&&c.moveToFirst())name=c.getString(0);}
+                String key=OpenableColumns.DISPLAY_NAME,name=null;long length=-1;
+                try(Cursor c=cr.query(u,new String[]{key,OpenableColumns.SIZE},null,null,null)){
+                    if(c!=null&&c.moveToFirst()){name=c.getString(0);if(!c.isNull(1))length=c.getLong(1);}
+                }
                 String file=TorrentMaker.safeName(name);
-                byte[] resultBytes;
-                try(InputStream in=cr.openInputStream(u)){resultBytes=TorrentMaker.make(file,in);}
-                Engine.parse(null,resultBytes);
-                return (Runnable)()->{
-                    pending=resultBytes;
-                    pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType("application/x-bittorrent").putExtra(Intent.EXTRA_TITLE,file+".torrent"),Torrents.OUTPUT);
-                };
+                String[] previews={TorrentMaker.describe(length,262144),TorrentMaker.describe(length,TorrentMaker.PIECE)};
+                return (Runnable)()->new ru.tools.FieldDialog(a).setTitle("Размер части • "+file)
+                    .setItems(previews,(d,n)->a.task(()->{
+                        byte[] resultBytes;
+                        try(InputStream in=cr.openInputStream(u)){resultBytes=TorrentMaker.make(file,in,n==0?262144:TorrentMaker.PIECE);}
+                        Engine.parse(null,resultBytes);return resultBytes;
+                    },bytes->{
+                        pending=bytes;
+                        pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/x-bittorrent").putExtra(Intent.EXTRA_TITLE,file+".torrent"),Torrents.OUTPUT);
+                    })).setNegativeButton("Отмена",null).show();
             },Runnable::run);
         }else if(code==Torrents.OUTPUT){
             byte[] bytes=pending;pending=null;
@@ -282,6 +294,30 @@ final class Tools {
                 return true;
             },ok->a.toast("Файл .torrent сохранён и проверен"));
         }
+    }
+    void pieces(Engine engine,Selection files,int page){
+        int start=page*64,count=(int)(1+(files.total-1)/files.block);
+        a.task(()->{
+            String[] rows=new String[Math.min(64,count-start)];
+            for(int i=0;i<rows.length;i++){
+                int piece=start+i;
+                rows[i]="№ "+(piece+1)+" • "+(engine.ready(piece)?"Проверено":engine.damaged.contains(piece)?"Повреждено • ожидает повтора":"Не проверено");
+            }
+            return rows;
+        },rows->{
+            AlertDialog.Builder dialog=new ru.tools.FieldDialog(a).setTitle("Карта частей • всего "+count)
+                .setItems(rows,(d,i)->{
+                    long begin=(long)(start+i)*files.block,end=Math.min(files.total,begin+files.block);
+                    StringBuilder detail=new StringBuilder("Смещения • "+begin+" – "+(end-1)+" Б");
+                    for(Selection.Part part:files.rows)if(part.offset<end&&part.offset+part.size>begin)
+                        detail.append("\n").append(part.name);
+                    new ru.tools.FieldDialog(a).setTitle(rows[i]).setMessage(detail)
+                        .setPositiveButton("К карте",(dlg,k)->pieces(engine,files,page)).show();
+                }).setNegativeButton("Закрыть",null);
+            if(page>0)dialog.setNeutralButton("Назад",(d,k)->pieces(engine,files,page-1));
+            if(start+64<count)dialog.setPositiveButton("Далее",(d,k)->pieces(engine,files,page+1));
+            dialog.show();
+        });
     }
     void detail(Jobs.Item job){
         LinearLayout g=form();Transfer.Live l=Transfer.status(job.id);
@@ -297,6 +333,7 @@ final class Tools {
             ru.tools.Fields.detail(g,"Осталось",Rules.eta(l.total-l.have,l.average));
             ru.tools.Fields.detail(g,"Трекеры",l.trackers);
             Engine session=l.engine;Selection layout=session==null?null:session.layout;
+            if(layout!=null)g.addView(a.button("Карта частей",false,()->pieces(session,layout,0)));
             if(layout!=null&&!job.done){
                 ArrayList<Selection.Part> videos=new ArrayList<>();
                 for(Selection.Part file:layout.rows)if(file.video()&&Selection.wanted(job.mask,file.index))videos.add(file);
@@ -309,7 +346,11 @@ final class Tools {
                 }
             }
         }
+        ru.tools.Fields.detail(g,"Трафик раздачи",MobileBudget.report(p,job.id));
         g.addView(ru.tools.Fields.heading(a,"Хранение"));
+        if(job.done&&job.metadata&&!job.needsCopy()&&l==null)
+            g.addView(a.button("Перенести на накопитель",false,()->new TorrentFiles(a).relocate(job)));
+        if(!job.volume.isEmpty())ru.tools.Fields.detail(g,"Папка раздачи",job.volume+"/"+job.id);
         ru.tools.Fields.detail(g,"Папка копии",treeName(job.destination));
         ru.tools.Fields.detail(g,"Хеш",job.id);
         AlertDialog.Builder b=new ru.tools.FieldDialog(a).setTitle("Сведения о передаче").setView(scroll(g)).setNegativeButton("Закрыть",null);
@@ -338,7 +379,9 @@ final class Tools {
                 String url=val(addr),id=val(user),password=pass.getText().toString();pass.setText("");
                 a.task(()->{
                     Remote r=new Remote(url,qb,id,password);List<Remote.Row> rows=r.list();
-                    return (Runnable)()->panel(r,rows);
+                    String capabilities=r.capabilities();
+                    return (Runnable)()->new ru.tools.FieldDialog(a).setTitle("Подключено").setMessage(capabilities+"\nУдаление данных и изменение настроек сервера из приложения недоступны.")
+                        .setPositiveButton("К очереди",(d2,k2)->panel(r,rows)).show();
                 },Runnable::run);
             }).show();
     }
@@ -362,7 +405,7 @@ final class Tools {
         if(r instanceof Remote)dialog.setNeutralButton("Magnet",(d,k)->{
             LinearLayout g=form();EditText link=edit(g,"Добавить на сервер","","magnet:?",17);
             new ru.tools.FieldDialog(a).setTitle(r.title()).setView(scroll(g))
-                .setPositiveButton("Отправить",(x,n)->{String m=val(link);update(r,()->((Remote)r).add(m));})
+                .setPositiveButton("Отправить",(x,n)->{String m=val(link);update(r,()->((Remote)r).submit(m));})
                 .setNegativeButton("Назад",(x,n)->panel(r,rows)).show();
         });
         dialog.setPositiveButton("Обновить",(d,k)->update(r,()->{})).setNegativeButton("Выйти",null).show();

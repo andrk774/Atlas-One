@@ -50,6 +50,39 @@ final class ApkProject {
     }
     private final Map<String,String> draft=new LinkedHashMap<>();
     final List<String> files=new ArrayList<>();
+    // Text values and compiled buffers are immutable after staging. Snapshot the maps
+    // together so a restore cannot combine updated text with another DEX revision.
+    static final class Snapshot {
+        final Map<String,String> text;
+        final Map<String,byte[]> bytes;
+        Snapshot(Map<String,String> draft,Map<String,byte[]> compiled){
+            text=new LinkedHashMap<>(draft);bytes=new HashMap<>(compiled);
+        }
+    }
+    private Snapshot working=new Snapshot(Collections.emptyMap(),Collections.emptyMap());
+    private Snapshot attempt,unfinished,manual;
+    String pendingName,pendingText;
+    Snapshot snapshot(){return new Snapshot(draft,compiled);}
+    void saveSnapshot(){manual=snapshot();}
+    boolean hasSnapshot(){return manual!=null;}
+    boolean hasUnfinished(){return unfinished!=null;}
+    void beginBuild(){attempt=snapshot();}
+    void accepted(){if(attempt!=null)working=attempt;attempt=null;}
+    void restore(int kind)throws IOException{
+        Snapshot next=kind==0?working:kind==1?manual:unfinished;
+        if(next==null)throw new IOException("Нет снимка");
+        unfinished=snapshot();
+        draft.clear();draft.putAll(next.text);
+        compiled.clear();compiled.putAll(next.bytes);
+    }
+    String changeDigest()throws Exception{
+        MessageDigest md=MessageDigest.getInstance("SHA-256");
+        for(Map.Entry<String,String> row:new TreeMap<>(draft).entrySet()){
+            md.update(row.getKey().getBytes(StandardCharsets.UTF_8));md.update((byte)0);
+            md.update(row.getValue().getBytes(StandardCharsets.UTF_8));md.update((byte)0);
+        }
+        return ArchiveMetrics.hex(md.digest());
+    }
     String warning="";
     private String cachedKey,cachedOriginal;
     static String shortText(String full){
@@ -121,6 +154,8 @@ final class ApkProject {
     void edit(String name,String text)throws IOException{
         String old=original(name);
         if(old.equals(text)){undo(name);return;}
+        if(name.startsWith("string/")&&!ApkReview.args(old).equals(ApkReview.args(text)))
+            throw new IOException("Изменены параметры подстановки • "+name+" • нужны "+ApkReview.args(old));
         if(text.indexOf(0)!=-1||!StandardCharsets.UTF_8.newEncoder().canEncode(text))throw new IOException("Нужен корректный текст UTF-8");
         int bytes=text.getBytes(StandardCharsets.UTF_8).length;
         if(bytes>(name.startsWith("string/")?32767:M))throw new IOException("Текст слишком длинный");

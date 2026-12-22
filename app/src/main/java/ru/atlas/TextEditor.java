@@ -83,6 +83,9 @@ final class TextEditor {
         name.setPadding(host.dp(8),0,host.dp(6),0);
         toolbar.addView(name,new LinearLayout.LayoutParams(0,host.dp(48),1));
         save=button(viewOnly?"Изменить":restore?"Восстановить":"Сохранить",true,this::save);
+        name.setOnClickListener(v->viewOptions());
+        name.setContentDescription(file.getName()+" • Параметры отображения");
+        toolbar.addView(button("¶",false,this::viewOptions),host.dp(48),host.dp(48));
         toolbar.addView(save,host.dp(116),host.dp(48));body.addView(toolbar,-1,-2);
         LinearLayout format=host.box(true);
         status=host.text("",13,FilesActivity.DIM);
@@ -153,6 +156,18 @@ final class TextEditor {
         load(null);
     }
 
+    private boolean wrap=true;
+    private void viewOptions(){
+        if(closed||busy||doc==null)return;
+        new ru.tools.FieldDialog(host).setTitle("Отображение")
+            .setItems(new String[]{wrap?"Отключить перенос строк":"Переносить длинные строки","Показать пробелы, табуляцию и окончания строк"},(d,n)->{
+                if(n==0){wrap=!wrap;text.setHorizontallyScrolling(!wrap);text.requestLayout();return;}
+                AlertDialog view=new ru.tools.FieldDialog(host).setTitle("· пробел   ⇥ табуляция   ␍ CR   ␊ LF")
+                    .setMessage(TextDocument.visible(text.getText().toString())).setPositiveButton("Закрыть",null).create();
+                if(root)view.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                view.show();
+            }).show();
+    }
     private void pickEncoding(boolean required){
         if(closed||busy)return;
         if(!required&&(doc.dirty()||edited&&!initial.contentEquals(text.getText()))){
@@ -179,6 +194,19 @@ final class TextEditor {
                 if(snapshot==null)snapshot=RootText.snapshot(file,host.getNoBackupFilesDir());
                 source=restore?RootText.backup(host.getNoBackupFilesDir(),file):snapshot;
                 if(!source.isFile())throw new IOException("Для этого файла ещё нет копии");
+            }
+            if(!root&&!create){
+                if(snapshot==null){
+                    File tmp=File.createTempFile("atlas-original-",".part",host.getCacheDir());
+                    try{
+                        Ops.regular(file);
+                        try(InputStream in=new FileInputStream(file);OutputStream out=new FileOutputStream(tmp)){
+                            Ops.pipe(in,out,Long.MAX_VALUE);
+                        }
+                        Ops.verify(file,tmp);snapshot=tmp;
+                    }finally{if(snapshot==null)tmp.delete();}
+                }
+                source=snapshot;
             }
             TextDocument candidate=new TextDocument(source,host.getCacheDir(),create,selected);
             String value=candidate.read(0);
@@ -208,6 +236,9 @@ final class TextEditor {
                         status.setText("Выберите кодировку");pickEncoding(true);return;
                     }
                     if(opening)dispose();else refresh();
+                    if(!root&&!opening&&failure instanceof TextDocument.Conflict){
+                        offerCopy();return;
+                    }
                     host.error(failure instanceof OutOfMemoryError
                         ?new IOException("Недостаточно памяти для этой вставки. Попробуйте меньший фрагмент."):failure);
                 });
@@ -255,6 +286,16 @@ final class TextEditor {
                 host.toast("Нет такой страницы");
             }).show();
     }
+    private void offerCopy(){
+        host.confirm("Файл изменён в другом приложении","Внешняя версия сохранится. Можно записать все страницы редактора под другим именем.","Сохранить копию",()->
+            host.ask("Имя отдельной копии","Копия-"+file.getName(),name->{
+                if(closed||busy)return;
+                saving=true;
+                run("Запись копии…",()->{
+                    doc.publish(Ops.child(file.getParentFile(),name),false);return true;
+                },ok->finish());
+            }));
+    }
     private void save(){
         if(busy||closed)return;
         if(viewOnly){viewOnly=false;save.setText("Сохранить");refresh();text.requestFocus();return;}
@@ -264,10 +305,11 @@ final class TextEditor {
             if(value!=null)doc.put(page,value);
             if(!root){
                 if(!create&&doc.dirty()){
+                    doc.unchanged(file);
                     try{ru.atlas.one.AutoVersions.beforeEdit(host,file);}
                     catch(IOException error){return "Не удалось сохранить версию. Проверьте свободное место и лимит автокопий.";}
                 }
-                doc.save();return "";
+                if(create)doc.save();else if(doc.dirty())doc.publish(file,true);return "";
             }
             if(!restore&&!doc.dirty())return null;
             long sample=doc.dirty()?doc.firstEdit():0;
@@ -287,7 +329,7 @@ final class TextEditor {
                 host.confirm("Сохранить без версии?",summary+" Изменения заменят прежний текст.","Сохранить",()->{
                     if(closed||busy)return;
                     saving=true;
-                    run("Проверка изменений…",()->{doc.save();return true;},ok->finish());
+                    run("Проверка изменений…",()->{doc.publish(file,true);return true;},ok->finish());
                 });
                 return;
             }

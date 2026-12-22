@@ -21,7 +21,12 @@ final class HomeTiles {
         String tag() { return grouped() ? "folder:"+folder : first().name(); }
     }
 
-    String folder(Section s) { return prefs.getString("folder."+s.name(),""); }
+    String folder(Section s) {
+        String manual=prefs.getString("folder."+s.name(),"");if(!manual.isEmpty())return manual;
+        String key="auto."+prefs.getInt("layout.active",0);
+        String query=prefs.getString(key,"");
+        return !query.isEmpty()&&s.matches(query)&&!prefs.getBoolean(key+"."+s.name(),false)?"⌕ "+query:"";
+    }
     List<Section> order() { return Dashboard.order(prefs.getString("order","")); }
 
     List<Item> items(List<Section> visible, boolean group) {

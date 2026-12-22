@@ -8,7 +8,26 @@ import java.io.*;
 /** PCM of playback explicitly allowed by Android. Never selects a microphone. */
 final class PlaybackPipe {
     static final int RATE=24000, MAX=19200;
+    static final int METADATA=-34,REQUEST_METADATA=126;
     private PlaybackPipe(){}
+    static void flush(AudioTrack audio){
+        if(audio!=null)try{audio.pause();audio.flush();}catch(IllegalStateException ignored){}
+    }
+    static final class Rate {
+        private long since=-1,last=-1;
+        private int count;
+        String measured="ожидание";
+        String sample(long now,boolean frame){
+            if(since<0)since=now;
+            if(frame){count++;last=now;}
+            if(now-since>=1000){
+                measured=count==0?"ожидание":String.format(java.util.Locale.getDefault(),"%.1f кадр/с",1000.0*count/(now-since));
+                count=0;since=now;
+            }
+            if(last<0||now-last>=1000)measured="ожидание";
+            return measured;
+        }
+    }
     static AudioRecord capture(MediaProjection projection){
         if(Build.VERSION.SDK_INT<29)return null;
         AudioRecord record=null;

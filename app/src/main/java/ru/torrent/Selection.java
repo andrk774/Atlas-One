@@ -23,13 +23,35 @@ final class Selection {
     }
     final List<Part> rows=new ArrayList<>();
     final int count,block;
+    final long total;
     Selection(TorrentInfo ti)throws IOException{
-        Engine.validate(ti);count=ti.numFiles();block=ti.pieceLength();
+        Engine.validate(ti);total=ti.totalSize();count=ti.numFiles();block=ti.pieceLength();
         FileStorage store=ti.files();
         for(int i=0;i<count;i++){
             if(store.fileFlags(i).and_(FileStorage.FLAG_PAD_FILE).non_zero())continue;
             rows.add(new Part(i,store.filePath(i),store.fileSize(i),store.fileOffset(i)));
         }
+    }
+    static long extra(List<Part> rows,boolean[] selected,long total,int block){
+        long end=0,additional=0;
+        for(int i=0;i<rows.size();i++)if(selected[i]){
+            Part part=rows.get(i);
+            if(part.size==0)continue;
+            long start=part.offset/block*block;
+            long last=(part.offset+part.size-1)/block;
+            long next=Math.min(total,(last+1)*block);
+            additional+=Math.max(0,next-Math.max(start,end))-part.size;
+            end=Math.max(end,next);
+        }
+        return Math.max(0,additional);
+    }
+    static boolean template(String name,String extensions){
+        String path=name.toLowerCase(Locale.ROOT);
+        for(String value:extensions.toLowerCase(Locale.ROOT).split("[,; ]+")){
+            String suffix=value.replaceFirst("^[*]?[.]?","");
+            if(!suffix.isEmpty()&&path.endsWith("."+suffix))return true;
+        }
+        return false;
     }
     static boolean wanted(String mask,int i){return mask.isEmpty()||i<mask.length()&&mask.charAt(i)=='1';}
     long sum(String mask)throws IOException{

@@ -33,6 +33,7 @@ public final class ApkViewer extends Base {
 
     static final class Page {
         final String type,name,file;
+        final ApkTree tree=new ApkTree();
         String filter="";
         boolean javaMode;
         String javaCode;
@@ -135,6 +136,9 @@ public final class ApkViewer extends Base {
         card(column,R.drawable.one_lab,"dex","DEX, Java и Smali","JADX  ·  Файлов DEX  ·  "+apk.dex.size(),0xffc9afff,!apk.dex.isEmpty(),()->push("dex","Файлы DEX",""));
         card(column,R.drawable.one_box,"entries","Все файлы","Внутри APK  ·  "+apk.entries.size(),0xffffc58c,true,()->push("all","Все файлы",""));
         card(column,R.drawable.bt_sliders,"compare","Версия и подпись","Сравнить с установленной",accent,true,()->push("compare","Сравнение APK",""));
+        card(column,R.drawable.one_box,"size-report","Размер компонентов","DEX, ресурсы и библиотеки",accent,true,()->push("sizes","Состав APK",""));
+        card(column,R.drawable.bt_paper,"strings-report","Языки приложения","Заполненные и отсутствующие строки",accent,apk.sizes.containsKey("resources.arsc"),()->push("locales","Локализация",""));
+        card(column,R.drawable.one_lab,"build-info","Карточка сборки","SHA-256 и локальный сертификат",accent,true,()->push("identity","Сборка копии",""));
         column.addView(label("Файлы открываются локально. Код приложения не запускается.",14,dim));
     }
     private String size(long n){
@@ -148,7 +152,7 @@ public final class ApkViewer extends Base {
     @Override public void navigateBack(){
         if(writing){toast("Идёт запись файла");return;}
         boolean unsaved=editing!=null&&!before.equals(editing.getText().toString());
-        if(unsaved||(stack.isEmpty()&&project!=null&&project.count()>0&&!exported)){
+        if(unsaved||(stack.isEmpty()&&project!=null&&(project.count()>0&&!exported||project.pendingName!=null||project.hasUnfinished()||project.hasSnapshot()))){
             new ru.tools.FieldDialog(this).setTitle(unsaved?"Отменить ввод?":"Закрыть проект?")
                 .setMessage(unsaved?"Последний ввод не попадёт в черновик.":"Несохранённые правки будут потеряны.")
                 .setNegativeButton("Остаться",null).setPositiveButton("Выйти",(d,n)->goBack()).show();
@@ -166,6 +170,9 @@ public final class ApkViewer extends Base {
     private void display(){
         listing=null;query=null;Page p=stack.peek();title.setText(p.name);
         switch(p.type){
+            case "sizes":read(()->ApkReview.sizeReport(apk.source),s->lines(p,s));break;
+            case "locales":read(()->ApkReview.locales(apk),s->lines(p,s));break;
+            case "identity":read(()->ApkReview.buildCard(apk.source)+(project==null?"":"\nПравок • "+project.count()+"\nSHA-256 правок\n"+project.changeDigest()),s->{p.javaCode=s;lines(p,s);});break;
             case "all":rows(p,apk.entries,false);break;
             case "res":rows(p,apk.res,false);break;
             case "dex":rows(p,apk.dex,false);break;
@@ -177,7 +184,7 @@ public final class ApkViewer extends Base {
                     if(draft!=null)return draft;
                     return p.javaMode?JavaPreview.read(apk,p.file,p.name,getCacheDir()):apk.smali(p.file,p.name);
                 },s->{
-                    p.javaCode=s;lines(p,s);
+                    p.javaCode=s;lines(p,p.javaMode&&!p.draft?ApkReview.partial(s):s);
                 });break;
             case "prepare":
                 read(()->{
@@ -194,7 +201,10 @@ public final class ApkViewer extends Base {
                 else rows(p,project.files,false);
                 break;
             case "changes":rows(p,project.changes(),false);break;
-            case "edit":read(()->project.text(p.file),s->editor(p,s));break;
+            case "edit":read(()->project.text(p.file),s->{
+                editor(p,s);
+                if(p.javaCode!=null)editing.setText(p.javaCode);
+            });break;
             case "build":build();break;
             case "compare":read(()->Main.compare(getPackageManager(),apk.source),s->lines(p,s));break;
             default:read(()->preview(p.file),data->{
@@ -252,6 +262,16 @@ public final class ApkViewer extends Base {
     private void rows(Page p,List<String> source,boolean text){
         content.removeAllViews();
         boolean workshop=p.type.equals("project")||p.type.equals("changes");
+        boolean folders=p.type.equals("all")||p.type.equals("res");
+        if(folders)content.addView(action(p.tree.active?"Показать списком":"Показать по папкам","tree",false,()->{
+            p.tree.active=!p.tree.active;p.scroll=0;p.tree.scroll=0;rows(p,source,false);
+        }),-1,-2);
+        if(p.type.equals("entry")&&ManifestEditor.PATH.equals(p.file)&&apk.sizes.containsKey("resources.arsc"))
+            content.addView(action("Источники значений","sources",false,()->references(String.join("\n",source))),-1,-2);
+        if(p.type.equals("identity"))content.addView(action("Сохранить карточку","saveIdentity",false,()->{
+            pendingJava=p.javaCode;
+            if(!choose(EXPORT_CARD,"Atlas-build.txt","text/plain"))pendingJava=null;
+        }),-1,-2);
         if(workshop)projectBar(p);
         if(p.type.equals("code"))code(p,p.javaCode);
         if(temporary!=null&&(p.type.equals("code")||p.type.equals("entry")&&ManifestEditor.PATH.equals(p.file))){
@@ -305,7 +325,7 @@ public final class ApkViewer extends Base {
                     SpannableString styled=new SpannableString(full);
                     if(!note.isEmpty())styled.setSpan(new android.text.style.ForegroundColorSpan(dim),full.length()-note.length(),full.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     row.setText(styled);
-                }else row.setText(name+note);
+                }else row.setText((p.tree.active&&p.filter.trim().isEmpty()?p.tree.label(name):name)+note);
                 row.setTextColor((workshop&&project.changed(name))?accent:text&&(name.trim().startsWith(".")||name.trim().startsWith("<"))?accent:white);
                 row.setBackgroundColor(i%2==0?0xff141c29:bg);
                 return row;
@@ -316,7 +336,15 @@ public final class ApkViewer extends Base {
             }
             void filter(String pattern,int pos){
                 cancel();int id=serial;p.filter=pattern;String needle=pattern.trim().toLowerCase(Locale.ROOT);
-                if(needle.isEmpty()){apply(source,pos);return;}
+                if(needle.isEmpty()&&!p.tree.active){apply(source,pos);return;}
+                if(needle.isEmpty()){
+                    loading=true;count.setText("Чтение папок…");
+                    task=reader.submit(()->{
+                        List<String> tree=p.tree.rows(source);
+                        main.post(()->{if(id==serial)apply(tree,pos);});
+                    });
+                    return;
+                }
                 loading=true;count.setText("Поиск…");
                 task=reader.submit(()->{
                     List<String> found=new ArrayList<>();
@@ -332,6 +360,9 @@ public final class ApkViewer extends Base {
         if(!text)list.setOnItemClickListener((parent,v,i,id)->{
             if(loading||i>=data.getCount())return;
             String n=data.getItem(i);
+            if(p.tree.active&&n.endsWith("/")){
+                p.tree.toggle(n);data.filter("",list.getFirstVisiblePosition());return;
+            }
             if(workshop)push("edit",editorTitle(n),n);
             else if(p.type.equals("classes"))push("code",n,p.file);
             else if(n.endsWith(".dex"))push("classes",n,n);
@@ -340,7 +371,33 @@ public final class ApkViewer extends Base {
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
-            public void afterTextChanged(Editable s){if(search==query)data.filter(s.toString(),0);}
+            public void afterTextChanged(Editable s){
+                if(search!=query)return;
+                if(p.filter.isEmpty()&&p.tree.active)p.tree.scroll=list.getFirstVisiblePosition();
+                data.filter(s.toString(),s.length()==0&&p.tree.active?p.tree.scroll:0);
+            }
+        });
+    }
+    private void references(String xml){
+        if(writing)return;
+        List<String> refs=ManifestEditor.references(xml);
+        if(refs.isEmpty()){toast("Нет ссылок на строки");return;}
+        job(()->new ResourceStrings(apk.bytes("resources.arsc",24<<20)),table->{
+            List<String> names=new ArrayList<>();List<String> keys=new ArrayList<>();
+            for(String id:refs){
+                String name=table.names.get(id.toLowerCase(Locale.ROOT));
+                if(name!=null||id.startsWith("@string/")){
+                    keys.add(id);names.add(name==null?id:id+" • "+name);
+                }
+            }
+            if(keys.isEmpty()){toast("Нет ссылок на простые строки в таблице APK");return;}
+            menu("Строки исходного APK",names.toArray(new String[0]),i->job(()->table.resolve(keys.get(i)),values->{
+                if(values.isEmpty()){toast("Ресурс не найден");return;}
+                List<String> langs=new ArrayList<>(values.keySet());
+                menu("Язык • "+names.get(i),langs.toArray(new String[0]),j->new ru.tools.FieldDialog(this)
+                    .setTitle("Значение из resources.arsc").setMessage(ManifestEditor.source(names.get(i),langs.get(j),values))
+                    .setPositiveButton("Закрыть",null).show());
+            }));
         });
     }
     private ApkProject project;
@@ -349,7 +406,7 @@ public final class ApkViewer extends Base {
     private EditText editing;
     private String before;
     private String pendingJava;
-    private static final int EXPORT_APK=183,EXPORT_JAVA=184;
+    private static final int EXPORT_APK=183,EXPORT_JAVA=184,EXPORT_CARD=185;
     private TextView action(String name,String tag,boolean primary,Runnable callback){
         TextView view=button(name,primary,callback);view.setTag(tag);return view;
     }
@@ -377,6 +434,26 @@ public final class ApkViewer extends Base {
         if(p.javaMode==javaMode)return;
         p.javaMode=javaMode;p.filter="";p.scroll=0;display();
     }
+    private void snapshots(){
+        if(loading||writing)return;
+        String[] options={"Сохранить снимок текущих правок","Вернуть последнюю успешную сборку или оригинал","Вернуть ручной снимок",
+            "Обменять с отложенным черновиком","Открыть отложенный ввод"};
+        menu("Снимки до закрытия проекта",options,n->{
+            if(n==0){project.saveSnapshot();toast("Снимок сохранён в этом сеансе");return;}
+            if(n==4){
+                if(project.pendingName==null){toast("Нет отложенного ввода");return;}
+                Page page=new Page("edit",editorTitle(project.pendingName),project.pendingName);
+                page.javaCode=project.pendingText;stack.push(page);display();return;
+            }
+            if(n==2&&!project.hasSnapshot()||n==3&&!project.hasUnfinished()){toast("Нет такого снимка");return;}
+            new ru.tools.FieldDialog(this).setTitle(options[n])
+                .setMessage("Текущие правки станут отложенным черновиком и заменят предыдущий отложенный черновик. Исходный APK не изменится.")
+                .setNegativeButton("Отмена",null).setPositiveButton("Восстановить",(d,i)->{
+                    try{project.restore(n-1);exported=false;display();}
+                    catch(IOException e){toast(e.getMessage());}
+                }).show();
+        });
+    }
     private void projectBar(Page p){
         boolean changed=p.type.equals("changes");
         LinearLayout bar=box(true);
@@ -394,6 +471,7 @@ public final class ApkViewer extends Base {
                 space(shortcuts,8);
                 flex(shortcuts,action("Java и Smali","classesButton",false,()->push("dex","Файлы DEX","")));
             }
+            space(shortcuts,8);flex(shortcuts,action("Снимки","snapshots",false,this::snapshots));
             content.addView(shortcuts,-1,-2);
         }
         content.addView(label((project.warning.isEmpty()?"":project.warning+" ")+
@@ -431,7 +509,13 @@ public final class ApkViewer extends Base {
                 writing=loading=false;
                 if(error==null){exported=false;before=text;goBack();return;}
                 field.setEnabled(true);save.setEnabled(true);undo.setEnabled(true);
-                hint.setTextColor(0xffffb79d);hint.setText(error);field.setError(error);
+                int offset=CodeCompiler.location(error,text);
+                hint.setTextColor(0xffffb79d);hint.setText(offset<0?error:"К ошибке › "+error);field.setError(error);
+                hint.setFocusable(true);hint.setTag("diagnostic");
+                hint.setOnClickListener(v->{
+                    if(offset<0)new ru.tools.FieldDialog(this).setTitle(entryName(p.file)).setMessage(error).setPositiveButton("Закрыть",null).show();
+                    else{field.requestFocus();field.setSelection(offset);field.post(()->field.bringPointIntoView(offset));}
+                });
             });
         });
     }
@@ -453,14 +537,34 @@ public final class ApkViewer extends Base {
             public void onTextChanged(CharSequence s,int start,int before,int count){}
             public void afterTextChanged(Editable s){
                 if(!writing&&!help.contentEquals(hint.getText())){
-                    field.setError(null);hint.setTextColor(dim);hint.setText(help);
+                    field.setError(null);hint.setOnClickListener(null);hint.setFocusable(false);hint.setTextColor(dim);hint.setText(help);
                 }
             }
         });
+        if(p.file.startsWith("string/")){
+            final String source=value;
+            content.addView(action("Псевдоперевод · +30 %","pseudo34",false,()->{
+                if(!writing)field.setText(field.getText().toString().equals(ApkReview.pseudo(source))?source:ApkReview.pseudo(field.getText().toString()));
+            }),-1,-2);
+        }
+        if(ManifestEditor.PATH.equals(p.file)&&apk.sizes.containsKey("resources.arsc"))
+            content.addView(action("Источники значений","sources",false,()->references(field.getText().toString())),-1,-2);
         TextView commit=action("В черновик","stage",true,()->stage(p,field,hint));
         TextView undo=action("Отменить","undo",false,()->{project.undo(p.file);exported=false;editing=null;goBack();});
         undo.setContentDescription("Отменить правку этой записи");
-        LinearLayout actions=box(true);flex(actions,undo);space(actions,8);flex(actions,commit);
+        LinearLayout actions=box(true);flex(actions,undo);space(actions,8);
+        flex(actions,action("Отложить","stash",false,()->{
+            if(writing)return;
+            if(field.length()>ApkIndex.TEXT){toast("Слишком большой черновик");return;}
+            Runnable stash=()->{
+                project.pendingName=p.file;project.pendingText=field.getText().toString();
+                editing=null;goBack();toast("Ввод отложен • Мастерская → Снимки");
+            };
+            if(project.pendingName!=null)new ru.tools.FieldDialog(this).setTitle("Заменить отложенный ввод?")
+                .setMessage(entryName(project.pendingName)).setNegativeButton("Отмена",null)
+                .setPositiveButton("Заменить",(d,n)->stash.run()).show();
+            else stash.run();
+        }));space(actions,8);flex(actions,commit);
         content.addView(actions,-1,-2);
         TextView name=label(entryName(p.file),14,accent);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.MIDDLE);content.addView(name,-1,-2);
         content.addView(hint);
@@ -468,7 +572,7 @@ public final class ApkViewer extends Base {
     }
     private void askBuild(){
         new ru.tools.FieldDialog(this).setTitle("Собрать отдельный APK?")
-            .setMessage("Правок в черновике — "+project.count()+". Используйте только свои приложения или материалы с разрешением на изменение.\n\nКопия получит новый сертификат из Android Keystore. Android отклонит обновление поверх оригинала с другим сертификатом. Сохраните установленное приложение и его данные.\n\nПосле удаления «Атлас One» или очистки его данных локальный ключ может быть утрачен.")
+            .setMessage(LocalSigner.details()+"\n\nПравок в черновике — "+project.count()+". Используйте только свои приложения или материалы с разрешением на изменение.\n\nКопия получит новый сертификат из Android Keystore. Android отклонит обновление поверх оригинала с другим сертификатом. Сохраните установленное приложение и его данные.\n\nПосле удаления «Атлас One» или очистки его данных локальный ключ может быть утрачен.")
             .setNegativeButton("Отмена",null).setPositiveButton("Собрать",(d,n)->{
                 push("build","Сборка копии","");
             }).show();
@@ -476,7 +580,9 @@ public final class ApkViewer extends Base {
     private void build(){
         read(()->{
             if(ready!=null)ready.delete();
+            project.beginBuild();
             File result=LocalSigner.build(project,getCacheDir());
+            project.accepted();
             ready=result;return result;
         },f->{
             content.addView(label("Подпись v2 и v3 проверена",18,accent));
@@ -495,7 +601,7 @@ public final class ApkViewer extends Base {
     }
     @Override protected void onActivityResult(int request,int result,android.content.Intent data){
         super.onActivityResult(request,result,data);
-        if(request!=EXPORT_APK&&request!=EXPORT_JAVA)return;
+        if(request!=EXPORT_APK&&request!=EXPORT_JAVA&&request!=EXPORT_CARD)return;
         String javaText=pendingJava;pendingJava=null;
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri target=data.getData();boolean binary=request==EXPORT_APK;
@@ -528,7 +634,7 @@ public final class ApkViewer extends Base {
                 TextView sum=label("SHA-256\n"+hash,14,dim);sum.setTextIsSelectable(true);content.addView(sum);
                 content.addView(button("Вернуться к проекту",true,this::goBack),-1,-2);
                 exported=true;
-            }else{toast("Файл Java сохранён и проверен");display();}
+            }else{toast(request==EXPORT_CARD?"Карточка сохранена и проверена":"Файл Java сохранён и проверен");display();}
         });
     }
 }

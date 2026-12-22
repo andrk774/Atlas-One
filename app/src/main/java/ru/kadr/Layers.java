@@ -12,6 +12,18 @@ class Layers {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
         p.gravity=Gravity.TOP|Gravity.END;return p;
     }
+    void align(WindowManager.LayoutParams p){
+        android.util.DisplayMetrics m=c.getResources().getDisplayMetrics();
+        p.width=p.height=Math.min(Math.min(m.widthPixels,m.heightPixels),(int)(144*m.density));
+        int orientation=c.getResources().getConfiguration().orientation;
+        int corner=c.getSharedPreferences("capture",0).getInt("camera"+orientation,0);
+        p.gravity=(corner>=2?Gravity.BOTTOM:Gravity.TOP)|((corner&1)==1?Gravity.START:Gravity.END);
+    }
+    void rotate(){
+        if(preview==null||!preview.isAttachedToWindow())return;
+        WindowManager.LayoutParams p=(WindowManager.LayoutParams)preview.getLayoutParams();
+        align(p);wm.updateViewLayout(preview,p);
+    }
     void front(){
         preview=new TextureView(c);
         preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
@@ -26,7 +38,7 @@ class Layers {
             public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){if(camera!=null)camera.resize();}
         });
         WindowManager.LayoutParams p=params((int)(144*c.getResources().getDisplayMetrics().density));p.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        wm.addView(preview,p);
+        align(p);wm.addView(preview,p);
     }
     void closeCamera(){if(camera!=null){camera.close();camera=null;}}
     void draw(){
@@ -34,12 +46,14 @@ class Layers {
         ink=new View(c){
             final Paint pen=new Paint(1);final Path path=new Path(); float x,y;boolean pressed;
             public boolean onTouchEvent(MotionEvent e){
-                x=e.getX();y=e.getY();pressed=e.getAction()<1||e.getAction()==2;
+                x=e.getX()/Math.max(1,getWidth());y=e.getY()/Math.max(1,getHeight());pressed=e.getAction()<1||e.getAction()==2;
                 if(e.getAction()==0)path.moveTo(x,y);else path.lineTo(x,y);invalidate();return true;
             }
             protected void onDraw(Canvas canvas){
-                pen.setColor(0xffff8057);pen.setStrokeWidth(7);pen.setStyle(Paint.Style.STROKE);canvas.drawPath(path,pen);
-                if(pressed)canvas.drawCircle(x,y,36,pen);
+                pen.setColor(0xffff8057);pen.setStrokeWidth(7);pen.setStyle(Paint.Style.STROKE);
+                Matrix scale=new Matrix();scale.setScale(getWidth(),getHeight());
+                Path screen=new Path();path.transform(scale,screen);canvas.drawPath(screen,pen);
+                if(pressed)canvas.drawCircle(x*getWidth(),y*getHeight(),36,pen);
             }
         };
         wm.addView(ink,params(-1));c.toast("Отключить рисование можно в уведомлении");

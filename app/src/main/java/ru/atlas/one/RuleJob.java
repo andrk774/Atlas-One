@@ -92,6 +92,14 @@ public final class RuleJob extends JobService {
             boolean fire=record(rule,slot,db,edit,now,signal,false);
             if(Thread.currentThread().isInterrupted()||value!=scheduledCode(db,slot)||!rule.same(RuleFile.load(db,slot))||BackgroundPage.paused(this,0))return null;
             edit.apply();
+            if(fire&&RuleArchive.excluded(db,slot,now)){
+                log(this,slot,"Календарь","Дата исключена из автозапуска");return null;
+            }
+            if(fire&&db.getBoolean("ask."+slot,false)){
+                boolean requested=ScheduleTools.request(this,db,slot,rule);
+                log(this,slot,"Подтверждение",requested?"Ожидание до 5 минут. Без подтверждения действия не выполняются.":"Уведомления недоступны. Действия пропущены.");
+                return null;
+            }
             if(fire)evaluate(this,slot,rule,signal,
                 rule.when>=RuleFile.CLOCK?RuleFile.trigger(rule.when,rule.parameter):
                 due==0?"Срок неизвестен":"Задержка относительно плана · "+Math.max(0,now-due)/1000+" с");
@@ -195,11 +203,15 @@ public final class RuleJob extends JobService {
         if(test==null)return RuleResult.skip("Пропуск • нет данных для проверки\n"+signal.inputs());
         if(!test&&rule.alternate==0)return RuleResult.skip("Пропуск • условие не выполнено");
         String steps=test?rule.task+rule.tail:String.valueOf(rule.alternate-1);
+        long started=android.os.SystemClock.elapsedRealtime();
         StringBuilder trace=new StringBuilder(test?"":"Иначе · ");
         RuleResult.Status status=RuleResult.Status.SUCCESS;
         Section open=null;
         for(int i=0;i<steps.length();i++){
             RuleResult result;
+            long began=android.os.SystemClock.elapsedRealtime();
+            if(i>0&&rule.bluetooth()&&!RuleSignal.permission(c))
+                return RuleResult.skip(trace+"Пропуск • доступ к Bluetooth отозван");
             try{
                 result=Thread.currentThread().isInterrupted()?RuleResult.cancelled():
                     step(c,steps.charAt(i)-'0',rule.section,signal);
@@ -207,7 +219,9 @@ public final class RuleJob extends JobService {
                 result=RuleResult.cancelled();
             }catch(Exception ex){result=RuleResult.error("Ошибка • "+ex.getClass().getSimpleName());}
             if(steps.length()>1)trace.append(i+1).append(". ");
-            trace.append(result.message).append("\n");
+            trace.append(result.message);
+            if(steps.length()>1)trace.append(" · ").append(android.os.SystemClock.elapsedRealtime()-began).append(" мс");
+            trace.append("\n");
             if(result.open!=null)open=result.open;
             if(result.status==RuleResult.Status.CANCELLED){
                 status=result.status;open=null;break;
@@ -217,6 +231,7 @@ public final class RuleJob extends JobService {
                 if(!rule.resume)break;
             }else if(result.status==RuleResult.Status.SKIPPED&&status==RuleResult.Status.SUCCESS)status=result.status;
         }
+        if(steps.length()>1)trace.append("Всего · ").append(android.os.SystemClock.elapsedRealtime()-started).append(" мс");
         return new RuleResult(status,trace.toString().trim(),open);
     }
     static String evaluate(Context c,int n,int cond,int op){
@@ -240,6 +255,8 @@ public final class RuleJob extends JobService {
     }
     private static synchronized String log(Context c,int n,String timing,String result){
         SharedPreferences db=c.getSharedPreferences("atlas.rules",0);
+        String label=db.getString("label."+n,"");
+        if(!label.isEmpty())timing+=" · "+label;
         String log=java.text.DateFormat.getDateTimeInstance().format(new Date())+" · "+Sequences.name(db,n)+" · "+timing+"\n"+result+"\n\n"+db.getString("log","");
         db.edit().putString("log",log.substring(0,Math.min(6000,log.length()))).apply();return result;
     }

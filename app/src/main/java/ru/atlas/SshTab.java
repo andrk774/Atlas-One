@@ -128,7 +128,7 @@ final class SshTab {
         output=null;Session s=session;if(s!=null)s.disconnect();session=null;channel=null;
     }
     void close(){
-        closed=true;loaded.countDown();if(reader!=null)reader.interrupt();
+        desk.histories.remove(this);closed=true;loaded.countDown();if(reader!=null)reader.interrupt();
         writes.shutdownNow();new Thread(this::disconnect).start();
         web.removeJavascriptInterface("Bridge");
         if(web.getParent()!=null)((android.view.ViewGroup)web.getParent()).removeView(web);

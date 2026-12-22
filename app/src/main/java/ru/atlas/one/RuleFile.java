@@ -12,7 +12,7 @@ import org.json.JSONObject;
 final class RuleFile {
     static final int CLOCK=4, LOW=5, HIGH=6, JOIN=7, LEAVE=8, BT_ON=9, BT_OFF=10, AUDIO=11, AUDIO_OFF=12;
     static final int LIMIT=4096;
-    final String name,tail,extra;
+    final String name,tail,extra,room;
     final boolean resume,any;
     private static final int EXTENDED=1_000_000;
     final int code,alternate,when,condition,task,section,parameter;
@@ -43,6 +43,12 @@ final class RuleFile {
         this(code,alternate,"Сценарий","",false,"",false);
     }
     RuleFile(int code,int alternate,String name,String tail,boolean resume,String extra,boolean any)throws IOException{
+        this(code,alternate,name,tail,resume,extra,any,"");
+    }
+    RuleFile(int code,int alternate,String name,String tail,boolean resume,String extra,boolean any,String room)throws IOException{
+        if(room==null||!room.isEmpty()&&(!Sequences.valid("room0",room)||code/100%10!=3||code%100!=Section.LIGHT.ordinal()))
+            throw new IOException("Комнату можно указать только для перехода в раздел «Свет»");
+        this.room=room;
         if(!validCode(code)||alternate<0||alternate>=RulesPage.ELSE.length||
                 !Sequences.valid("name0",name)||!Sequences.valid("tail0",tail)||
                 !validGroup(code,extra,any))throw new IOException("Недопустимое условие или действие");
@@ -79,15 +85,16 @@ final class RuleFile {
         return new RuleFile(code==null?0:code,alternate==null?0:alternate,
             slot.containsKey("name"+n)?(String)slot.get("name"+n):"Сценарий "+(n+1),
             slot.containsKey("tail"+n)?(String)slot.get("tail"+n):"",Boolean.TRUE.equals(slot.get("resume"+n)),
-            slot.containsKey("extra"+n)?(String)slot.get("extra"+n):"",Boolean.TRUE.equals(slot.get("any"+n)));
+            slot.containsKey("extra"+n)?(String)slot.get("extra"+n):"",Boolean.TRUE.equals(slot.get("any"+n)),slot.containsKey("room"+n)?(String)slot.get("room"+n):"");
     }
     SharedPreferences.Editor write(SharedPreferences.Editor e,int n,boolean draft){
+        if(room.isEmpty())e.remove("room"+n);else e.putString("room"+n,room);
         return e.remove((draft?"rule":"draft")+n).putInt((draft?"draft":"rule")+n,code)
             .putInt("else"+n,alternate).putString("name"+n,name).putString("tail"+n,tail)
             .putBoolean("resume"+n,resume).putString("extra"+n,extra).putBoolean("any"+n,any);
     }
     boolean same(RuleFile r){
-        return r!=null&&code==r.code&&alternate==r.alternate&&tail.equals(r.tail)&&name.equals(r.name)
+        return r!=null&&room.equals(r.room)&&code==r.code&&alternate==r.alternate&&tail.equals(r.tail)&&name.equals(r.name)
             &&resume==r.resume&&extra.equals(r.extra)&&any==r.any;
     }
     static RuleFile read(InputStream in)throws IOException{
@@ -109,17 +116,19 @@ final class RuleFile {
             int code=j.getInt("code"),alternate=j.getInt("else");
             if(j.length()==3&&(code>=EXTENDED?"AtlasRule2":"AtlasRule1").equals(j.opt("format")))
                 return new RuleFile(code,alternate);
-            if(j.length()!=8||!"AtlasRule3".equals(j.opt("format"))||!(j.opt("name") instanceof String)||
+            boolean zone="AtlasRule4".equals(j.opt("format"));
+            if(zone&&!Sequences.valid("room0",j.opt("room")))throw new IOException("Некорректное имя комнаты");
+            if(j.length()!=(zone?9:8)||!zone&&!"AtlasRule3".equals(j.opt("format"))||!(j.opt("name") instanceof String)||
                 !(j.opt("tail") instanceof String)||!(j.opt("extra") instanceof String)||
                 !(j.opt("any") instanceof Boolean)||!(j.opt("resume") instanceof Boolean))
                 throw new IOException("Неизвестный формат");
             return new RuleFile(code,alternate,j.getString("name"),j.getString("tail"),j.getBoolean("resume"),
-                    j.getString("extra"),j.getBoolean("any"));
+                    j.getString("extra"),j.getBoolean("any"),zone?j.getString("room"):"");
         }catch(org.json.JSONException bad){throw new IOException("Повреждённый сценарий",bad);}
     }
     String json(){
         try{
-            return new JSONObject().put("format","AtlasRule3").put("code",code).put("else",alternate)
+            return new JSONObject().put("format",room.isEmpty()?"AtlasRule3":"AtlasRule4").put("room",room.isEmpty()?null:room).put("code",code).put("else",alternate)
                 .put("name",name).put("tail",tail).put("resume",resume).put("extra",extra).put("any",any).toString();
         }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
     }
@@ -130,7 +139,7 @@ final class RuleFile {
         for(char id:tests().toCharArray())text.append("\n• ").append(RulesPage.IF[id-'0']);
         return text.toString();
     }
-    String first(){return task==3?"Открыть раздел «"+Section.values()[section].label+"»":RulesPage.THEN[task];}
+    String first(){return task==3?"Открыть раздел «"+Section.values()[section].label+"»"+(room.isEmpty()?"":" · "+room):RulesPage.THEN[task];}
     String policy(){return "При ошибке • "+(resume?"продолжать":"остановиться");}
     static String trigger(int when,int parameter){
         String title=RulesPage.WHEN[when];

@@ -24,6 +24,16 @@ final class Packs {
         Entry(String path,boolean folder,long length){this.path=path;this.folder=folder;this.length=length;}
         public String toString(){return (folder?"▸  ":"")+path+(folder?"":"   ·   "+Ops.size(length));}
     }
+    static String estimate(List<Entry> entries,String choice,long available)throws IOException{
+        long bytes=0;int unknown=0,count=0;
+        for(Entry e:entries)if(!e.folder&&(choice==null||choice.equals(e.path))){
+            count++;
+            if(e.length<0)unknown++;
+            else if(Long.MAX_VALUE-bytes<e.length)throw new IOException("Слишком большой архив");
+            else bytes+=e.length;
+        }
+        return "Файлов • "+count+"\nИзвестный объём • "+bytes+" Б\nБез размера • "+unknown+"\nДоступно • "+available+" Б";
+    }
     interface Visitor {void visit(File file,String path)throws IOException;}
     static void visit(File f,String path,Visitor fn,int depth)throws IOException{
         Ops.check();Ops.regular(f);Ops.name(f.getName());
@@ -151,16 +161,28 @@ final class Packs {
         Sink sink=new Sink(tmp,choice,progress);sink.verify=verify;if(verify)sink.remaining=32L<<30;
         try{
             if(zip(src)){
+                int errors=0;StringBuilder failures=new StringBuilder();
                 try(ZipFile z=new ZipFile(src,password)){
                     for(FileHeader h:z.getFileHeaders()){
                         File out=sink.accept(h.getFileName(),h.isDirectory(),h.getUncompressedSize());
                         if(out==null)continue;
                         try(InputStream in=z.getInputStream(h);OutputStream stream=output(sink,out)){
-                            long n=Ops.pipe(in,stream,sink.remaining);sink.remaining-=n;
+                            long n=0;byte[] bytes=new byte[65536];
+                            for(int len;(len=in.read(bytes))!=-1;){
+                                Ops.check();
+                                if((sink.remaining-=len)<0)throw new IOException("Превышен лимит размера");
+                                stream.write(bytes,0,len);n+=len;
+                            }
                             if(n!=h.getUncompressedSize())throw new IOException("Неполная запись");
+                        }catch(InterruptedIOException stop){throw stop;}
+                        catch(IOException bad){
+                            if(!verify||sink.remaining<0)throw bad;
+                            errors++;
+                            if(errors<=20)failures.append("\n").append(h.getFileName()).append(" • ").append(bad.getMessage());
                         }
                     }
                 }
+                if(errors>0)throw new IOException("Ошибок • "+errors+" из "+sink.read+failures);
             }else nativeRead(src,sink,password);
             Ops.check();
             if(tmp!=null){

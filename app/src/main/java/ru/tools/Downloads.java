@@ -21,6 +21,12 @@ public final class Downloads {
         public volatile String status="Загрузка";
         private volatile long bytes,total,finished,offset;
         private volatile boolean cancel,paused,committing;
+        private long pausedFor,pauseAt;
+        private void unpause(){
+            if(paused){pausedFor+=Math.max(0,SystemClock.elapsedRealtime()-pauseAt);paused=false;}
+        }
+        synchronized void finishClock(){unpause();finished=Math.max(1,SystemClock.elapsedRealtime());}
+        static long average(long bytes,long elapsed,long pausedFor){return (long)(bytes*1000d/Math.max(1,elapsed-pausedFor));}
         private volatile Retry retry;
         Item(String protocol,String destination,String endpoint,long total){
             this.protocol=protocol;
@@ -33,8 +39,8 @@ public final class Downloads {
             if(name.contains("://")||name.contains("?")||name.contains("@"))return "Файл";
             return name.replaceAll("[\\p{Cntrl}\\p{Cf}]"," ");
         }
-        public synchronized void cancel(){if(controllable()){cancel=true;paused=false;notifyAll();}}
-        public synchronized void pause(boolean value){if(controllable()){paused=value;notifyAll();}}
+        public synchronized void cancel(){if(controllable()){unpause();cancel=true;notifyAll();}}
+        public synchronized void pause(boolean value){if(controllable()&&value!=paused){if(value){pauseAt=SystemClock.elapsedRealtime();paused=true;}else unpause();notifyAll();}}
         public boolean paused(){return paused;}
         public boolean active(){return finished==0;}
         public boolean controllable(){return active()&&!committing&&!cancel;}
@@ -47,9 +53,9 @@ public final class Downloads {
             }
             if(cancel||Thread.currentThread().isInterrupted())throw new InterruptedIOException("Загрузка отменена");
         }
-        public long speed(){
+        public synchronized long speed(){
             long end=finished;
-            return bytes*1000/Math.max(1,(end==0?SystemClock.elapsedRealtime():end)-started);
+            return average(bytes,(paused?pauseAt:end==0?SystemClock.elapsedRealtime():end)-started,pausedFor);
         }
         public String label(){
             long have=offset+bytes,all=total;
@@ -78,7 +84,7 @@ public final class Downloads {
             job.retry=retry;
             job.status=job.cancel?"Отменено":ex instanceof java.net.SocketTimeoutException?"Тайм-аут":"Ошибка · "+ex.getClass().getSimpleName();
             throw ex;
-        }finally{job.paused=false;job.finished=Math.max(1,SystemClock.elapsedRealtime());current.remove();}
+        }finally{job.finishClock();current.remove();}
     }
     public static void progress(long offset,long total){
         Item job=current.get();if(job!=null){job.offset=offset;job.total=total;}

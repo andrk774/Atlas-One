@@ -86,4 +86,20 @@ public class LabTest {
             assertThrows(IllegalArgumentException.class,()->ParseService.analyze(null,new byte[524289]));
         }
     }
+    @Test public void editsSurviveFailedWriteAndOldThread()throws Exception{
+        try(org.robolectric.android.controller.ActivityController<LabActivity> c=Robolectric.buildActivity(LabActivity.class).setup()){
+            LabActivity a=c.get();a.editExample("example.py");
+            String old=a.original;a.editor.setText("new lines");a.savedText=a.text();a.output=a.savedText.getBytes("UTF-8");
+            a.onActivityResult(LabActivity.SAVE,Activity.RESULT_OK,new Intent().setData(android.net.Uri.parse("content://missing.invalid/forbidden")));
+            for(int i=0;i<150&&!a.editor.isEnabled();i++){Thread.sleep(10);Shadows.shadowOf(Looper.getMainLooper()).idle();}
+            assertTrue(a.editor.isEnabled());assertEquals(old,a.original);assertEquals("new lines",a.text());assertFalse(a.done(new Thread()));
+        }
+    }
+    @Test public void distinctConfigValues()throws Exception{
+        LocalTools.Profile profile=new LocalTools.Profile();
+        profile.read("<Project><PropertyGroup Condition=\"'$(Configuration)'=='Release'\"><PublishAot>true</PublishAot></PropertyGroup>"+
+            "<PropertyGroup Condition=\"'$(Configuration)'=='Debug'\"><PublishAot>false</PublishAot></PropertyGroup></Project>");
+        assertEquals("true",profile.byConfig.get("release").get("publishaot"));
+        assertEquals("false",profile.byConfig.get("debug").get("publishaot"));
+    }
 }

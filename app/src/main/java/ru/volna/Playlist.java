@@ -7,7 +7,7 @@ import java.net.*;
 final class Playlist {
     static final class Item {
         final String title, url, group, id;
-        String logo="", country="", catchup="",guideName="";
+        String logo="", country="", catchup="",guideName="",month="",album="",artist="";
         Item(String name, String link, String category) {
             this(name,link,category,"");
         }
@@ -15,6 +15,9 @@ final class Playlist {
             id=channelId;
             title=name; url=link; group=category;
         }
+    }
+    static String token(String value){
+        return UUID.nameUUIDFromBytes(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
     static String stream(String text){
         if(text==null)return "";

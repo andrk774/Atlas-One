@@ -14,6 +14,15 @@ final class VerifiedStream implements Closeable {
     VerifiedStream(Selection.Part part,int block,File file,Pieces pieces){
         this.part=part;this.file=file;this.block=block;this.pieces=pieces;
     }
+    long contiguous(long position)throws IOException{
+        long cursor=Math.max(0,position);
+        while(!closed&&cursor<part.size){
+            long absolute=cursor+part.offset;
+            if(!pieces.ready((int)(absolute/block)))break;
+            cursor+=Math.min(part.size-cursor,block-absolute%block);
+        }
+        return Math.max(0,cursor-position);
+    }
     int read(long pos,byte[] out,int offset,int length)throws IOException{
         if(pos<0||offset<0||length<0||length>out.length-offset)throw new IOException("Некорректный диапазон");
         if(length==0)return 0;

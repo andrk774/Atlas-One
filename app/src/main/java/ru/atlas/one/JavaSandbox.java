@@ -13,7 +13,7 @@ public final class JavaSandbox extends Service {
     private String session;
     private JavaCheckpoint history;
     static final class Frame {
-        String log;
+        String log;int remaining;
         boolean active,tick;
         List<String> draw,buttons,audio;
         int[] kinds;
@@ -58,7 +58,7 @@ public final class JavaSandbox extends Service {
                 int[] kinds=new int[vm.kinds.size()];for(int k=0;k<kinds.length;k++)kinds[k]=vm.kinds.get(k);
                 out.writeNoException();out.writeString(null);out.writeString(vm.log.toString());
                 out.writeInt(vm.screen!=null||!vm.labels.isEmpty()?1:0);out.writeStringList(vm.drawing);out.writeStringList(vm.labels);out.writeByteArray(saved);
-                out.writeInt(vm.requested()?1:0);out.writeIntArray(kinds);out.writeStringList(vm.audio);out.writeByteArray(checkpoint);vm.audio.clear();
+                out.writeInt(vm.requested()?1:0);out.writeIntArray(kinds);out.writeStringList(vm.audio);out.writeByteArray(checkpoint);out.writeInt(vm.remaining);vm.audio.clear();
                 return true;
             }catch(Exception|StackOverflowError|LinkageError ex){
                 if(action!=3){vm=null;session=null;}out.writeNoException();
@@ -89,7 +89,7 @@ public final class JavaSandbox extends Service {
             String problem=out.readString();if(problem!=null)throw new IOException(problem);
             Frame frame=new Frame();frame.log=out.readString();frame.active=out.readInt()==1;
             frame.draw=out.createStringArrayList();frame.buttons=out.createStringArrayList();frame.records=out.createByteArray();
-            frame.tick=out.readInt()==1;frame.kinds=out.createIntArray();frame.audio=out.createStringArrayList();frame.checkpoint=out.createByteArray();
+            frame.tick=out.readInt()==1;frame.kinds=out.createIntArray();frame.audio=out.createStringArrayList();frame.checkpoint=out.createByteArray();frame.remaining=out.readInt();
             return frame;
         }finally{out.recycle();in.recycle();}
     }

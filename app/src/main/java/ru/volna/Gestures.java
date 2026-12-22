@@ -45,10 +45,10 @@ final class Gestures extends GestureDetector.SimpleOnGestureListener implements 
         if(subtitle){
             float x=e.getX()-origin,y=e.getY()-downY;
             if(mode==0&&Math.max(Math.abs(x),Math.abs(y))>p.dp(8))mode=Math.abs(x)>Math.abs(y)?4:5;
-            if(mode==5)p.lyric.setTranslationY(Math.max(-p.lyric.getTop(),Math.min(v.getHeight()-p.lyric.getBottom(),offset+y)));
+            if(mode==5&&p.panel.second.lines.isEmpty())p.lyric.setTranslationY(Math.max(-p.lyric.getTop(),Math.min(v.getHeight()-p.lyric.getBottom(),offset+y)));
             if(e.getActionMasked()==MotionEvent.ACTION_UP&&mode==4&&Math.abs(x)>p.dp(30)&&p.player.isSeekable()){
-                Long key=p.panel.captions.adjacent(p.player.getTime(),x<0);
-                if(key!=null)p.player.setTime(key);
+                Long key=p.panel.captions.adjacent(p.player.getTime()-p.panel.captionDelay,x<0);
+                if(key!=null)p.player.setTime(Math.max(0,key+p.panel.captionDelay));
             }
             return true;
         }

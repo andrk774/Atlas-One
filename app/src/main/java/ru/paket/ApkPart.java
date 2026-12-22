@@ -102,9 +102,10 @@ class ApkPart {
             if(part.split.isEmpty())base=part;types.addAll(part.types);
         }
         if(base==null)throw new IOException("Выберите базовый APK");
+        for(ApkPart part:parts)if(!base.pkg.equals(part.pkg)||base.version!=part.version)
+            throw new IOException("Несовместимые файлы • "+base.name+" ("+base.version+") и "+part.name+" ("+part.version+")");
         Set<String> certs=base.certs(api);
         for(ApkPart part:parts){
-            if(!base.pkg.equals(part.pkg)||base.version!=part.version)throw new IOException("Другое приложение или версия • "+part.name);
             if(part.sdk>api)throw new IOException("Требуется API "+part.sdk+" • "+part.name);
             if(!ids.containsAll(part.dependencies))throw new IOException("Нужен модуль "+part.dependencies+" • "+part.name);
             for(String type:part.requires.split(","))if(!type.trim().isEmpty()&&!types.contains(type.trim()))throw new IOException("Отсутствует обязательная часть "+type);

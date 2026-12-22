@@ -56,11 +56,15 @@ final class LocalTools {
         final Map<String,String> props=new LinkedHashMap<>();
         StringBuilder report=new StringBuilder(),value=new StringBuilder();
         int depth,conditional;boolean root;
+        String condition="";
+        final Map<String,Map<String,String>> byConfig=new LinkedHashMap<>();
         @Override public void startElement(String ns,String local,String q,Attributes attrs)throws SAXException{
             if(++depth>80)throw new SAXException("Слишком много вложенных элементов");
             if(depth==1&&!"Project".equals(local))throw new SAXException("Ожидается XML с корневым элементом Project");
             if(depth==2)root="PropertyGroup".equals(local);
-            if(conditional==0&&attrs.getValue("Condition")!=null)conditional=depth;
+            if(conditional==0&&attrs.getValue("Condition")!=null){
+                conditional=depth;condition=attrs.getValue("Condition").replace(" ","").replace("'","").toLowerCase(Locale.ROOT);
+            }else if(conditional!=0&&attrs.getValue("Condition")!=null)condition="nested";
             if("Import".equals(local)||"Choose".equals(local))report.append("• Внешнее или условное правило пропущено\n");
             value.setLength(0);
         }
@@ -71,6 +75,11 @@ final class LocalTools {
                 boolean dynamic=conditional!=0||v.contains("$(")||v.contains("@(");
                 report.append(local).append(" = ").append(v).append(dynamic?"  • зависит от условий\n":"\n");
                 if(!dynamic)props.put(key,v.toLowerCase(Locale.ROOT));
+                if(conditional!=0){
+                    if((condition.equals("$(configuration)==debug")||condition.equals("$(configuration)==release"))&&!v.contains("$(")&&!v.contains("@(")){
+                        byConfig.computeIfAbsent(condition.substring(condition.indexOf("==")+2),n->new LinkedHashMap<>()).put(key,v);
+                    }else report.append("  • условие MSBuild не вычислено\n");
+                }
             }
             if(conditional==depth)conditional=0;
             depth--;
@@ -95,6 +104,10 @@ final class LocalTools {
             if(yes("publishreadytorun"))s.append("• Проверьте лишний параметр PublishReadyToRun.\n");
             if(!get("targetframework").matches("net([7-9]|[1-9][0-9]+)\\..*"))s.append("• Проверьте целевую платформу .NET 7+ и поддержку RID.\n");
             if("library".equals(get("outputtype")))s.append("• Для нативной библиотеки проверьте NativeLib и экспорт функций.\n");
+            for(Map.Entry<String,Map<String,String>> group:byConfig.entrySet()){
+                s.append("\n").append(group.getKey().toUpperCase(Locale.ROOT)).append(" · явные условия\n");
+                for(Map.Entry<String,String> row:group.getValue().entrySet())s.append(row.getKey()).append(" = ").append(row.getValue()).append('\n');
+            }
             return s+"\nСВОЙСТВА\n"+report+"\nПроверены явные значения. Условия, SDK, импорты и параметры командной строки не вычислялись. MSBuild не запускался.";
         }
     }

@@ -23,7 +23,7 @@ public final class RulesPage extends SheetPage {
     private RuleGraph graph;
     private SharedPreferences prefs;
     private TextView slotButton,swap;
-    private String name,tail,extra,pendingExport;
+    private String name,tail,extra,pendingExport,room="";
     private boolean resume,any;
     private RuleFile saved;
     private final Map<Integer,RuleFile> edits=new HashMap<>();
@@ -38,6 +38,16 @@ public final class RulesPage extends SheetPage {
                 ()->choose("Иначе",ELSE,i->{otherwise=i;render();}));
         page.addView(graph,-1,-2);
         action("Название и последовательность",this::sequence);
+        action("Найти сценарий по действию",this::searchByAction);
+        action("Даты без автозапуска",this::excludeDays);
+        action("История редакций",this::versions);
+        action("Привязать комнату · Свет",this::chooseRoom);
+        action("Подпись условия",this::conditionName);
+        action("Наборы действий",this::groups);
+        action("Прогноз на неделю",this::forecast);
+        action("Подтверждение автозапуска",this::ask);
+        action("Уведомления о свободном месте",this::storage);
+        action("Ограничения фоновой работы",()->info("Состояние системы",LocalHealth.background(this)));
         action("Три ближайших запуска",()->info("Расписание",Sequences.next(current(),java.time.ZonedDateTime.now(),
             !prefs.contains("draft"+slot)&&prefs.getInt("rule"+slot,-1)==current().code?prefs.getLong("due"+slot,0):0)));
         action("Пошаговая проверка",()->{
@@ -57,7 +67,7 @@ public final class RulesPage extends SheetPage {
             getSystemService(JobScheduler.class).cancel(BASE+slot);
             SharedPreferences.Editor edit=prefs.edit().remove("draft"+slot).remove("rule"+slot).remove("else"+slot);
             RuleJob.clearState(edit,slot);
-            edit.remove("name"+slot).remove("tail"+slot).remove("resume"+slot).remove("extra"+slot).remove("any"+slot).apply();
+            edit.remove("versions."+slot).remove("exclude."+slot).remove("name"+slot).remove("tail"+slot).remove("resume"+slot).remove("extra"+slot).remove("any"+slot).apply();
             edits.remove(slot);load(slot);
         }));
         action("Вернуть настройки рабочего стола",()->confirm("Восстановить настройки?","Будет применена последняя локальная копия.",()->{
@@ -73,6 +83,19 @@ public final class RulesPage extends SheetPage {
             }
         }
         load(state==null?0:state.getInt("slot"));
+        int request=getIntent().getIntExtra("approve",-1);
+        if(request>=0&&request<Sequences.MAX){
+            String nonce=getIntent().getStringExtra("nonce");
+            if(!ScheduleTools.valid(prefs,request,nonce,false)){status.setText("Срок истёк или настройки изменились");return;}
+            load(request);
+            RuleFile asked=saved;
+            new FieldDialog(this).setTitle("Разрешить запуск?").setMessage(saved.description())
+              .setNegativeButton("Отклонить",(d,i)->ScheduleTools.valid(prefs,request,nonce,true))
+              .setPositiveButton("Запустить",(d,i)->{
+                if(slot==request&&asked.same(saved)&&ScheduleTools.valid(prefs,request,nonce,true)&&!BackgroundPage.paused(this,0))run();
+                else status.setText("Подтверждение устарело или сценарии на паузе");
+              }).show();
+        }
     }
     @Override protected void onResume(){
         super.onResume();
@@ -88,7 +111,7 @@ public final class RulesPage extends SheetPage {
         new FieldDialog(this).setTitle(name).setItems(choices,(d,i)->action.accept(i)).show();
     }
     RuleFile current(){
-        try{return new RuleFile(RuleFile.encode(when,parameter,condition,task,section),otherwise,name,tail,resume,extra,any);}
+        try{return new RuleFile(RuleFile.encode(when,parameter,condition,task,section),otherwise,name,tail,resume,extra,any,task==3&&section==Section.LIGHT.ordinal()?room:"");}
         catch(java.io.IOException invalid){throw new IllegalStateException(invalid);}
     }
     private void selectTrigger(int type,int value){
@@ -118,11 +141,11 @@ public final class RulesPage extends SheetPage {
     }
     private void pickAction(){
         choose("Тогда",when==0?THEN:Arrays.copyOf(THEN,3),n->{
-            if(n!=3){task=n;render();return;}
+            if(n!=3){room="";task=n;render();return;}
             Section[] modules=Arrays.stream(Section.values()).filter(s->RuleJob.visible(this,s)).toArray(Section[]::new);
             if(modules.length==0){status.setText("Нет видимых разделов");return;}
             choose("Раздел",Arrays.stream(modules).map(s->s.label).toArray(String[]::new),
-                j->{section=modules[j].ordinal();task=3;render();});
+                j->{section=modules[j].ordinal();if(modules[j]!=Section.LIGHT)room="";task=3;render();});
         });
     }
     private void pickConditions(){
@@ -208,7 +231,7 @@ public final class RulesPage extends SheetPage {
         RuleFile rule=edits.getOrDefault(n,saved);
         when=rule.when;parameter=rule.parameter;condition=rule.condition;task=rule.task;
         section=rule.section;otherwise=rule.alternate;
-        name=rule.name;tail=rule.tail;resume=rule.resume;extra=rule.extra;any=rule.any;
+        room=rule.room;name=rule.name;tail=rule.tail;resume=rule.resume;extra=rule.extra;any=rule.any;
         render();
     }
     void discard(){
@@ -220,7 +243,8 @@ public final class RulesPage extends SheetPage {
         String state=edits.containsKey(slot)?"не сохранён":prefs.contains("draft"+slot)?"выключен":
             prefs.contains("rule"+slot)?"сохранён":"новый";
         slotButton.setText(name+"   •   "+state+"     ▾");
-        graph.set(RuleFile.trigger(when,parameter),rule.conditionLabel(),rule.first()+Sequences.describe(tail),
+        String note=prefs.getString("label."+slot,"");
+        graph.set(RuleFile.trigger(when,parameter),(note.isEmpty()?"":note+" · ")+rule.conditionLabel(),rule.first()+Sequences.describe(tail),
             condition==0?null:ELSE[otherwise]);
         swap.setVisibility(condition!=0&&otherwise!=0?android.view.View.VISIBLE:android.view.View.GONE);
     }
@@ -268,8 +292,19 @@ public final class RulesPage extends SheetPage {
             }
         });
     }
+    private boolean missingRoom(RuleFile rule){
+        return !rule.room.isEmpty()&&!ru.volna.LightActivity.localRooms(this).contains(rule.room);
+    }
+    private void chooseRoom(){
+        if(task!=3||section!=Section.LIGHT.ordinal()){
+            info("Комнаты освещения","Выберите ручной запуск и действие «Открыть раздел» → «Свет». Команды лампам автоматически не отправляются.");return;
+        }
+        List<String> options=ru.volna.LightActivity.localRooms(this);
+        options.add(0,"Без привязки");
+        choose("Комната для открытия",options.toArray(new String[0]),i->{room=i==0?"":options.get(i);render();status.setText("Сохраните сценарий для применения");});
+    }
     private void previewImport(RuleFile rule){
-        confirm("Новый сценарий",rule.preview(),()->{
+        confirm("Новый сценарий",rule.preview()+(missingRoom(rule)?"\nКомната отсутствует. Сохранится отключённый черновик. Выберите «Привязать комнату · Свет».":""),()->{
             try{load(rule.add(prefs,edits.keySet()));status.setText("Выключен до сохранения");}
             catch(IOException bad){status.setText(bad.getMessage());}
         });
@@ -305,7 +340,121 @@ public final class RulesPage extends SheetPage {
         super.onRequestPermissionsResult(code,permissions,grants);
         if(code==34)status.setText(RuleSignal.permission(this)?"Доступ получен. Повторите действие.":"Нет доступа к Bluetooth. Сценарий не изменён.");
     }
+    private void searchByAction(){
+        EditText entry=new EditText(Fields.light(this));
+        entry.setSingleLine();entry.setHint("Например, сохранить настройки");
+        new FieldDialog(this).setTitle("Поиск по названию и шагам").setView(entry).setNegativeButton("Отмена",null)
+            .setPositiveButton("Найти",(d,k)->{
+                List<Integer> matches=RuleArchive.find(prefs,entry.getText().toString());
+                if(matches.isEmpty()){status.setText("Совпадений нет");return;}
+                choose("Найдено • "+matches.size(),matches.stream().map(i->Sequences.name(prefs,i)).toArray(String[]::new),i->load(matches.get(i)));
+            }).show();
+    }
+    private void excludeDays(){
+        int id=slot;
+        if(!prefs.contains("rule"+id)&&!prefs.contains("draft"+id)){info("Сохраните сценарий","Календарь доступен после первого сохранения.");return;}
+        String key="exclude."+id;
+        Set<String> original=new TreeSet<>(prefs.getStringSet(key,Collections.emptySet()));
+        EditText value=new EditText(Fields.light(this));
+        value.setText(String.join("\n",original));value.setHint("ГГГГ-ММ-ДД");
+        new FieldDialog(this).setTitle("Даты без автозапуска").setMessage("Одна дата в строке по местному времени. Ручной запуск доступен. Очистите поле, чтобы убрать исключения.")
+            .setView(value).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,n)->{
+                Set<String> next=new TreeSet<>();
+                try{
+                    for(String line:value.getText().toString().split("\\s+"))if(!line.isEmpty())next.add(java.time.LocalDate.parse(line).toString());
+                    if(next.size()>366)throw new IllegalArgumentException();
+                }catch(Exception bad){status.setText("Используйте формат ГГГГ-ММ-ДД, до 366 дат. Настройки сохранены без изменений.");return;}
+                prefs.edit().putStringSet(key,next).apply();
+                status.setText("Дат без автозапуска • "+next.size());
+            }).show();
+    }
+    void versions(){
+        int id=slot;
+        try{
+            org.json.JSONArray history=new org.json.JSONArray(prefs.getString("versions."+id,"[]"));
+            if(history.length()==0){info("Редакции","После изменения сохранённого сценария здесь останутся до десяти предыдущих редакций.");return;}
+            String[] labels=new String[history.length()];
+            for(int i=0;i<labels.length;i++)labels[i]=(i+1)+" · "+java.text.DateFormat.getDateTimeInstance().format(new Date(history.getJSONObject(i).getLong("time")));
+            choose("Сохранённые редакции",labels,i->{
+                try{
+                    RuleFile previous=RuleFile.read(history.getJSONObject(i).getString("json"));
+                    RuleFile original=RuleFile.load(prefs,id);
+                    confirm("Восстановить выключенную копию?","Сейчас\n"+original.description()+"\n\nВыбранная редакция\n"+previous.description()+"\n\nТекущая редакция останется в истории. Несохранённые правки исчезнут.",()->{
+                        try{
+                            if(!original.same(RuleFile.load(prefs,id))){status.setText("Сценарий изменился. Повторите выбор.");return;}
+                            SharedPreferences.Editor editor=prefs.edit();
+                            RuleArchive.remember(prefs,editor,id,original);
+                            RuleJob.clearState(editor,id);
+                            previous.write(editor,id,true).apply();
+                            getSystemService(JobScheduler.class).cancel(BASE+id);
+                            edits.remove(id);load(id);status.setText("Восстановлено. Сценарий выключен до сохранения.");
+                        }catch(Exception ex){status.setText("Не удалось восстановить редакцию");}
+                    });
+                }catch(Exception ex){status.setText("Редакция недоступна");}
+            });
+        }catch(Exception ex){status.setText("История недоступна");}
+    }
+    private void conditionName(){
+        EditText box=new EditText(Fields.light(this));box.setSingleLine();box.setText(prefs.getString("label."+slot,""));
+        new FieldDialog(this).setTitle("Подпись условия").setView(box).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,i)->{
+            String text=box.getText().toString().trim();
+            if(text.length()>48){status.setText("Подпись не должна превышать 48 символов");return;}
+            prefs.edit().putString("label."+slot,text).apply();render();
+        }).show();
+    }
+    private void groups(){
+        choose("Наборы действий",new String[]{"Набор 1","Набор 2","Набор 3"},n->{
+            String key="group."+n,steps=prefs.getString(key,"");
+            if(!Sequences.valid("tail0",steps))return;
+            StringBuilder b=new StringBuilder("Вставляется независимая копия. Изменение набора не меняет сохранённые сценарии.");
+            for(char step:steps.toCharArray())b.append((char)10).append(THEN[step-48]);
+            new FieldDialog(this).setTitle("Набор "+(n+1)).setMessage(b.toString()).setNegativeButton("Закрыть",null)
+              .setPositiveButton("Добавить",(d,i)->{
+                 if(steps.isEmpty()||!Sequences.valid("tail0",tail+steps)){status.setText("Пустой набор или больше 12 действий");return;}
+                 tail+=steps;render();
+              }).setNeutralButton("Записать текущие",(d,i)->{
+                 if(!Sequences.valid("tail0",task+tail)){status.setText("Набор вмещает до 11 фоновых действий");return;}
+                 prefs.edit().putString(key,task+tail).apply();status.setText("Набор сохранён");
+              }).show();
+        });
+    }
+    private void forecast(){
+        choose("Тестовое событие на 7 дней",new String[]{"Wi-Fi включён, зарядка, 80 %","Нет сети, без зарядки, 10 %"},n->{
+            RuleSignal hi=new RuleSignal(80,true,true,true,true),lo=new RuleSignal(10,false,false,false,false);
+            info("Прогноз без запуска",ScheduleTools.week(prefs,java.time.LocalDate.now(),n==0?lo:hi,n==0?hi:lo,java.time.ZoneId.systemDefault()));
+        });
+    }
+    private void notifications(){
+        if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},774);
+    }
+    private void ask(){
+        String key="ask."+slot;boolean now=prefs.getBoolean(key,false);
+        new FieldDialog(this).setTitle(now?"Подтверждение включено":"Подтверждение выключено")
+          .setMessage("Перед автоматическим выполнением всей цепочки запрашивать подтверждение на 5 минут. Без ответа действия пропускаются.")
+          .setNegativeButton("Закрыть",null).setPositiveButton(now?"Выключить":"Включить",(d,i)->{
+              prefs.edit().putBoolean(key,!now).remove("nonce."+slot).apply();if(!now)notifications();
+          }).show();
+    }
+    private void storage(){
+        choose("Место · до перезагрузки Android",new String[]{"Предупредить ниже 2 ГиБ, повтор после 3 ГиБ","Ниже 5 ГиБ, повтор после 7 ГиБ","Отключить"},k->{
+            boolean ok=StorageWatch.schedule(this,k==0?2:k==1?5:0,k==0?3:7);
+            if(k!=2&&ok)notifications();
+            status.setText(ok?k==2?"Контроль места отключён":"Проверка примерно раз в 15 минут":"Система отклонила расписание");
+        });
+    }
     void save(){
+        String collision=ScheduleTools.overlapping(prefs,slot,current());
+        if(!collision.isEmpty()){
+            new FieldDialog(this).setTitle("Расписания пересекаются").setMessage(collision+"Порядок запуска в Android не гарантирован. Разнесите задачи по времени.")
+              .setNegativeButton("Изменить время",(d,i)->pickTrigger()).setPositiveButton("Сохранить",(d,i)->saveChecked()).show();return;
+        }
+        saveChecked();
+    }
+    private void saveChecked(){
+        if(missingRoom(current())){info("Комната недоступна","Выберите существующую комнату или снимите привязку. Черновик сохранён.");return;}
+        String warning=RuleArchive.conflict(current());
+        if(!warning.isEmpty()){info("Несовместимые условия",warning);return;}
         if(!checkBluetooth())return;
         int code=current().code;
         SharedPreferences.Editor edit=prefs.edit();
@@ -314,6 +463,8 @@ public final class RulesPage extends SheetPage {
         }else if(!RuleJob.schedule(this,slot,code,edit)){
             status.setText(BackgroundPage.paused(this,0)?"Возобновите сценарии в разделе «Фоновая работа»":"Android отклонил расписание");return;
         }
+        if((prefs.contains("rule"+slot)||prefs.contains("draft"+slot))&&!current().same(saved))
+            RuleArchive.remember(prefs,edit,slot,saved);
         saved=current();saved.write(edit,slot,false).apply();render();
         status.setText(when>=RuleFile.CLOCK?"Сохранено. Проверка примерно раз в 15 минут, короткие изменения можно пропустить.":"Сценарий сохранён");
     }
@@ -323,12 +474,17 @@ public final class RulesPage extends SheetPage {
         }
         if(!checkBluetooth())return;
         int id=slot;RuleFile rule=saved;
+        if(missingRoom(rule)){info("Комната недоступна","Выберите «Привязать комнату · Свет» и сохраните изменения.");return;}
         work(()->RuleJob.evaluate(this,id,rule),result->{
             status.setText(result.message);
             Section target=result.open;
             if(target==null)return;
             if(!RuleJob.visible(this,target)){status.setText("Раздел «"+target.label+"» скрыт на рабочем столе");return;}
-            try{startActivity(new Intent(this,target.screen));}
+            try{
+                Intent intent=new Intent(this,target.screen);
+                if(target==Section.LIGHT&&!rule.room.isEmpty())intent.putExtra("atlas.local.room",rule.room);
+                startActivity(intent);
+            }
             catch(ActivityNotFoundException|SecurityException blocked){status.setText("Раздел недоступен • "+target.label);}
         });
     }

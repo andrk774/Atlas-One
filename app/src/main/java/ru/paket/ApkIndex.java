@@ -249,7 +249,7 @@ final class ApkIndex {
                                 if(!compact)require(u(e)>=8&&e+u(e)<=last-8);
                                 int kind=compact?attr>>8:octet(e+u(e)+3);
                                 int address=compact?e+4:e+u(e)+4;
-                                if(kind==3)editor.add(key,chunk,address,i(address));
+                                if(kind==3)editor.add(key,chunk,address,i(address),prefix|((type+typeOffset)<<16)|id);
                             }
                             continue;
                         }

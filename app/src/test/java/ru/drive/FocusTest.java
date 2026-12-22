@@ -17,7 +17,9 @@ import static org.junit.Assert.*;
 @Config(sdk={28,35})
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 public class FocusTest {
-    @Test public void unplugDuringFocusLossMustNotRestart()throws Exception{
+    @Test public void unplugDuringFocusLossMustNotRestart()throws Exception{loss(false);}
+    @Test public void explicitStopCancelsPendingGain()throws Exception{loss(true);}
+    private void loss(boolean stop)throws Exception{
         Context ctx=RuntimeEnvironment.getApplication();
         String url="https://example.org/test.mp3";
         add(settings(ctx),Collections.singletonList(entry("Звук",MUSIC,url)));
@@ -32,9 +34,11 @@ public class FocusTest {
             assertEquals(PlaybackState.STATE_PLAYING,s.state);
             s.focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
             assertTrue(s.resumeOnGain);
-            s.noisy.onReceive(ctx,new Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+            if(stop)new DriveService.Keys().onReceive(ctx,new Intent().putExtra("button",5));
+            else s.noisy.onReceive(ctx,new Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
             s.focusChanged(AudioManager.AUDIOFOCUS_GAIN);
-            assertEquals(PlaybackState.STATE_PAUSED,s.state);
+            assertEquals(stop?PlaybackState.STATE_STOPPED:PlaybackState.STATE_PAUSED,s.state);
+            if(stop){assertNull(s.current);assertNull(s.player);}
             assertFalse(s.resumeOnGain);assertNull(s.focus);
         }finally{s.onDestroy();}
         assertTrue(s.worker.isShutdown());assertTrue(s.waiting.isEmpty());

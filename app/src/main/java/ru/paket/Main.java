@@ -374,7 +374,7 @@ public class Main extends Base {
         if(code==39){new Updates(this).load(data);return;}
         if(code==31||code==37){bench.load(data,code==31);return;}
         if(code==38&&data.getData()!=null){job(()->{try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){out.write(getSharedPreferences("journal",0).getString("log","").getBytes("UTF-8"));}return true;},x->toast("Журнал сохранён"));return;}
-        if(code==32){bench.result(code,data);return;}
+        if(code==32||code==40||code==41){bench.result(code,data);return;}
         if(data.getData()==null)return;
         Uri uri=data.getData();
         if(code>=31&&code<=34){bench.result(code,data);return;}if(code==11){

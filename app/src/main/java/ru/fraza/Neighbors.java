@@ -17,18 +17,43 @@ final class Neighbors {
         for(String token:a)if(b.contains(token))shared++;
         return 2.0*shared/(a.size()+b.size());
     }
+    static String fold(String raw,int mode){
+        String lower=raw.toLowerCase(mode==3?Locale.forLanguageTag("tr"):Locale.ROOT).trim();
+        if(mode==2)return lower.replace('ё','е');
+        if(mode!=1&&mode!=3)return lower;
+        StringBuilder plain=new StringBuilder();
+        for(int i=0;i<lower.length();){
+            int c=lower.codePointAt(i);i+=Character.charCount(c);
+            if(Character.UnicodeScript.of(c)==Character.UnicodeScript.LATIN)
+                plain.append(java.text.Normalizer.normalize(new String(Character.toChars(c)),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+",""));
+            else plain.appendCodePoint(c);
+        }
+        return plain.toString();
+    }
+    static String explain(String query,String pair,int mode){
+        Set<String> terms=new LinkedHashSet<>();
+        Set<String> words=new HashSet<>();
+        for(String q:Practice.words(query))words.add(fold(q,mode));
+        for(String token:Practice.words(pair))if(words.contains(fold(token,mode)))terms.add(token);
+        return terms.isEmpty()?"":"\nОбщие слова • "+String.join(", ",terms);
+    }
     static String search(String query,Map<String,?> db)throws Exception{
-        Set<String> q=grams(query);
+        int mode=db.get("accentMode") instanceof Integer?(Integer)db.get("accentMode"):0;
+        String exact=fold(query,0),needle=fold(query,mode);
+        Set<String> q=grams(needle);
         if(q.isEmpty())return "Введите слово или фразу";
         TreeMap<Double,List<String>> best=new TreeMap<>(Collections.reverseOrder());
         for(String id:db.keySet())if(id.startsWith("card")&&db.get(id) instanceof String){
             if(Thread.interrupted())throw new InterruptedException();
             JSONArray row=new JSONArray((String)db.get(id));
             String text=row.optString(0),answer=row.optString(1);
-            double score=Math.max(similarity(q,grams(text)),similarity(q,grams(answer)));
+            double score=Math.max(similarity(q,grams(fold(text,mode))),similarity(q,grams(fold(answer,mode))));
+            if(exact.equals(fold(text,0))||exact.equals(fold(answer,0)))score=1;
+            else if(needle.equals(fold(text,mode))||needle.equals(fold(answer,mode)))score=.99;
+            else score=Math.min(.98,score);
             if(score<.18)continue;
             List<String> bucket=best.computeIfAbsent(score,k->new ArrayList<>());
-            if(bucket.size()<5)bucket.add(text+"\n"+answer);
+            if(bucket.size()<5)bucket.add(text+"\n"+answer+explain(query,text+" "+answer,mode));
             if(best.size()>5)best.pollLastEntry();
         }
         StringBuilder result=new StringBuilder();int n=0;

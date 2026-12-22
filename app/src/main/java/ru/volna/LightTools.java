@@ -14,25 +14,95 @@ import ru.atlas.Lights;
 final class LightTools {
     final LightActivity h;
     LightTools(LightActivity a){h=a;}
+    void renameRoom(){
+        String[] rooms=h.store.rooms().toArray(new String[0]);
+        if(rooms.length==0){h.hint("Сначала назначьте комнату ленте");return;}
+        h.choose("Комната",Arrays.stream(rooms).map(h.store::label).toArray(String[]::new),i->
+            h.ask("Новое имя комнаты",h.store.label(rooms[i]),name->{
+                try{h.store.renameRoom(rooms[i],name);h.select(h.store.saved());}
+                catch(Exception invalid){h.hint("Введите новое уникальное имя до 40 символов");}
+            }));
+    }
+    void identify(){
+        if(!h.devices.single())return;
+        String ip=h.selected;
+        h.confirm("Найти "+h.store.label(ip)+"?","Для включённой ленты плавно изменим яркость на 10% и вернём исходную. При потере связи возврат может не сработать.","Показать",()->{
+            h.stopMusic();
+            h.run("Проверяем яркость…",()->{
+                JSONObject old=Lights.exchange(ip,null);
+                int before=old.getInt("bri");
+                if(!old.getBoolean("on")||before<1||before>255)return "Сначала включите ленту";
+                int target=before>128?before-25:before+25;
+                try{
+                    Lights.exchange(ip,new JSONObject().put("bri",target).put("transition",8));
+                    Thread.sleep(1250);
+                }finally{
+                    Lights.exchange(ip,new JSONObject().put("bri",before).put("transition",8));
+                }
+                Thread.sleep(900);
+                return Lights.exchange(ip,null).getInt("bri")==before?"Яркость восстановлена":"Проверьте яркость ленты";
+            },h::hint);
+        });
+    }
+    static double[] watts(double length,double density,double watt,double voltage){
+        double power=length*density*watt;
+        if(!(length>0&&density>0&&watt>0&&voltage>0&&power>0&&Double.isFinite(power)&&Double.isFinite(power/voltage)))
+            throw new IllegalArgumentException();
+        return new double[]{power,power/voltage};
+    }
+    void power(){
+        LinearLayout form=h.box(false);h.pad(form,18,6);
+        String[] names={"Длина, м","Элементов на метр","Мощность элемента, Вт","Напряжение, В"};
+        String[] defaults={"5","60","0.3","5"};
+        EditText[] fields=new EditText[4];
+        for(int i=0;i<4;i++){
+            EditText field=fields[i]=new EditText(h);
+            field.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            field.setText(defaults[i]);ru.tools.Fields.label(field,names[i]);form.addView(field);
+        }
+        TextView result=h.label("",15,h.WHITE);form.addView(result);
+        AlertDialog dialog=new ru.tools.FieldDialog(h).setTitle("Потребление ленты").setView(form)
+            .setPositiveButton("Рассчитать",null).setNegativeButton("Закрыть",null).show();
+        dialog.getButton(-1).setOnClickListener(v->{
+            try{
+                double[] n=new double[4];
+                for(int i=0;i<4;i++)n[i]=Double.parseDouble(fields[i].getText().toString().trim().replace(',','.'));
+                double[] power=watts(n[0],n[1],n[2],n[3]);
+                result.setText(String.format(Locale.getDefault(),"До %.2f Вт • %.2f А\nВсе элементы на максимуме. Потери, контроллер и запас блока питания не учтены.",power[0],power[1]));
+            }catch(IllegalArgumentException bad){result.setText("Введите четыре положительных числа");}
+        });
+    }
+    static int color(String s){
+        if(s.matches("#?[0-9a-fA-F]{6}"))return Color.parseColor("#"+s.replace("#",""));
+        String[] parts=s.split(",",-1);
+        if(parts.length!=3)throw new IllegalArgumentException();
+        int value=0;
+        for(String part:parts){
+            int channel=Integer.parseInt(part.trim());
+            if(channel<0||channel>255)throw new IllegalArgumentException();
+            value=value*256+channel;
+        }
+        return value|0xff000000;
+    }
     void rgb(){
         LinearLayout form=h.box(false);h.pad(form,20,8);
         EditText field=new EditText(h);field.setTag("hex-input");ru.tools.Fields.label(field,"Цвет");field.setHint("#FF9933 или 255, 153, 51");
         field.setText(h.scene.hex());field.setSelectAllOnFocus(true);field.setSingleLine();form.addView(field,-1,-2);
         form.addView(h.label("Укажите HEX или три значения от 0 до 255 через запятую.",14,h.DIM));
         AlertDialog d=new ru.tools.FieldDialog(h).setTitle("Цвет RGB").setView(form)
-            .setPositiveButton("Посмотреть",null).setNegativeButton("Отмена",null).show();
+            .setPositiveButton("Посмотреть",null).setNegativeButton("Отмена",null).setNeutralButton("RGB ⇄ HEX",null).show();
+        d.getButton(-3).setOnClickListener(v->{
+            String text=field.getText().toString().trim();
+            try{
+                int rgb=color(text);
+                field.setText(text.contains(",")?String.format(Locale.ROOT,"#%06X",rgb&0xffffff):
+                    Color.red(rgb)+", "+Color.green(rgb)+", "+Color.blue(rgb));
+            }catch(IllegalArgumentException e){field.setError("Проверьте цвет");}
+        });
         d.getButton(-1).setOnClickListener(v->{
             String s=field.getText().toString().trim();
             try{
-                int value=0;
-                if(s.matches("#?[0-9a-fA-F]{6}"))value=Color.parseColor("#"+s.replace("#",""));
-                else{
-                    String[] parts=s.split(",",-1);if(parts.length!=3)throw new IllegalArgumentException();
-                    for(String part:parts){
-                        int channel=Integer.parseInt(part.trim());if(channel<0||channel>255)throw new IllegalArgumentException();
-                        value=value*256+channel;
-                    }
-                }
+                int value=color(s);
                 h.preview(h.scene.color(value).effect(0));d.dismiss();
             }catch(IllegalArgumentException invalid){field.setError("Пример  #FF9933");}
         });
@@ -48,9 +118,21 @@ final class LightTools {
             if(i==0){
                 h.ask("Сохранить на телефоне","Имя сцены",name->{
                     try{
-                        String id="look/"+LightStore.name(name),raw=h.scene.json().toString();
+                        String id="look/"+LightStore.name(name);
+                        List<String> members=h.store.targets(h.selected);
+                        String raw=h.scene.json().put("members",new JSONArray(members)).toString();
                         Runnable save=()->{h.store.db.edit().putString(id,raw).apply();h.hint("Сцена сохранена");};
-                        if(h.store.db.contains(id))h.confirm("Заменить сцену?",name,"Заменить",save);else save.run();
+                        if(h.store.db.contains(id)){
+                            JSONObject old=new JSONObject(h.store.db.getString(id,"{}"));
+                            JSONArray oldIds=old.optJSONArray("members");
+                            List<String> before=new ArrayList<>();
+                            if(oldIds!=null)for(int j=0;j<oldIds.length();j++)before.add(oldIds.optString(j));
+                            List<String> added=new ArrayList<>(members),removed=new ArrayList<>(before);
+                            added.removeAll(before);removed.removeAll(members);
+                            String diff=name+"\n"+LightScene.read(old).title()+" → "+h.scene.title()+
+                                "\nДобавлены • "+devices(added)+"\nИсключены • "+devices(removed);
+                            h.confirm("Заменить сцену?",diff,"Заменить",save);
+                        }else save.run();
                     }catch(Exception bad){h.hint("Введите имя до 40 символов");}
                 });
                 return;
@@ -70,6 +152,12 @@ final class LightTools {
                 else h.confirm("Удалить сцену?",name,"Удалить",()->h.store.db.edit().remove(k).apply());
             });
         });
+    }
+    private String devices(List<String> ids){
+        if(ids.isEmpty())return "нет";
+        List<String> names=new ArrayList<>();
+        for(String id:ids)names.add(h.store.label(id));
+        return String.join(", ",names);
     }
     private void top(){((ScrollView)h.list.getParent()).smoothScrollTo(0,0);}
     void speech(){
@@ -125,15 +213,18 @@ final class LightTools {
         boolean can=LedRemote.supported(h);
         ScrollView scroll=new ScrollView(h);LinearLayout panel=h.box(false);h.pad(panel,12,8);scroll.addView(panel);
         panel.addView(h.label(can?"Направьте ИК-передатчик на приёмник. Пульт не получает подтверждения от ленты.":"На устройстве нет доступного ИК-передатчика 38 кГц. Кнопки показаны для ознакомления.",14,h.DIM));
+        int[] order={0,1,2,3,4,5,6,7,8,9,10,12,13,14,16,17,18,20,21,22,11,15,19,23};
         for(int row=0;row<6;row++){
+            if(row==0||row==1||row==5)panel.addView(h.label(row==0?"Питание и яркость":row==1?"Цвет":"Эффекты",16,h.WHITE));
             h.gap(panel,7);LinearLayout line=h.box(true);
             for(int col=0;col<4;col++){
-                int n=row*4+col,c=LedRemote.COLORS[n]|0xff000000;
+                int n=order[row*4+col],c=LedRemote.COLORS[n]|0xff000000;
                 if(col>0)h.gap(line,5);
                 TextView b=h.chip(LedRemote.BUTTONS[n],"ir"+n,()->{
                     Runnable tx=()->h.run("Отправляем ИК…",()->{
                         LedRemote.send(h.getApplicationContext(),n);return "ИК-сигнал отправлен";
                     },h::hint);
+                    if(h.gentle()&&(n==11||n==15||n==19||n==23)){h.hint("Отключите плавный свет для эффектов");return;}
                     if(n==11||n==15)h.confirm("Мигающий свет","Этот режим может вызвать частые вспышки.","Отправить",tx);
                     else tx.run();
                 });

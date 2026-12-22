@@ -16,7 +16,7 @@ public final class Transfer extends Service {
     static final int NOTIFY=6137;
     static final class Live {
         private static final java.util.concurrent.atomic.AtomicLong serial=new java.util.concurrent.atomic.AtomicLong();
-        final long order=serial.incrementAndGet();
+        volatile long order=serial.incrementAndGet();
         final String id,name;
         final boolean fromFeed,needsCopy;
         final long cap;
@@ -128,6 +128,7 @@ public final class Transfer extends Service {
             }
         }
         if(queue.isEmpty()){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return;}
+        queue.sort(Comparator.comparingLong(x->x.order));
         for(Live l:queue){
             if(l.running||l.manual)continue;
             String reason=plan.getOrDefault(l.id,why);
@@ -163,7 +164,7 @@ public final class Transfer extends Service {
                 finished=job.exported;return;
             }
             boolean seed=job.done;
-            File path=Jobs.child(seed?jobs.downloads:jobs.staging,job.id);live.path=path;
+            File path=seed?TorrentFiles.payload(context,jobs,job):Jobs.child(jobs.staging,job.id);live.path=path;
             if(seed&&!path.isDirectory())throw new IOException("Нет папки с файлами");
             if(!seed&&Jobs.child(jobs.downloads,job.id).exists())throw new IOException("Проверьте готовые файлы в Torrents");
             Engine.Meta meta=jobs.open(job);Selection files=null;

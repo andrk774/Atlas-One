@@ -14,6 +14,7 @@ final class WifiState {
     boolean wifi,on,known,online,portal,vpn,mobile,metered,active,hasInternet;
     String ssid="",ip="",gateway="",dns="";
     int mhz,rssi,speed;
+    String transport="";
     static String safeName(String value){
         if(value==null||value.equalsIgnoreCase("<unknown ssid>")||value.equals("0x"))return "";
         if(value.length()>1&&value.startsWith("\"")&&value.endsWith("\""))value=value.substring(1,value.length()-1);
@@ -38,6 +39,13 @@ final class WifiState {
                 s.metered=!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
                 s.vpn=caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
                 s.mobile=caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
+                if(s.vpn){
+                    ArrayList<String> names=new ArrayList<>();
+                    if(s.mobile)names.add("мобильная сеть");
+                    if(caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))names.add("Wi-Fi");
+                    if(caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))names.add("Ethernet");
+                    s.transport=names.isEmpty()?"тип сети скрыт Android":String.join(" + ",names);
+                }
             }
             Network target=null;
             if(caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)&&!s.vpn)target=primary;

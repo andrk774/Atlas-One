@@ -14,10 +14,30 @@ final class Epub {
     private Epub(ZipFile zip){this.zip=zip;}
     static String read(File cache,InputStream source)throws Exception{return read(cache,source,null);}
     static String read(File cache,InputStream source,NavigableMap<Integer,Integer> chapters)throws Exception{
+        return read(cache,source,chapters,"UTF-8",null);
+    }
+    static final class Notes{
+        final Map<String,String> bodies=new HashMap<>();
+        final Map<Integer,String> links=new HashMap<>();
+        final Map<Integer,Map<String,String>> paragraphs=new HashMap<>();
+        void paragraph(int index,int start,String text){
+            if(links.isEmpty())return;
+            int pos=text.indexOf('〔');
+            while(pos>=0){
+                int end=text.indexOf('〕',pos);
+                if(end<0)return;
+                String target=links.get(start+pos);
+                if(target!=null&&bodies.containsKey(target))paragraphs.computeIfAbsent(index,k->new LinkedHashMap<>())
+                    .put(text.substring(pos,end+1),bodies.get(target));
+                pos=text.indexOf('〔',end+1);
+            }
+        }
+    }
+    static String read(File cache,InputStream source,NavigableMap<Integer,Integer> chapters,String encoding,Notes notes)throws Exception{
         if(source==null)throw new IOException("Нет доступа к книге");
         try(BufferedInputStream in=new BufferedInputStream(source)){
             in.mark(4);int first=in.read(),second=in.read();in.reset();
-            if(first!='P'||second!='K')return Desk.text(in);
+            if(first!='P'||second!='K')return Desk.text(in,encoding);
             File tmp=File.createTempFile("book-",".epub",cache);
             try{
                 try(OutputStream out=new FileOutputStream(tmp)){
@@ -27,7 +47,7 @@ final class Epub {
                         out.write(block,0,n);
                     }
                 }
-                try(ZipFile z=new ZipFile(tmp)){return new Epub(z).text(chapters);}
+                try(ZipFile z=new ZipFile(tmp)){return new Epub(z).text(chapters,notes);}
             }finally{tmp.delete();}
         }
     }
@@ -42,7 +62,7 @@ final class Epub {
         x.setInput(new StringReader(body.replace("<!DOCTYPE html>","").replace("&nbsp;"," ")));
         return x;
     }
-    private String text(NavigableMap<Integer,Integer> chapters)throws Exception{
+    private String text(NavigableMap<Integer,Integer> chapters,Notes notes)throws Exception{
         XmlPullParser x=xml("META-INF/container.xml");
         String opf=null;
         for(int e=x.next();e!=XmlPullParser.END_DOCUMENT;e=x.next())if(e==XmlPullParser.START_TAG&&"rootfile".equals(x.getName())){
@@ -62,27 +82,61 @@ final class Epub {
             if(spine.size()>2000||files.size()>4000)throw new IOException("Слишком много глав");
         }
         StringBuilder result=new StringBuilder();
-        int chapter=0;
+        int chapter=0,valid=0;
         for(String id:spine){
             ++chapter;
-            String ref=files.get(id);if(ref==null)continue;
-            URI uri=new URI(null,null,opf,null).resolve(ref);
-            if(uri.isAbsolute()||uri.getAuthority()!=null||uri.getPath().startsWith("/"))continue;
+            String ref=files.get(id);
+            URI uri=ref==null?null:new URI(null,null,opf,null).resolve(ref);
+            if(uri==null||uri.isAbsolute()||uri.getAuthority()!=null||uri.getPath()==null||
+                    uri.getPath().startsWith("/")||zip.getEntry(uri.getPath())==null){
+                if(chapters!=null)chapters.put(result.length(),chapter);
+                result.append("[Глава ").append(chapter).append(" недоступна]\n");
+                if(result.length()>LIMIT)throw new IOException("Превышен размер EPUB");
+                continue;
+            }
+            valid++;
             x=xml(uri.getPath());
             if(chapters!=null)chapters.put(result.length(),chapter);
             boolean body=false;int skip=0;
+            String target=null;int targetDepth=0,targetStart=0,anchor=0;
             for(int e=x.next();e!=XmlPullParser.END_DOCUMENT;e=x.next()){
                 String tag=x.getName();
                 if(e==XmlPullParser.START_TAG&&"body".equals(tag))body=true;
                 if(!body)continue;
                 if(skip>0){if(e==XmlPullParser.END_TAG&&x.getDepth()==skip)skip=0;continue;}
                 if(e==XmlPullParser.START_TAG&&("style".equals(tag)||"script".equals(tag))){skip=x.getDepth();continue;}
+                if(notes!=null){
+                    if(e==XmlPullParser.START_TAG){
+                        String ident=x.getAttributeValue(null,"id");
+                        if(ident!=null&&target==null&&notes.bodies.size()<15000&&!"body".equals(tag)){
+                            target=uri.getPath()+"#"+ident;targetDepth=x.getDepth();targetStart=result.length();
+                        }
+                        if("a".equals(tag)){
+                            String refLink=x.getAttributeValue(null,"href");
+                            if(refLink!=null&&refLink.contains("#")&&notes.links.size()<15000)try{
+                                URI destination=uri.resolve(refLink);
+                                if(!destination.isAbsolute()&&destination.getAuthority()==null){
+                                    anchor=x.getDepth();
+                                    notes.links.put(result.length(),destination.getPath()+"#"+destination.getFragment());
+                                    result.append('〔');
+                                }
+                            }catch(IllegalArgumentException ignored){}
+                        }
+                    }else if(e==XmlPullParser.END_TAG){
+                        if(anchor>0&&x.getDepth()==anchor){result.append('〕');anchor=0;}
+                        if(target!=null&&x.getDepth()==targetDepth){
+                            String text=result.substring(targetStart,Math.min(targetStart+4000,result.length())).trim();
+                            if(!text.isEmpty())notes.bodies.put(target,text);
+                            target=null;
+                        }
+                    }
+                }
                 if(e==XmlPullParser.TEXT)result.append(x.getText());
                 if(e==XmlPullParser.START_TAG&&"br".equals(tag)||e==XmlPullParser.END_TAG&&tag.matches("p|div|h[1-6]|li|body"))result.append('\n');
                 if(e==XmlPullParser.END_TAG&&"body".equals(tag))body=false;
             }
         }
-        if(result.toString().trim().isEmpty())throw new IOException("Нет читаемых глав EPUB");
+        if(valid==0||result.toString().trim().isEmpty())throw new IOException("Нет читаемых глав EPUB");
         return result.toString();
     }
 }

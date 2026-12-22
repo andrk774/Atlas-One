@@ -22,6 +22,29 @@ import com.android.dx.dex.DexOptions;
 /** Compiler inputs are strings. Never link or run application classes in the editor process. */
 final class CodeCompiler {
     private CodeCompiler(){}
+    // Janino and SAX use one-based columns. ANTLR reports zero-based columns.
+    static int location(String message,String source){
+        if(message==null)return -1;
+        String[] formats={
+            "(?iu)(?:line|строка)\\s+(\\d{1,7})[, ]+\\s*(?:column|столбец)\\s+(\\d{1,7})",
+            "(?:\\[|line\\s+)(\\d{1,7})[:,]\\s*(\\d{1,7})"
+        };
+        for(int i=0;i<formats.length;i++){
+            java.util.regex.Matcher match=java.util.regex.Pattern.compile(formats[i]).matcher(message);
+            if(!match.find())continue;
+            int line=Integer.parseInt(match.group(1)),column=Integer.parseInt(match.group(2))-(i==0?1:0);
+            if(line<=0||column<0)return -1;
+            int at=0;
+            while(--line>0){
+                int next=source.indexOf('\n',at);
+                if(next<0)return -1;
+                at=next+1;
+            }
+            int end=source.indexOf('\n',at);
+            return Math.min(end<0?source.length():end,at+column);
+        }
+        return -1;
+    }
     static final class Source {
         final String dex,name,key;
         final boolean java;
@@ -51,7 +74,7 @@ final class CodeCompiler {
             }
             catch(Exception|LinkageError|AssertionError e){
                 String message=e.getMessage();
-                if(message==null||message.length()>400)message=e.getClass().getSimpleName();
+                if(message==null)message=e.getClass().getSimpleName();
                 throw new IOException((java?"Java":"Smali")+" · "+message,e);
             }
         }

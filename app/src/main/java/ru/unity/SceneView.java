@@ -17,6 +17,28 @@ final class SceneView extends View {
     final ScaleGestureDetector scale;
     float yaw=-23,pitch=16,zoom=1,px,py,time;
     boolean wire,playing;
+    int channel=-1;
+    static boolean outside(float x,float y){return x<0||y<0||x>1||y>1;}
+    void drawUV(Canvas c,float[] uv){
+        float side=.78f*Math.min(getWidth(),getHeight())*zoom;
+        float x=(getWidth()-side)/2,y=(getHeight()-side)/2;
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(0xff506781);
+        for(int i=0;i<=10;i++){
+            float a=i*side/10;
+            c.drawLine(x+a,y,x+a,y+side,paint);c.drawLine(x,y+a,x+side,y+a,paint);
+        }
+        paint.setStrokeWidth(2);paint.setColor(0xfff2f4f7);c.drawRect(x,y,x+side,y+side,paint);
+        int[] idx=mesh.indices;
+        for(int i=0;i<idx.length;i+=3){
+            boolean warn=false;path.rewind();
+            for(int j=0;j<3;j++){
+                float u=uv[2*idx[i+j]],v=uv[2*idx[i+j]+1];
+                warn|=outside(u,v);
+                if(j==0)path.moveTo(x+u*side,y+(1-v)*side);else path.lineTo(x+u*side,y+(1-v)*side);
+            }
+            path.close();paint.setColor(warn?0xffff996e:0xff7cead1);c.drawPath(path,paint);
+        }
+    }
     long last;
     List<Scene.Curve> curves=Collections.emptyList();
     float duration;
@@ -48,6 +70,7 @@ final class SceneView extends View {
         Matrix.multiplyMM(product,0,model,0,rot,0);System.arraycopy(product,0,model,0,16);
     }
     @Override protected void onDraw(Canvas c){
+        if(channel>=0&&mesh.uv.containsKey(channel)){drawUV(c,mesh.uv.get(channel));return;}
         if(playing&&duration>0){
             long now=SystemClock.uptimeMillis();time=(time+(now-last)/1000f)%duration;last=now;
             if(seek!=null)seek.setProgress((int)(time*1000/duration));
@@ -90,6 +113,14 @@ final class SceneView extends View {
                 c.drawPath(path,paint);
             }
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(wire?1.6f:1);paint.setColor(wire?0xff80ead6:0x5042c3c9);c.drawPath(path,paint);
+        }
+        paint.setStyle(Paint.Style.FILL);paint.setStrokeWidth(3);paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,13,getResources().getDisplayMetrics()));
+        float length=Math.min(getWidth(),getHeight())*.07f,anchor=length*1.7f;
+        for(int n=0;n<3;n++){
+            paint.setColor(n==0?0xffff8e8e:n==1?0xff71e0bc:0xff80baff);
+            float dx=m[4*n],dy=-m[4*n+1],scale=length/Math.max(1,(float)Math.hypot(dx,dy));
+            c.drawLine(anchor,anchor,anchor+dx*scale,anchor+dy*scale,paint);
+            c.drawText("XYZ".substring(n,n+1),anchor+dx*scale,anchor+dy*scale,paint);
         }
     }
 }

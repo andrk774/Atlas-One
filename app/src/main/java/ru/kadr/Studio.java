@@ -34,7 +34,14 @@ class Studio{
         a.menu("Выберите запись",Arrays.stream(files).map(File::getName).toArray(String[]::new),i->cb.accept(files[i]));
     }
     void ask(String title,String value,Consumer<String> cb){
-        EditText t=new EditText(a);t.setText(value);
+        EditText t=new EditText(a);
+        if("rtmp://".equals(value)){
+            t.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            t.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+            t.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+            t.setSaveEnabled(false);
+        }
+        t.setText(value);
         new ru.tools.FieldDialog(a).setTitle(title).setView(t).setPositiveButton("Продолжить",(d,i)->cb.accept(t.getText().toString().trim())).setNegativeButton("Отмена",null).show();
     }
     static void ff(String... args)throws IOException{

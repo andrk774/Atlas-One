@@ -21,14 +21,16 @@ final class Workbench {
     List<String> batch=new ArrayList<>();
     Workbench(Main a){
         h=a;hist=h.getSharedPreferences("versions",0);
-        hub=new ru.tools.Hub(h,"Установка APKS|Два APK|Копии|История|Разрешения|Память|Редкие|Экспорт|Проверка APK|Отдельные APK|Журнал установки|Сравнить обновления|Релизы","Install APKS|Compare APKs|Backups|History|Permissions|Storage|Rare apps|Export|Inspect APK|Separate APKs|Install log|Compare updates|Releases",
+        hub=new ru.tools.Hub(h,"Установка APKS|Два APK|Копии|История|Разрешения|Память|Редкие|Экспорт|Проверка APK|Отдельные APK|Журнал установки|Сравнить обновления|Релизы|Рост размера APK|Симулятор APKS","Install APKS|Compare APKs|Backups|History|Permissions|Storage|Rare apps|Export|Inspect APK|Separate APKs|Install log|Compare updates|Releases|APK size trends|Simulate APKS",
             ()->pick(31),()->pick(32),this::select,()->h.report("История",hist.getString("@log","Изменений пока нет")),()->audit(0),()->audit(1),()->audit(2),()->save(34,"apps.json"),()->pick(11),()->pick(37),this::journal,()->pick(39),()->{
                 try{h.startActivity(new Intent().setClassName("ru.atlas.one","ru.reliz.Main"));}catch(Exception e){h.toast("Установите «Релизы» для подписки на GitHub и GitLab");}
-            });
+            },()->pick(40),()->pick(41));
     }
     void pick(int n){
         if(n==32)h.toast("Выберите два APK одновременно");
-        try{h.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,n==32||n==37||n==39),n);}catch(Exception e){h.toast("Нет системного диалога");}
+        if(n==40)h.toast("Выберите от двух до десяти версий одного приложения");
+        if(n==41)h.toast("Выберите комплект .apks с toc.pb. Установка не запускается.");
+        try{h.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,n==32||n==37||n==39||n==40),n);}catch(Exception e){h.toast("Нет системного диалога");}
     }
     void save(int n,String filename){
         try{h.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(n==38?"text/plain":n==34?"application/json":"application/zip").putExtra(Intent.EXTRA_TITLE,filename),n);}catch(Exception e){h.toast("Нет приложения для сохранения");}
@@ -171,8 +173,70 @@ final class Workbench {
         }
         return out;
     }
+    private String growth(ClipData list)throws Exception{
+        if(list==null||list.getItemCount()<2||list.getItemCount()>10)throw new IOException("Нужно от двух до десяти APK");
+        SortedMap<Long,long[][]> versions=new TreeMap<>();String pkg=null;
+        for(int i=0;i<list.getItemCount();i++){
+            Uri uri=list.getItemAt(i).getUri();
+            if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Выберите локальные APK");
+            File file=File.createTempFile("trend-",".apk",h.getCacheDir());
+            try{
+                try(InputStream in=h.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(file)){
+                    if(in==null)throw new IOException("Нет доступа");
+                    Main.copy(in,out,Math.min(1L<<30,file.getUsableSpace()-(32L<<20)));
+                }
+                PackageInfo info=h.pm.getPackageArchiveInfo(file.getPath(),0);
+                if(info==null)throw new IOException("Нужен APK с манифестом");
+                if(pkg!=null&&!pkg.equals(info.packageName))throw new IOException("Выберите один и тот же пакет");
+                pkg=info.packageName;
+                if(versions.put(Main.version(info),ApkReview.components(file))!=null)throw new IOException("Повтор кода версии");
+            }finally{file.delete();}
+        }
+        return pkg+"\n"+ApkReview.growth(versions);
+    }
+    private String simulate(Uri uri,Toc profile)throws Exception{
+        if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Нет доступа к комплекту");
+        File temp=File.createTempFile("sim-",".apks",h.getCacheDir());
+        try{
+            try(InputStream in=h.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
+                if(in==null)throw new IOException("Нет доступа");
+                Main.copy(in,out,Math.min(2L<<30,temp.getUsableSpace()-(32L<<20)));
+            }
+            try(ZipFile zip=new ZipFile(temp)){
+                ZipEntry entry=zip.getEntry("toc.pb");
+                if(entry==null)throw new IOException("В комплекте нет toc.pb");
+                ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                try(InputStream in=zip.getInputStream(entry)){Main.copy(in,bytes,4000000);}
+                Map<String,String> reasons=new TreeMap<>();
+                Set<String> chosen=profile.choose(bytes.toByteArray(),reasons);
+                StringBuilder report=new StringBuilder("Без установки • API "+profile.sdk+" • "+profile.abis.get(0)+" • "+profile.dpi+" dpi • "+profile.langs.get(0));
+                for(String name:chosen){
+                    if(zip.getEntry(name)==null)throw new IOException("Отсутствует часть • "+name);
+                    report.append("\n\n").append(name).append("\n").append(reasons.get(name));
+                }
+                return report.toString();
+            }
+        }finally{temp.delete();}
+    }
+    private void simulator(Uri uri){
+        LinearLayout body=ru.tools.Fields.body(h);
+        String[] labels={"ABI","Плотность экрана, dpi","Язык, например ru"};
+        String[] initial={Build.SUPPORTED_ABIS[0],Integer.toString(h.getResources().getDisplayMetrics().densityDpi),Locale.getDefault().getLanguage()};
+        EditText[] fields=new EditText[3];
+        for(int i=0;i<3;i++){
+            EditText field=fields[i]=new EditText(h);field.setSingleLine(true);field.setText(initial[i]);ru.tools.Fields.label(field,labels[i]);body.addView(field);
+        }
+        new ru.tools.FieldDialog(h).setTitle("Симулятор • без установки").setView(body)
+            .setNegativeButton("Отмена",null).setPositiveButton("Подобрать",(d,i)->{
+                String[] values=new String[3];
+                for(int j=0;j<3;j++)values[j]=fields[j].getText().toString().trim();
+                h.job(()->simulate(uri,Toc.simulation(values[0],values[1],values[2],Build.VERSION.SDK_INT)),text->h.report("Подходящие части",text));
+            }).show();
+    }
     void result(int code,Intent data){
         Uri uri=data.getData();
+        if(code==40){h.job(()->growth(data.getClipData()),text->h.report("Размеры по версиям",text));return;}
+        if(code==41){simulator(uri);return;}
         if(code==32){
             ClipData list=data.getClipData();if(list==null||list.getItemCount()!=2){h.toast("Нужны два файла");return;}
             h.job(()->h.compareFiles(list.getItemAt(0).getUri(),list.getItemAt(1).getUri()),

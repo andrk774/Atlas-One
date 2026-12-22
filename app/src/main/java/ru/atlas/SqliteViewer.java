@@ -23,6 +23,7 @@ public final class SqliteViewer extends ru.tools.BackActivity {
     private CancellationSignal signal;
     private SqliteBook book;
     private Page current;
+    private final Map<String,Bookmark> marks=new LinkedHashMap<>();
     private LinearLayout root,controls;
     private TextView status,table,prev,next,columns,position,structure;
     private EditText input;
@@ -135,7 +136,7 @@ public final class SqliteViewer extends ru.tools.BackActivity {
         ui.post(()->{if(!token.isCanceled()){position.setText("");message("Не удалось прочитать данные",note);}});
     }
     private void open(String path,Uri uri){
-        dirty=false;hideData();status.setText("Чтение локальной копии…");
+        marks.clear();dirty=false;hideData();status.setText("Чтение локальной копии…");
         CancellationSignal token=start();
         worker.execute(()->{
             clearHistory();
@@ -231,6 +232,15 @@ public final class SqliteViewer extends ru.tools.BackActivity {
                     String cell=record[j];
                     ru.tools.Fields.detail(box,data.columns.get(first+j).name,cell==null?"NULL":cell.isEmpty()?"Пустая строка":cell);
                 }
+                if(data.keys.get(slot)!=null){
+                    String name=book.names.get(index);
+                    box.addView(button("Добавить закладку",()->{
+                        if(current!=data)return;
+                        Bookmark mark=new Bookmark(name,data,slot);
+                        marks.put(name+" • "+mark.key,mark);
+                        Toast.makeText(this,"Закладка доступна в меню правки до закрытия базы",Toast.LENGTH_LONG).show();
+                    }));
+                }
                 AlertDialog.Builder details=new ru.tools.FieldDialog(this).setTitle("Строка "+num).setView(box)
                     .setNegativeButton("Закрыть",null);
                 if(data.hasRowId){
@@ -256,7 +266,23 @@ public final class SqliteViewer extends ru.tools.BackActivity {
         options.add(current.hasRowId?"Добавить строку":"Таблица без доступного rowid");
         if(!back.isEmpty())options.add("Отменить последнюю правку");
         if(!forward.isEmpty())options.add("Вернуть правку");
+        int bookmarks=options.size();
+        if(!marks.isEmpty())options.add("Закладки • "+marks.size());
         ru.tools.StudioUI.menu(this,"Правка копии · нажмите строку для изменения",options.toArray(new String[0]),n->{
+            if(n==bookmarks){
+                String[] names=marks.keySet().toArray(new String[0]);
+                ru.tools.StudioUI.menu(this,"Закладки текущей базы",names,i->{
+                    Bookmark mark=marks.get(names[i]);CancellationSignal token=signal;
+                    worker.execute(()->{
+                        try{
+                            String text=book.lookup(mark,token);
+                            ui.post(()->{if(!token.isCanceled())details(mark.table,text);});
+                        }catch(Exception e){
+                            ui.post(()->{if(!token.isCanceled())details("Закладка недоступна",e instanceof IOException?e.getMessage():"Не удалось найти запись");});
+                        }
+                    });
+                });return;
+            }
             if(n==0){
                 EditText name=new EditText(this);name.setHint("Имя копии");name.setSingleLine();name.setText("Atlas-"+System.currentTimeMillis()+".sqlite");
                 new ru.tools.FieldDialog(this).setTitle("Сохранить в «Мои файлы»").setMessage(edits.isEmpty()?"Исходные строки":"Затронутые строки\n"+TextUtils.join("\n",edits)).setView(name)

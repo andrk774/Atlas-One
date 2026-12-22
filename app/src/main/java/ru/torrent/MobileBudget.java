@@ -41,25 +41,44 @@ final class MobileBudget {
         p.edit().putInt(LIMIT,mib).putInt(DAY,day)
             .putLong(START,period(LocalDate.now(),day).toEpochDay()).apply();
     }
+    static LocalDate next(LocalDate today,int day){
+        YearMonth month=YearMonth.from(period(today,day)).plusMonths(1);
+        return month.atDay(Math.min(day,month.lengthOfMonth()));
+    }
     static synchronized String summary(SharedPreferences p){
         long total=used(p);
         return "Мобильная сеть · "+Torrents.size(total)+(limit(p)>0?" из "+Torrents.size(limit(p)*1048576L):" · без лимита")+
             "\nПриём "+Torrents.size(p.getLong(RX,0))+" · отдача "+Torrents.size(p.getLong(TX,0))+
-            "\nСброс "+day(p)+"-го числа"+(exhausted(p)?" · подключитесь к Wi-Fi":"");
+            "\nСброс "+next(LocalDate.now(),day(p)).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))+(limit(p)>0&&total>=limit(p)*1048576L*8/10&&!exhausted(p)?" · осталось не более 20 %":"")+(exhausted(p)?" · подключитесь к Wi-Fi":"");
     }
 
     /** Native totals include protocol overhead. A network handoff interval is charged
      * conservatively when either end was on cellular. Never charge a file recheck. */
+    private static synchronized void record(SharedPreferences p,String id,boolean mobile,long rx,long tx){
+        String key="traffic."+id+"."+mobile;
+        p.edit().putLong(key+"rx",sum(p.getLong(key+"rx",0),rx))
+            .putLong(key+"tx",sum(p.getLong(key+"tx",0),tx)).apply();
+    }
+    static String report(SharedPreferences p,String id){
+        StringBuilder text=new StringBuilder();
+        for(boolean mobile:new boolean[]{true,false}){
+            String key="traffic."+id+"."+mobile;
+            text.append(mobile?"Мобильная сеть":"Wi-Fi и другие сети").append(" • ↓ ")
+                .append(p.getLong(key+"rx",0)).append(" Б ↑ ").append(p.getLong(key+"tx",0)).append(" Б\n");
+        }
+        return text+"Итоги всех сеансов раздачи по данным libtorrent. Android дополнительно учитывает другой трафик приложения. Переходный интервал относится к мобильной сети.";
+    }
     static final class Counter {
         private final SharedPreferences prefs;
-        private long lastRx,lastTx;
+        private long lastRx,lastTx;String job;
         private boolean mobile;
         Counter(SharedPreferences prefs,boolean mobile){this.prefs=prefs;this.mobile=mobile;}
         void sample(long rx,long tx,boolean nowMobile){
-            if(mobile||nowMobile){
-                long received=Math.max(0,rx-lastRx);
-                long sent=Math.max(0,tx-lastTx);
-                if(received>0||sent>0)add(prefs,received,sent,LocalDate.now());
+            long received=Math.max(0,rx-lastRx),sent=Math.max(0,tx-lastTx);
+            boolean cellular=mobile||nowMobile;
+            if(received>0||sent>0){
+                if(cellular)add(prefs,received,sent,LocalDate.now());
+                if(job!=null)record(prefs,job,cellular,received,sent);
             }
             mobile=nowMobile;lastRx=Math.max(lastRx,rx);lastTx=Math.max(lastTx,tx);
         }

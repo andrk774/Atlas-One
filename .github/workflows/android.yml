@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main, preview-0.32, preview-0.32.1, preview-0.33]
+    branches: [main, preview-0.32, preview-0.32.1, preview-0.33, preview-0.34]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -22,6 +22,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Check manifest, language resources and policy tests
+        run: |
+          python3 tests/release_guard.py
+          python3 tests/test_release_guard.py
       - name: Check Android SDK 37.2
         run: |
           set -euo pipefail
@@ -35,7 +39,7 @@ jobs:
           (cd tests/idle032 && python3 -B -m unittest discover)
           (cd tests/device && python3 -B -m unittest discover)
           ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest \
-            --tests 'ru.*33Test' --tests ru.atlas.one.GuestSessionTest --tests ru.torrent.MobileBudgetTest \
+            --tests 'ru.*34Test' --tests 'ru.*33Test' --tests ru.atlas.one.GuestSessionTest --tests ru.torrent.MobileBudgetTest \
             --tests ru.most.ResumeRangeTest --tests ru.torrent.QueueForecastTest --tests ru.torrent.DownloadControlsTest \
             --tests ru.volna.RepeatedHourTest --tests ru.volna.LightConfirmationTest \
             --tests ru.atlas.one.Repair321Test --tests ru.volna.Timeline321Test --tests ru.atlas.FileManager30Test \
@@ -57,11 +61,14 @@ jobs:
           extra=()
           if [[ $variant == arm64 ]]; then extra+=(--arm64); fi
           python3 tests/check_pages.py "$apk" "${extra[@]}"
+          python3 tests/release_guard.py --apk "$apk" --variant "$variant"
           cp "$apk" "Atlas-One-$variant-debug.apk"
           sha256sum "Atlas-One-$variant-debug.apk" > "Atlas-One-$variant-debug.sha256"
       - uses: actions/upload-artifact@v6
         with:
           name: Atlas-One-${{ matrix.variant }}-debug
           path: |
+            *-sbom.json
+            *-copies.json
             Atlas-One-*-debug.apk
             Atlas-One-*-debug.sha256

@@ -41,6 +41,7 @@ final class TextDocument implements Closeable {
             return null;
     }
     private static final String CONFLICT = "Файл изменился. Сохранение отменено, чтобы не затереть чужие изменения.";
+    static class Conflict extends IOException {Conflict(){super(CONFLICT);}}
     private final File source, cache;
     private final long length, modified;
     private final byte[] fingerprint;
@@ -110,7 +111,7 @@ final class TextDocument implements Closeable {
     private void checkFile() throws IOException {
         if(Files.isSymbolicLink(source.toPath())||
            (fingerprint==null ? source.exists() : !source.isFile()||source.length()!=length||source.lastModified()!=modified))
-            throw new IOException(CONFLICT);
+            throw new Conflict();
     }
 
     private int code(byte[] bytes,int start){
@@ -211,10 +212,41 @@ final class TextDocument implements Closeable {
                 cursor=e.until;
             }
             transfer(in,length-cursor,out,buf,hash);
-            if(fingerprint!=null&&!Arrays.equals(fingerprint,hash.digest()))throw new IOException(CONFLICT);
+            if(fingerprint!=null&&!Arrays.equals(fingerprint,hash.digest()))throw new Conflict();
             out.getFD().sync();
         }
         checkFile();
+    }
+    static String visible(String text){
+        StringBuilder marked=new StringBuilder();
+        for(int i=0;i<text.length();i++){
+            char c=text.charAt(i);
+            if(c==' ')marked.append('·');
+            else if(c=='\t')marked.append('⇥');
+            else if(c=='\r'){
+                marked.append('␍');
+                if(i+1==text.length()||text.charAt(i+1)!='\n')marked.append('\n');
+            }else if(c=='\n')marked.append("␊\n");
+            else marked.append(c);
+        }
+        return marked.toString();
+    }
+    void unchanged(File target)throws IOException{
+        if(!target.isFile()||Files.isSymbolicLink(target.toPath())||target.length()!=length
+                ||!Arrays.equals(fingerprint,Ops.digest(target)))throw new Conflict();
+    }
+    // The editor owns an immutable private source, so a conflict can be saved in full,
+    // including untouched pages and the original encoding.
+    void publish(File target,boolean replace)throws IOException{
+        if(replace)unchanged(target);
+        File tmp=File.createTempFile(".atlas-edit-",".tmp",target.getParentFile());
+        try{
+            writeTo(tmp);Ops.check();
+            if(replace){
+                unchanged(target);
+                Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            }else Ops.move(tmp,target);
+        }finally{tmp.delete();}
     }
     void save()throws IOException{
         if(!dirty()&&fingerprint!=null){checkFile();return;}

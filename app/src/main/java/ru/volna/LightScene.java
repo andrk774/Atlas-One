@@ -63,7 +63,7 @@ final class LightScene {
                 if(actual!=kelvin&&actual!=(kelvin-1900)/32)return false;
             }
             JSONArray actual=active.getJSONArray("col").getJSONArray(0);
-            for(int i=0;i<3;i++)if(expected.getInt(i)!=actual.getInt(i))return false;
+            for(int i=0;i<expected.length();i++)if(expected.getInt(i)!=actual.getInt(i))return false;
             return true;
         }catch(JSONException|ClassCastException e){return false;}
     }

@@ -79,24 +79,28 @@ final class Vault {
         active=d;d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         d.show();h.getWindow().getDecorView().postDelayed(()->{if(d.isShowing())d.dismiss();},60000);
     }
-    void hide(){if(request!=null){android.os.CancellationSignal old=request;request=null;old.cancel();}if(active!=null)active.dismiss();active=null;}
+    private long generation;
+    void hide(){generation++;if(request!=null){android.os.CancellationSignal old=request;request=null;old.cancel();}if(active!=null)active.dismiss();active=null;}
     void list(){
+        long ticket=++generation;
         h.run(()->{
             Map<String,String> titles=new LinkedHashMap<>();
             for(String id:prefs().getAll().keySet())titles.put(id,read(id).getString("name"));
             return titles;
         },items->{
+            if(ticket!=generation)return;
 
             List<String> ids=new ArrayList<>(items.keySet());List<String> names=new ArrayList<>(items.values());names.add(0,"＋ Добавить запись");
             show(new FieldDialog(h).setTitle("Локальные пароли").setItems(names.toArray(new String[0]),(d,i)->{
                 if(i==0)edit(UUID.randomUUID().toString(),new JSONObject());
-                else{String id=ids.get(i-1);h.run(()->read(id),v->edit(id,v));}
+                else{String id=ids.get(i-1);h.run(()->read(id),v->{if(ticket==generation)edit(id,v);});}
             }).setNegativeButton("Закрыть",null).create());
         });
     }
     private void edit(String id,JSONObject data){
         LinearLayout box=Fields.body(h);
         EditText name=h.entry(box,"Название","Сервис",false),user=h.entry(box,"Логин","Пользователь",false),password=h.entry(box,"Пароль","Секрет",true);
+        name.setSaveEnabled(false);user.setSaveEnabled(false);password.setSaveEnabled(false);
         name.setText(data.optString("name"));user.setText(data.optString("login"));password.setText(data.optString("value"));
         CheckBox visible=new CheckBox(Fields.light(h));visible.setText("Показать пароль");
         visible.setOnCheckedChangeListener((v,on)->password.setTransformationMethod(on?null:android.text.method.PasswordTransformationMethod.getInstance()));

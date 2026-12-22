@@ -14,6 +14,19 @@ final class RoomControl {
     interface Transport {
         JSONObject call(RoomDevice device,String path,JSONObject body)throws Exception;
     }
+    static String age(JSONObject message,long now){
+        long ms=-1;
+        Object value=message.has("timestamp")?message.opt("timestamp"):message.opt("ts");
+        if(value!=null)try{
+            String s=value.toString();
+            if(s.matches("[0-9]{10}"))ms=Long.parseLong(s)*1000L;
+            else if(s.matches("[0-9]{13}"))ms=Long.parseLong(s);
+            else ms=java.time.Instant.parse(s).toEpochMilli();
+        }catch(RuntimeException ignored){}
+        if(ms<=0||ms>now)return "Давность неизвестна";
+        long seconds=(now-ms)/1000;
+        return seconds<60?seconds+" с назад":seconds<3600?seconds/60+" мин назад":seconds/3600+" ч назад";
+    }
     static final class Session {
         final String origin;
         private volatile String token;
@@ -22,7 +35,47 @@ final class RoomControl {
             if(!token.matches("[A-Za-z0-9._~+/-]{8,8192}={0,2}"))throw new IOException("Проверьте токен Home Assistant");
             this.token=token;
         }
-        void close(){token=null;}
+        private volatile okhttp3.WebSocket monitor;
+        void close(){token=null;if(monitor!=null)monitor.cancel();monitor=null;}
+        Runnable listen(String topic,java.util.function.Consumer<String> display){
+            if(!active()||!RoomDevice.topic(topic))throw new IllegalArgumentException();
+            if(monitor!=null)monitor.cancel();
+            okhttp3.OkHttpClient client=new okhttp3.OkHttpClient.Builder()
+                .followRedirects(false).followSslRedirects(false).proxy(Proxy.NO_PROXY).build();
+            okhttp3.Request request=new okhttp3.Request.Builder().url(origin+"/api/websocket").build();
+            okhttp3.WebSocket socket=client.newWebSocket(request,new okhttp3.WebSocketListener(){
+                @Override public void onMessage(okhttp3.WebSocket ws,String text){
+                    if(!active()||text.length()>262144){ws.cancel();return;}
+                    try{
+                        JSONObject msg=new JSONObject(text);
+                        switch(msg.getString("type")){
+                            case "auth_required":
+                                ws.send(new JSONObject().put("type","auth").put("access_token",token).toString());break;
+                            case "auth_ok":
+                                ws.send(new JSONObject().put("id",1).put("type","mqtt/subscribe").put("topic",topic).toString());break;
+                            case "auth_invalid":display.accept("Проверьте доступ Home Assistant");ws.close(1000,null);break;
+                            case "result":
+                                if(!msg.optBoolean("success")){display.accept("Подписка недоступна. Проверьте MQTT и права в Home Assistant.");ws.close(1000,null);}
+                                break;
+                            case "event":
+                                JSONObject evt=msg.getJSONObject("event");
+                                if(!topic.equals(evt.optString("topic")))return;
+                                String payload=evt.optString("payload");
+                                JSONObject data;
+                                try{data=new JSONObject(payload);}catch(Exception raw){data=new JSONObject();}
+                                display.accept((evt.optBoolean("retain")?"Сохранённое сообщение • ":"")+
+                                    age(data,System.currentTimeMillis())+"\n"+payload.substring(0,Math.min(payload.length(),2048)));
+                                break;
+                        }
+                    }catch(Exception invalid){display.accept("Не удалось прочитать сообщение");}
+                }
+                @Override public void onFailure(okhttp3.WebSocket ws,Throwable cause,okhttp3.Response response){
+                    if(active())display.accept("Нет подключения к Home Assistant");
+                }
+            });
+            monitor=socket;
+            return ()->{if(monitor==socket)monitor=null;socket.cancel();};
+        }
         boolean active(){return token!=null;}
         String request(String path,JSONObject payload)throws Exception{
             String current=token;

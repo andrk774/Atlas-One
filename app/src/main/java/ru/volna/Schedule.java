@@ -23,7 +23,21 @@ public class Schedule extends JobService {
             else h.play(new Playlist.Item(show.title,url,"Архив"));
             return;
         }
-        h.choose(Extras.line(h,show),new String[]{"Смотреть канал","Напоминание о начале","Запланировать запись"},i->{
+        h.choose(Extras.line(h,show),new String[]{"Смотреть канал","Напоминание о начале","Запланировать запись","Описание","Оценить место для записи"},i->{
+            if(i==3){h.hint(h.flag("sports")?"Описание скрыто":show.description.isEmpty()?"Нет описания":show.description);return;}
+            if(i==4){
+                String key="bitrate/"+Playlist.token(item.url);
+                int rate=h.prefs().getInt(key,0);
+                h.ask(rate==0?"Битрейт неизвестен • кбит/с":"Битрейт • "+rate+" кбит/с","Например, 4000",s->{
+                    try{
+                        int kbps=Integer.parseInt(s);
+                        if(kbps<=0||kbps>1000000)throw new NumberFormatException();
+                        h.prefs().edit().putInt(key,kbps).apply();
+                        long ms=Math.max(0,show.stop-Math.max(System.currentTimeMillis(),show.start));
+                        new ru.tools.FieldDialog(h).setTitle("Оценка записи").setMessage("Без дополнительных минут • "+ms/60000+" мин\nС запасом 15% • "+Dvr.estimate(kbps,ms)+" МиБ\nСвободно • "+(h.recordings().getUsableSpace()>>20)+" МиБ").setPositiveButton("Закрыть",null).show();
+                    }catch(NumberFormatException invalid){h.hint("Введите битрейт до 1 000 000 кбит/с");}
+                });return;
+            }
             if(i==0){h.play(item);return;}
             long confirmed=System.currentTimeMillis();
             if(show.stop<=confirmed){h.hint("Передача уже закончилась");return;}

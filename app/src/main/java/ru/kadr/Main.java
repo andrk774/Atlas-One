@@ -13,7 +13,39 @@ import java.util.*;
 public class Main extends Base {
     SharedPreferences settings;
     LinearLayout library,actions;
-    TextView time,status,record,pause;
+    TextView time,status,record,pause,forecast;
+    static long capacity(long bytes,int bits,boolean mic,boolean internal){
+        long spare=Math.max(0,bytes-(64L<<20));
+        // During mixing both the video and the new muxed copy coexist with raw mono PCM.
+        double rate=internal?2d*bits+705600+128000:bits+(mic?128000:0);
+        return (long)(spare*8d/(rate*1.05));
+    }
+    void estimate(){
+        if(mic==null||forecast==null)return;
+        int bits=choice("bits",1,2,4,8,12)*1000000;
+        if(settings.getBoolean("autoQuality",false))
+            bits=RecordingCheck.budget(720,1280,30,bits,settings.getInt("pressure",0))[3];
+        long free=getFilesDir().getUsableSpace();
+        long seconds=capacity(free,bits,mic.isChecked(),internal.isChecked());
+        forecast.setText("Около "+seconds/60+" мин "+seconds%60+" с • свободно "+(free>>20)+" МиБ\nС учётом звука, временных файлов и запаса 64 МиБ + 5%. Нажмите для обновления.");
+    }
+    void tutorial(){
+        if(Capture.running){toast("Завершите запись");return;}
+        String[] switches={"mic","internal","bubble","front","clean","hevc","autoQuality","momentAction"};
+        String[] values={"size","fps","bits","delay","limit","style","camera1","camera2"};
+        menu("Профиль обучающего ролика",new String[]{"Сохранить текущие параметры","Применить без запуска","Камера в портретном режиме","Камера в альбомном режиме"},i->{
+            if(i>=2){
+                menu("Угол камеры",new String[]{"Справа вверху","Слева вверху","Справа внизу","Слева внизу"},
+                    n->settings.edit().putInt("camera"+(i-1),n).apply());return;
+            }
+            if(i==1&&!settings.contains("tutorial/mic")){toast("Сначала сохраните профиль");return;}
+            String from=i==0?"":"tutorial/",to=i==0?"tutorial/":"";
+            SharedPreferences.Editor editor=settings.edit();
+            for(String k:switches)editor.putBoolean(to+k,settings.getBoolean(from+k,false));
+            for(String k:values)editor.putInt(to+k,settings.getInt(from+k,Arrays.asList("size","fps","bits","delay").contains(k)?1:0));
+            editor.apply();if(i==1)recreate();else toast("Профиль сохранён");
+        });
+    }
     Switch mic,bubble,internal,front;Studio studio;Timeline timeline;Switch clean,hevc;
     File exporting;
     boolean lastRun;int generation;
@@ -62,7 +94,7 @@ public class Main extends Base {
         TextView b=button(labels[optionIndex(settings,key,defaultValue,labels.length)],false,()->{});
         b.setOnClickListener(v->{
             if(Capture.running){toast("Настройки доступны до начала записи");return;}
-            menu("Выберите параметр",labels,i->{settings.edit().putInt(key,i).apply();b.setText(labels[i]);});
+            menu("Выберите параметр",labels,i->{settings.edit().putInt(key,i).apply();b.setText(labels[i]);estimate();});
         });
         if(actions.getChildCount()>0)space(actions,6);flex(actions,b);
     }
@@ -102,18 +134,27 @@ public class Main extends Base {
             catch(Exception e){bubble.setChecked(false);}
         }});
         body.addView(label("На плавающей кнопке нажмите для паузы или удерживайте для остановки. Кнопка может попасть в кадр.",13,dim));
+        forecast=label("",14,dim);forecast.setOnClickListener(v->estimate());body.addView(forecast);
+        body.addView(button("Обучающий ролик • профиль и камера",false,this::tutorial));
+        body.addView(button("Деление записи по размеру",false,()->{
+            if(Capture.running){toast("Завершите запись");return;}
+            int size=settings.getInt("splitMb",0);
+            menu("Без внутреннего звука • "+(size==0?"выключено":size+" МиБ"),
+                new String[]{"Не делить","64 МиБ","256 МиБ","1024 МиБ","2048 МиБ"},i->
+                    settings.edit().putInt("splitMb",new int[]{0,64,256,1024,2048}[i]).apply());
+        }));
         space(body,14);body.addView(label("Мои записи",21,white));
         body.addView(label("Перед удалением приложения экспортируйте нужные видео.",13,dim));library=box(false);body.addView(library);
     }
     Switch toggle(String name,String key){
         Switch s=new Switch(this);s.setText(name);s.setTextColor(white);s.setTextSize(16);s.setChecked(settings.getBoolean(key,false));
-        s.setOnCheckedChangeListener((v,b)->settings.edit().putBoolean(key,b).apply());s.setMinHeight(dp(48));s.setPadding(0,dp(7),0,dp(7));body.addView(s,-1,-2);return s;
+        s.setOnCheckedChangeListener((v,b)->{settings.edit().putBoolean(key,b).apply();estimate();});s.setMinHeight(dp(48));s.setPadding(0,dp(7),0,dp(7));body.addView(s,-1,-2);return s;
     }
-    void command(String s){startService(new Intent(this,Capture.class).setAction(s));}
+    void command(String s){startService(Capture.command(this,s));}
     protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(exporting!=null)b.putString("export",exporting.getName());}
     protected void onResume(){
         super.onResume();if(bubble.isChecked()&&!Settings.canDrawOverlays(this))bubble.setChecked(false);
-        visible=true;Capture.observe(onCaptureChanged);
+        estimate();visible=true;Capture.observe(onCaptureChanged);
         lastRun=Capture.running;
         refresh();render.run();
     }
@@ -124,6 +165,9 @@ public class Main extends Base {
         super.onPause();
     }
     void ask(){
+        if(studio.stream==null&&internal.isChecked()&&settings.getInt("splitMb",0)>0){
+            toast("Отключите деление по размеру или внутренний звук");return;
+        }
         if(clean.isChecked()&&(!getSystemService(NotificationManager.class).areNotificationsEnabled()||getSystemService(NotificationManager.class).getNotificationChannel("screen")!=null&&getSystemService(NotificationManager.class).getNotificationChannel("screen").getImportance()==0)){
             if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},78);
             toast("Включите уведомления и повторите запуск");return;}
@@ -171,10 +215,10 @@ public class Main extends Base {
             double scale=Math.min(1,Math.min(choice("size",1,480,720,1080,1440,2160)/(double)Math.min(p.x,p.y),choice("size",1,854,1280,1920,2560,3840)/(double)Math.max(p.x,p.y)));
             int w=Math.max(16,(int)(p.x*scale)/16*16),h=Math.max(16,(int)(p.y*scale)/16*16);
             Intent service=new Intent(this,Capture.class).setAction("start").putExtra("grant",data)
-                .putExtra("width",w).putExtra("height",h).putExtra("mic",studio.stream==null&&mic.isChecked()).putExtra("stream",studio.stream).putExtra("test",timeline.test).putExtra("clean",clean.isChecked()).putExtra("front",!clean.isChecked()&&studio.stream==null&&front.isChecked()).putExtra("internal",studio.stream==null&&internal.isChecked()).putExtra("bubble",!clean.isChecked()&&bubble.isChecked())
+                .putExtra("width",w).putExtra("height",h).putExtra("mic",studio.stream==null&&mic.isChecked()).putExtra("stream",Live.stage(studio.stream)).putExtra("test",timeline.test).putExtra("clean",clean.isChecked()).putExtra("front",!clean.isChecked()&&studio.stream==null&&front.isChecked()).putExtra("internal",studio.stream==null&&internal.isChecked()).putExtra("bubble",!clean.isChecked()&&bubble.isChecked())
                 .putExtra("fps",choice("fps",1,24,30,60)).putExtra("bits",1000000*choice("bits",1,2,4,8,12))
                 .putExtra("delay",choice("delay",1,0,3,5,10)).putExtra("limit",choice("limit",0,0,1,5,15,30));
-            timeline.test=false;studio.stream=null;try{startForegroundService(service);moveTaskToBack(true);}catch(Exception e){toast("Android не разрешил запустить запись");}
+            timeline.test=false;studio.stream=null;try{startForegroundService(service);moveTaskToBack(true);}catch(Exception e){Live.take(service.getStringExtra("stream"));toast("Android не разрешил запустить запись");}
         }
         if(code==9&&exporting!=null&&data.getData()!=null){
             File src=exporting;exporting=null;
@@ -231,7 +275,7 @@ public class Main extends Base {
         library.removeAllViews();
         for(int i=offset;i<Math.min(offset+20,clips.length);i++){
             File f=clips[i];String name=android.text.format.DateFormat.format("dd.MM.yyyy  HH:mm:ss",f.lastModified())+String.format(Locale.getDefault(),"    %.1f МБ",f.length()/1048576.0);
-            space(library,6);library.addView(button("▶   "+name,false,()->menu(name,new String[]{"Смотреть","Экспорт MP4","Поделиться","Удалить","Моменты • вырезать клип","Проверить видео и синхронизацию"},n->open(f,n))));
+            space(library,6);library.addView(button("▶   "+name,false,()->menu(name,new String[]{"Смотреть","Экспорт MP4","Поделиться","Удалить","Моменты • вырезать клип","Проверить видео и синхронизацию","Контактный лист • 12 кадров PNG"},n->open(f,n))));
         }
         if(offset>0)library.addView(button("Новее",false,()->page(clips,offset-20)));
         if(offset+20<clips.length)library.addView(button("Старее",false,()->page(clips,offset+20)));
@@ -243,9 +287,19 @@ public class Main extends Base {
             if(n==1){exporting=f;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4").putExtra(Intent.EXTRA_TITLE,f.getName()),9);}
             if(n==2)startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),"Поделиться"));
             if(n==4)moments(f);
-            if(n==5)job(()->RecordingCheck.report(f),report->new ru.tools.FieldDialog(this)
-                .setTitle("Видео и звук").setMessage(report).setNegativeButton("Закрыть",null)
-                .setPositiveButton("Смотреть",(dialog,index)->open(f,0)).show());
+            if(n==5)job(()->new RecordingCheck.Report(f),report->{
+                AlertDialog.Builder dialog=new ru.tools.FieldDialog(this).setTitle("Видео и звук").setMessage(report.text)
+                    .setNegativeButton("Закрыть",null).setPositiveButton("Смотреть",(d,index)->open(f,0));
+                if(!report.gaps.isEmpty())dialog.setNeutralButton("Интервалы",(d,index)->
+                    menu("Перейти к интервалу",report.gaps.stream().map(g->Studio.stamp(g[0])+"  •  "+g[1]+" мс").toArray(String[]::new),
+                        j->startActivity(new Intent(this,ru.volna.Player.class).putExtra("url",uri.toString()).putExtra("title",f.getName())
+                            .putExtra("offset",Math.max(0,report.gaps.get(j)[0]-1000)))));
+                dialog.show();
+            });
+            if(n==6)job(()->Video.sheet(this,f),png->{
+                exporting=png;
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png").putExtra(Intent.EXTRA_TITLE,png.getName()),9);
+            });
             if(n==3)new ru.tools.FieldDialog(this).setTitle("Удалить видео?").setMessage(f.getName()).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,i)->{if(!f.delete())toast("Не удалось удалить");else getSharedPreferences("moments",0).edit().remove(f.getName()).apply();refresh();}).show();
         }catch(Exception ex){toast("Нет приложения для этого действия");}
     }

@@ -33,6 +33,7 @@ public final class SettingsTransfer extends SheetPage {
         password.setSaveEnabled(false);password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         ru.tools.Fields.paper(password);
         page.addView(password);
+        action("Что потребуется на другом устройстве",()->new ru.tools.FieldDialog(this).setTitle("Перед переносом").setMessage(LocalHealth.portability(this)).setPositiveButton("Готово",null).show());
         action("Создать копию",()->pick(true));
         action("Восстановить выбранное",()->confirm("Заменить настройки?","В выбранных разделах будут заменены настройки из копии. Восстановленные расписания могут запускаться в фоне.",()->pick(false)));
     }
@@ -152,6 +153,7 @@ public final class SettingsTransfer extends SheetPage {
             }finally{Arrays.fill(key,(byte)0);}
         }finally{params.clearPassword();}
     }
+    static boolean ruleHistory(String k){return k.matches("(?:exclude|versions)[.][0-9]{1,2}");}
     static boolean desktopKey(String key){
         return RuleJob.allowed(key)||key.matches("layout[.](active|lock|[012])");
     }
@@ -215,6 +217,10 @@ public final class SettingsTransfer extends SheetPage {
         for(int slot=0;slot<Sequences.MAX;slot++){
             if(group.has("rule"+slot)&&group.has("draft"+slot))
                 throw new IOException("У сценария одновременно заданы активная версия и черновик");
+            if(group.has("room"+slot)){
+                int id=group.optInt("rule"+slot,group.optInt("draft"+slot,-1));
+                if(id<0||id/100%10!=3||id%100!=Section.LIGHT.ordinal())throw new IOException("Недопустимая привязка комнаты");
+            }
             if(!group.has("extra"+slot)&&!group.has("any"+slot))continue;
             int code=group.optInt("rule"+slot,group.optInt("draft"+slot,-1));
             if(code<0||!RuleFile.validGroup(code,group.optString("extra"+slot,""),group.optBoolean("any"+slot,false)))
@@ -247,7 +253,7 @@ public final class SettingsTransfer extends SheetPage {
             if(desktop){
                 if(!hasVisibleSection(group))throw new IOException("В профиле скрыты все разделы");
             }else validateRules(group);
-            for(String key:db.getAll().keySet())if(desktop?desktopKey(key):key.matches(Sequences.KEY))edit.remove(key);
+            for(String key:db.getAll().keySet())if(desktop?desktopKey(key):key.matches(Sequences.KEY)||ruleHistory(key))edit.remove(key);
             for(Iterator<String> it=group.keys();it.hasNext();){
                 String k=it.next();Object v=group.get(k);
                 if(!valid(k,v,desktop))throw new IOException("Некорректные настройки");
@@ -259,10 +265,11 @@ public final class SettingsTransfer extends SheetPage {
             for(Iterator<String> it=group.keys();it.hasNext();)restore.remove(it.next());
             for(Map.Entry<String,?> old:db.getAll().entrySet()){
                 String k=old.getKey();Object v=old.getValue();
-                if(!(desktop?desktopKey(k)||k.equals("layout.undo")||k.startsWith("layout.history."):k.matches(Sequences.KEY)))continue;
+                if(!(desktop?desktopKey(k)||k.equals("layout.undo")||k.startsWith("layout.history."):k.matches(Sequences.KEY)||ruleHistory(k)))continue;
                 if(v instanceof Integer)restore.putInt(k,(Integer)v);
                 else if(v instanceof Boolean)restore.putBoolean(k,(Boolean)v);
                 else if(v instanceof String)restore.putString(k,(String)v);
+                else if(v instanceof Set<?>)restore.putStringSet(k,db.getStringSet(k,null));
             }
             edits.add(edit);undo.add(restore);
         }

@@ -60,14 +60,15 @@ final class HomeLink {
             if(!selected.active())return;
             if(session!=selected)disconnect();
             session=selected;
-            String[] labels=new String[devices.size()+4];
+            String[] labels=new String[devices.size()+6];
             labels[0]="Панель комнат";labels[1]="Отправить MQTT через Home Assistant";
             labels[2]="Обновить список · "+devices.size();labels[3]="Цвет и яркость · выбрать светильники";
+            labels[4]="Импортировать свет по зонам";labels[5]="Получить показания MQTT";
             List<JSONObject> lights=new ArrayList<>();
             for(int i=0;i<devices.size();i++){
                 JSONObject obj=devices.get(i),attr=obj.optJSONObject("attributes");
                 String id=obj.optString("entity_id");
-                labels[i+4]=(attr==null?id:attr.optString("friendly_name",id))+"  ·  "+obj.optString("state")+"\n"+id;
+                labels[i+6]=(attr==null?id:attr.optString("friendly_name",id))+"  ·  "+obj.optString("state")+"\n"+id;
                 if(id.startsWith("light."))lights.add(obj);
             }
             new FieldDialog(h).setTitle("Home Assistant").setItems(labels,(d,k)->{
@@ -75,8 +76,10 @@ final class HomeLink {
                 else if(k==1)mqtt(selected);
                 else if(k==2)devices();
                 else if(k==3)room(lights,selected);
+                else if(k==4)zones(selected);
+                else if(k==5)listen(selected);
                 else{
-                    JSONObject obj=devices.get(k-4),attr=obj.optJSONObject("attributes");
+                    JSONObject obj=devices.get(k-6),attr=obj.optJSONObject("attributes");
                     String id=obj.optString("entity_id"),name=attr==null?id:attr.optString("friendly_name",id);
                     if(!id.startsWith("light.")){rooms.fromServer(id,name,selected.origin);return;}
                     new FieldDialog(h).setTitle(name).setItems(new String[]{"Добавить в комнату","Цвет и яркость"},(x,n)->{
@@ -85,6 +88,58 @@ final class HomeLink {
                 }
             }).setNegativeButton("Отключиться",(d,k)->disconnect()).show();
         });
+    }
+    void zones(RoomControl.Session connection){
+        // Area membership lives in the registry, not in /api/states.
+        String template="{% set ns = namespace(rows=[]) %}{% for s in states.light %}"
+            +"{% set ns.rows = ns.rows + [[s.entity_id, s.name, area_name(s.entity_id) or 'Без зоны']] %}"
+            +"{% endfor %}{{ ns.rows | to_json }}";
+        h.run(()->new JSONArray(connection.request("template",new JSONObject().put("template",template))),data->{
+            if(!connection.active()||connection!=session)return;
+            List<RoomDevice> lights=new ArrayList<>();
+            for(int i=0;i<data.length();i++){
+                JSONArray row=data.optJSONArray(i);
+                if(row==null||!row.optString(0).startsWith("light."))continue;
+                try{lights.add(new RoomDevice(RoomDevice.Link.HA,"Home Assistant",clip(row.getString(2)),
+                    clip(row.getString(1)),connection.origin,row.getString(0)));}
+                catch(Exception invalid){/* Skip invalid entity identifiers. */}
+            }
+            if(lights.isEmpty()){h.message("Нет доступных светильников");return;}
+            lights.sort(Comparator.comparing((RoomDevice d)->d.room).thenComparing(d->d.name));
+            boolean[] selected=new boolean[lights.size()];
+            String[] names=lights.stream().map(d->d.room+" • "+d.name+"\n"+d.address).toArray(String[]::new);
+            new FieldDialog(h).setTitle("Зоны Home Assistant • выберите свет")
+                .setMultiChoiceItems(names,selected,(d,i,on)->selected[i]=on)
+                .setNegativeButton("Отмена",null).setPositiveButton("Обновить имена и комнаты",(d,k)->{
+                    if(!connection.active()||connection!=session)return;
+                    int count=0;
+                    for(int i=0;i<selected.length;i++)if(selected[i])try{
+                        lights.get(i).save(h);count++;
+                    }catch(Exception failure){h.message("Обновлено • "+count);return;}
+                    h.message("Обновлено светильников • "+count);
+                }).show();
+        });
+    }
+    static String clip(String raw){
+        int end=Math.min(raw.length(),40);
+        if(end>0&&Character.isHighSurrogate(raw.charAt(end-1)))end--;
+        return raw.substring(0,end);
+    }
+    void listen(RoomControl.Session connection){
+        LinearLayout l=Fields.body(h);
+        EditText topic=h.entry(l,"Тема показаний MQTT","home/lamp/state",false);
+        l.addView(Fields.note(h,"Подписка действует, пока открыто окно. Для определения возраста нужен timestamp или ts в JSON сообщения. Может потребоваться доступ администратора Home Assistant."));
+        new FieldDialog(h).setTitle("Показания MQTT").setView(l).setNegativeButton("Отмена",null)
+            .setPositiveButton("Получать",(d,i)->{
+                String path=topic.getText().toString().trim();
+                if(!RoomDevice.topic(path)||connection!=session){h.message("Проверьте тему и подключение");return;}
+                TextView view=Fields.note(h,"Ожидаем сообщение…");
+                android.app.AlertDialog monitor=new FieldDialog(h).setTitle(path).setView(view).setNegativeButton("Закрыть",null).show();
+                Runnable stop=connection.listen(path,msg->h.runOnUiThread(()->{
+                    if(monitor.isShowing()&&!h.isDestroyed()&&connection==session)view.setText(msg);
+                }));
+                monitor.setOnDismissListener(x->stop.run());
+            }).show();
     }
     static boolean matches(JSONObject state,int level,JSONArray rgb)throws JSONException{
         if(!"on".equals(state.optString("state")))return false;

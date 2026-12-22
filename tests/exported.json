@@ -1,0 +1,97 @@
+{
+  "activity ru.atlas.FilesActivity": {
+    "actions": [
+      "android.intent.action.VIEW"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "activity ru.atlas.one.Dashboard": {
+    "actions": [
+      "android.intent.action.MAIN"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "activity ru.drive.DriveActivity": {
+    "actions": [
+      "android.intent.action.APPLICATION_PREFERENCES"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "activity ru.torrent.Torrents": {
+    "actions": [
+      "android.intent.action.VIEW",
+      "android.intent.action.VIEW"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "activity ru.volna.Home": {
+    "actions": [
+      "android.intent.action.SEND",
+      "android.intent.action.VIEW",
+      "ru.volna.WLED"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "activity-alias ru.most.ReceiveShare": {
+    "actions": [
+      "android.intent.action.SEND",
+      "android.intent.action.SEND_MULTIPLE"
+    ],
+    "permission": "",
+    "target": "ru.most.Main"
+  },
+  "service ru.atlas.CleanJob": {
+    "actions": [],
+    "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  },
+  "service ru.atlas.Routine": {
+    "actions": [],
+    "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  },
+  "service ru.fraza.Reminder": {
+    "actions": [],
+    "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  },
+  "service ru.marshrut.StopsService": {
+    "actions": [
+      "androidx.car.app.CarAppService"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "service ru.reliz.Reminder": {
+    "actions": [],
+    "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  },
+  "service ru.torrent.Automation": {
+    "actions": [],
+    "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  },
+  "service ru.volna.Car": {
+    "actions": [
+      "android.media.browse.MediaBrowserService"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "service ru.volna.LightJob": {
+    "actions": [],
+    "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  },
+  "service ru.volna.Schedule": {
+    "actions": [],
+    "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  }
+}

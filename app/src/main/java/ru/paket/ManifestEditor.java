@@ -11,6 +11,18 @@ import org.xml.sax.helpers.DefaultHandler;
 /** Update values of existing binary XML attributes. Preserve unknown chunks, namespaces and IDs. */
 final class ManifestEditor {
     static final String PATH="AndroidManifest.xml";
+    static List<String> references(String xml){
+        Set<String> refs=new LinkedHashSet<>();
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("@(?:0x[0-9A-Fa-f]{8}|string/[a-zA-Z0-9_.]+)").matcher(xml);
+        while(m.find())refs.add(m.group());
+        return new ArrayList<>(refs);
+    }
+    static String source(String key,String language,Map<String,String> translations){
+        String base=translations.getOrDefault("default","Нет базового значения");
+        String value=translations.get(language);
+        if(value==null&&language.contains("-"))value=translations.get(language.split("-",2)[0]);
+        return key+"\nЯзык • "+language+"\n"+(value==null?"Используется базовое значение":value)+"\n\nПо умолчанию\n"+base;
+    }
     private static final String ANDROID="http://schemas.android.com/apk/res/android";
     private static final String SHAPE="Сохраните исходные теги, порядок и набор атрибутов. Можно менять значения.";
     private static final class Tag{

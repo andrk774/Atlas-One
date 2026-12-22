@@ -7,12 +7,13 @@ import java.util.*;
 final class Sequences {
     // Leave JobScheduler slots for the other components on API 26.
     static final int MAX=48;
-    static final String KEY="(?:rule|draft|else|name|tail|resume|extra|any)(?:[0-9]|[1-3][0-9]|4[0-7])";
+    static final String KEY="(?:rule|draft|else|name|tail|resume|extra|any|room)(?:[0-9]|[1-3][0-9]|4[0-7])";
     static String name(SharedPreferences db,int index){
         return db.getString("name"+index,"Сценарий "+(index+1));
     }
     static boolean valid(String key,Object v){
         if(!key.matches(KEY))return false;
+        if(key.startsWith("room"))return v instanceof String&&((String)v).matches("[^\\p{Cc}\\p{Cf}]{1,40}")&&((String)v).equals(((String)v).trim());
         if(key.startsWith("name"))return v instanceof String&&((String)v).matches("[^\\p{Cntrl}]{1,48}");
         if(key.startsWith("tail"))return v instanceof String&&((String)v).matches("[012]{0,11}");
         if(key.startsWith("extra"))return v instanceof String&&((String)v).matches("[1-9]{0,8}");

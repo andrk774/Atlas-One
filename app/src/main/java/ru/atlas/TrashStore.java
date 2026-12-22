@@ -94,13 +94,32 @@ final class TrashStore {
         result.sort(Comparator.comparingLong((Record r)->r.date).reversed());
         return result;
     }
-    private void resolve(Record r,boolean restore,boolean automatic)throws IOException{
+    static File restoreTarget(File parent,String name)throws IOException{
+        Ops.name(name);
+        int dot=name.lastIndexOf('.');
+        if(dot<=0)dot=name.length();
+        for(int n=1;n<=10000;n++){
+            Ops.check();
+            String candidate=n==1?name:name.substring(0,dot)+" ("+n+")"+name.substring(dot);
+            File f=new File(parent,candidate);
+            if(Files.notExists(f.toPath(),LinkOption.NOFOLLOW_LINKS))return f;
+        }
+        throw new IOException("Не удалось подобрать свободное имя");
+    }
+    private File resolve(Record r,File folder,boolean automatic)throws IOException{
         synchronized(TrashStore.class){
             File dest=r.dest;
             if(!dest.getPath().equals(prefs.getString("trash:"+r.id,null))||!dest.getCanonicalFile().equals(dest))
                 throw new IOException("Запись корзины изменилась");
             Ops.regular(dest);
-            if(restore)Ops.move(dest,Ops.child(r.parent,dest.getName()));
+            File result=null;
+            if(folder!=null){
+                if(inTrash(folder)||!folder.isDirectory()||!folder.equals(folder.getCanonicalFile()))
+                    throw new IOException("Выберите доступную папку вне корзины");
+                result=restoreTarget(folder,dest.getName());
+                if(folder.equals(r.parent))Ops.move(dest,result);
+                else Ops.staged(dest,result,true,h->{},new byte[65536]);
+            }
             else if(automatic){
                 String mark=prefs.getString("trash.mark:"+r.id,"");
                 if(mark.isEmpty()||!mark.equals(identity(dest)))throw new IOException("Файл в корзине изменился");
@@ -110,7 +129,7 @@ final class TrashStore {
                 if(Files.exists(dest.toPath(),LinkOption.NOFOLLOW_LINKS))throw new IOException("Не удалось удалить объект");
             }
             dest.getParentFile().delete();
-            forget(prefs,r.id);
+            forget(prefs,r.id);return result;
         }
     }
 
@@ -120,7 +139,7 @@ final class TrashStore {
         for(Record record:records()){
             Ops.check();
             if(!expired(record.date,now,prefs.getInt(DAYS,0)))continue;
-            try{resolve(record,false,true);count++;}
+            try{resolve(record,null,true);count++;}
             catch(IOException|SecurityException ignored){/* Changed or unavailable. Keep for manual review. */}
         }
         return count;
@@ -157,9 +176,13 @@ final class TrashStore {
                     return;
                 }
                 Record r=items.get(i-1);
-                h.choose(r.title(),new String[]{"Восстановить","Удалить навсегда"},n->{
-                    Runnable run=()->h.task("Корзина",()->{resolve(r,n==0,false);return true;},ok->h.go(h.dir));
-                    if(n==0)run.run();
+                h.choose(r.title(),new String[]{"Восстановить","Удалить навсегда","Восстановить сюда • "+h.dir},n->{
+                    File folder=n==0?r.parent:n==2?h.dir:null;
+                    Runnable run=()->h.task("Корзина",()->resolve(r,folder,false),saved->{
+                        if(saved!=null)h.toast("Восстановлено • "+saved);
+                        h.go(h.dir);
+                    });
+                    if(n!=1)run.run();
                     else h.confirm("Удалить без восстановления?",r.title()+(r.dest.isDirectory()?"\nВключая всё содержимое папки.":""),"Удалить",run);
                 });
             });

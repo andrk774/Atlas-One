@@ -8,7 +8,7 @@ import static ru.unity.UnityFile.*;
 /** Portable names for a review archive. No project is opened or executed. */
 final class ProjectLayout {
     private final Set<String> paths=new HashSet<>();
-    private final StringBuilder index=new StringBuilder("\ufeffСтатус\tВходной документ\tРезультат\tКонтрольная сумма\n");
+    private final StringBuilder index=new StringBuilder("\ufeffСтатус\tВходной документ\tРезультат\tКонтрольная сумма\tТела методов\n");
     private static String component(String name){
         String s=name.replaceAll("[^\\p{L}\\p{N} ._-]","_").trim().replaceAll("^\\.+|[. ]+$","");
         if(s.length()>64)s=s.substring(0,64).replaceAll("[. ]+$","");
@@ -52,7 +52,10 @@ final class ProjectLayout {
     }
     void record(String status,String origin,String dest,String sum)throws IOException{
         need(index.length()<6*MB,"Слишком большой отчёт проекта");
-        index.append(cell(status)).append('\t').append(cell(origin)).append('\t').append(cell(dest)).append('\t').append(cell(sum)).append('\n');
+        String bodies=!dest.endsWith(".cs")?"Не применимо":status.contains("Каркас")||status.contains("Схема")?"Заглушки без логики":
+            status.contains("ARM64")?"Оценки, не оригинал":status.contains("Декомпиляция")?"Реконструкция, возможны заглушки":
+            status.contains("PDB")||status.contains("Копия")||status.contains("Оригинал")?"По содержимому исходного документа":"Сгенерировано или не определено";
+        index.append(cell(status)).append('\t').append(cell(origin)).append('\t').append(cell(dest)).append('\t').append(cell(sum)).append('\t').append(bodies).append('\n');
     }
     byte[] bytes(){return index.toString().getBytes(StandardCharsets.UTF_8);}
     static String status(String area){

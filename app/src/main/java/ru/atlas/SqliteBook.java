@@ -67,6 +67,8 @@ final class SqliteBook implements Closeable {
         final List<Column> columns=new ArrayList<>();
         final List<String[]> rows=new ArrayList<>();
         final List<Long> rowIds=new ArrayList<>();
+        final List<String> keys=new ArrayList<>();
+        String keyExpression;
         final List<boolean[]> editable=new ArrayList<>();
         int table,first;
         boolean more,hasRowId;
@@ -107,6 +109,13 @@ final class SqliteBook implements Closeable {
                     .append(id).append(")>2048 OR instr(").append(id).append(",char(0))>0 THEN 0 ELSE 1 END");
             }
         }
+        StringJoiner key=new StringJoiner("||'/'||");int parts=0;
+        for(Column column:page.columns)if(column.primary){
+            String id=quoted(column.name);parts++;
+            key.add("(CASE WHEN "+id+" IS NOT NULL AND length(CAST("+id+" AS BLOB))<=512 THEN typeof("+id+")||':'||hex("+id+") END)");
+            if(parts>16)break;
+        }
+        if(parts>0&&parts<=16){page.keyExpression=key.toString();stmt.append(',').append(page.keyExpression);}
         stmt.append(" FROM ").append(name);
         String[] args=null;
         if(!search.isEmpty()){stmt.append(" WHERE ").append(filter);args=new String[]{search};}
@@ -118,6 +127,7 @@ final class SqliteBook implements Closeable {
                 String[] row=new String[count];
                 for(int i=0;i<count;i++)row[i]=c.isNull(i)?null:c.getString(i);
                 page.rows.add(row);
+                page.keys.add(page.keyExpression==null?null:c.getString(c.getColumnCount()-1));
                 if(page.hasRowId){
                     page.rowIds.add(c.getLong(count));
                     boolean[] writable=new boolean[count];
@@ -130,6 +140,33 @@ final class SqliteBook implements Closeable {
             }
         }
         return page;
+    }
+
+    static class Bookmark{
+        final String table,expression,key;
+        Bookmark(String table,Page page,int slot){
+            this.table=table;expression=page.keyExpression;key=page.keys.get(slot);
+        }
+    }
+    String lookup(Bookmark mark,CancellationSignal signal)throws IOException{
+        if(mark.key==null||!names.contains(mark.table))throw new IOException("Закладка недоступна");
+        StringBuilder sql=new StringBuilder("SELECT ");List<String> labels=new ArrayList<>();
+        try(Cursor schema=db.rawQuery("PRAGMA table_info("+quoted(mark.table)+")",null,signal)){
+            while(schema.moveToNext()&&labels.size()<40){
+                String field=schema.getString(1),id=quoted(field);
+                if(!labels.isEmpty())sql.append(',');
+                labels.add(field);
+                sql.append("CASE WHEN typeof("+id+")='blob' THEN 'BLOB • '||length("+id+") ELSE substr("+id+",1,2048) END");
+            }
+        }
+        sql.append(" FROM ").append(quoted(mark.table)).append(" WHERE ").append(mark.expression).append("=? LIMIT 2");
+        try(Cursor c=db.rawQuery(sql.toString(),new String[]{mark.key},signal)){
+            if(!c.moveToFirst())throw new IOException("Запись удалена или её ключ изменился");
+            StringBuilder text=new StringBuilder();
+            for(int i=0;i<labels.size();i++)text.append(labels.get(i)).append(" • ").append(c.isNull(i)?"NULL":c.getString(i)).append('\n');
+            if(c.moveToNext())throw new IOException("Неоднозначный ключ");
+            return text.toString();
+        }
     }
 
     /** Every change is made on a fresh private clone. Failure leaves the open page intact. */

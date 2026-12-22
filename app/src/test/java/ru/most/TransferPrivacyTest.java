@@ -17,6 +17,25 @@ public class TransferPrivacyTest {
     private static boolean secure(Window w){
         return (w.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE)!=0;
     }
+    @Test public void externalShareRejectsPrivateAndUngrantedDocuments(){
+        assertFalse(Main.externalDocument(android.net.Uri.parse("file:///data/data/private")));
+        assertFalse(Main.externalDocument(android.net.Uri.parse("content://10@ru.atlas.one.files/1")));
+        assertFalse(Main.externalDocument(android.net.Uri.parse("content://ru.atlas.one.assets/1")));
+        assertTrue(Main.externalDocument(android.net.Uri.parse("content://external.example/1")));
+        try(org.robolectric.android.controller.ActivityController<Main> c=Robolectric.buildActivity(Main.class).setup()){
+            Main a=c.get();
+            android.content.Intent input=new android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE);
+            java.util.ArrayList<android.net.Uri> docs=new java.util.ArrayList<>();
+            for(int n=1;n<=3;n++)docs.add(android.net.Uri.parse("content://external.example/"+n));
+            input.putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM,docs);
+            assertNull(a.externalSelection(input));
+            input.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            for(android.net.Uri uri:docs)a.grantUriPermission(a.getPackageName(),uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            android.content.Intent selection=a.externalSelection(input);
+            assertNotNull(selection);assertEquals(3,selection.getClipData().getItemCount());
+            assertFalse(a.sending||a.busy);
+        }
+    }
     @Test public void joinCodeLivesOnlyForThePrompt(){
         try (org.robolectric.android.controller.ActivityController<Main> c=Robolectric.buildActivity(Main.class).setup()){
             Main a=c.get();

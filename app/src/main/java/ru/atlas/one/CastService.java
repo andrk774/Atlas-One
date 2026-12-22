@@ -19,12 +19,34 @@ public final class CastService extends Service {
     private SSLServerSocket server;
     private volatile SSLSocket peer;
     private boolean sound;
+    private volatile boolean paused;
+    private volatile long transferred;
+    private String access="экран";
+    private void notification(boolean guest,boolean media){
+        PendingIntent cancel=PendingIntent.getService(this,710,new Intent(this,CastService.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent change=PendingIntent.getService(this,711,new Intent(this,CastService.class).setAction(paused?"resume":"pause"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        startForeground(772,new Notification.Builder(this,"peer")
+            .setContentTitle(paused?"Атлас One • приватная пауза":"Атлас One • экран транслируется")
+            .setContentText(paused?"Экран скрыт, звук и пульт отключены":guest?"Гость · только экран · 10 минут":(sound?"Запрошен звук приложений":"Без звука")+(media?" • пульт включён":"")+(server!=null?" • повтор 20 с":""))
+            .setSmallIcon(R.drawable.one_devices).setOngoing(true).setOnlyAlertOnce(true)
+            .addAction(new Notification.Action.Builder(null,paused?"Продолжить":"Приватная пауза",change).build())
+            .addAction(new Notification.Action.Builder(null,"Остановить",cancel).build()).build());
+    }
+    private boolean monitoring;
+    private final BroadcastReceiver screenOff=new BroadcastReceiver(){
+        public void onReceive(Context context,Intent intent){
+            if(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()))terminate();
+        }
+    };
+    private boolean unlocked(){
+        return getSystemService(PowerManager.class).isInteractive()&&!getSystemService(KeyguardManager.class).isKeyguardLocked();
+    }
     static final class Grant {
         final String recipient;
         final long since=SystemClock.elapsedRealtime();
         final boolean guest;
         final long expires;
-        volatile boolean sound,remote;
+        volatile boolean sound,remote,pointer;
         private volatile boolean ended;
         volatile String quality="";
         Grant(String who,boolean audio,boolean controls){this(who,audio,controls,false);}
@@ -32,16 +54,20 @@ public final class CastService extends Service {
             this.guest=guest;recipient=who;sound=!guest&&audio;remote=!guest&&controls;
             expires=since+(guest?600000L:1800000L);
         }
+        boolean visible(boolean unlocked,long now){
+            if(!unlocked)end();
+            return liveAt(now);
+        }
         boolean liveAt(long now){return !ended&&now>=since&&now<expires;}
         boolean mayReconnect(long now){return !guest&&liveAt(now);}
-        void end(){ended=true;sound=false;remote=false;}
+        void end(){ended=true;sound=false;remote=false;pointer=false;}
         void revoke(boolean audio){if(audio)sound=false;else remote=false;}
         String description(){
             long seconds=(SystemClock.elapsedRealtime()-since)/1000;
             if(!liveAt(SystemClock.elapsedRealtime()))return "Сеанс завершён";
             if(guest)return "Гость · "+recipient+"\nТолько экран · осталось "+Math.max(0,600-seconds)+" с"+quality+
                 "\nЗвук, пульт, буфер обмена, файлы и повторное подключение отключены.";
-            return recipient+" · "+seconds/60+" мин "+seconds%60+" с\nЭкран · разрешён"+quality+"\nЗвук · "+(sound?"разрешён":"выключен или недоступен")+"\nПульт · "+(remote?"разрешён":"выключен");
+            return recipient+" · "+seconds/60+" мин "+seconds%60+" с\nЭкран · разрешён"+quality+"\nЗвук · "+(sound?"разрешён":"выключен или недоступен")+"\nПульт · "+(remote?"разрешён":"выключен")+(pointer?"\nЛокальный указатель • разрешён":"");
         }
     }
     static volatile Grant active;
@@ -59,6 +85,11 @@ public final class CastService extends Service {
     };
     public int onStartCommand(Intent i,int flags,int id){
         if(i==null||"stop".equals(i.getAction())){terminate();return START_NOT_STICKY;}
+        if("pause".equals(i.getAction())||"resume".equals(i.getAction())){
+            if(!running||grant==null||!live()){terminate();return START_NOT_STICKY;}
+            paused="pause".equals(i.getAction());notification(grant.guest,grant.remote);
+            return START_NOT_STICKY;
+        }
         if(running){Peer.close(invited);invited=null;Peer.close(waiting);waiting=null;return START_NOT_STICKY;}
         boolean guest=i.getBooleanExtra("guest",false);
         server=invited;invited=null;
@@ -68,13 +99,13 @@ public final class CastService extends Service {
         try{
             NotificationManager mgr=getSystemService(NotificationManager.class);
             mgr.createNotificationChannel(new NotificationChannel("peer","Показ экрана",NotificationManager.IMPORTANCE_LOW));
-            PendingIntent cancel=PendingIntent.getService(this,710,new Intent(this,CastService.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
             boolean media=!guest&&i.getBooleanExtra("media",false);
-            startForeground(772,new Notification.Builder(this,"peer").setContentTitle("Атлас One • экран транслируется")
-                .setContentText(guest?"Гость · только экран · 10 минут":(sound?"Запрошен звук приложений":"Без звука")+(media?" • пульт включён":"")+(server!=null?" • повтор 20 с":""))
-                .setSmallIcon(R.drawable.one_devices).setOngoing(true)
-                .addAction(new Notification.Action.Builder(null,"Остановить",cancel).build()).build());
-            if(peer==null)throw new IllegalStateException();
+            notification(guest,media);
+            IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            if(Build.VERSION.SDK_INT>=33)registerReceiver(screenOff,filter,Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(screenOff,filter);
+            monitoring=true;
+            if(peer==null||!unlocked())throw new IllegalStateException();
             Intent intent=androidx.core.content.IntentCompat.getParcelableExtra(i,"grant",Intent.class);
             if(intent==null)throw new IllegalStateException("Нет разрешения на трансляцию");
             projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,intent);
@@ -86,6 +117,8 @@ public final class CastService extends Service {
             reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
             display=projection.createVirtualDisplay("Atlas",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,null);
             active=grant=new Grant(peer.getInetAddress().getHostAddress(),sound,media,guest);
+            grant.pointer=!guest&&i.getBooleanExtra("pointer",false);
+            access=(guest?"гость • ":"")+"экран"+(sound?", звук":"")+(media?", пульт":"");
             until=grant.expires;
             timer.postDelayed(this::terminate,Math.max(0,until-SystemClock.elapsedRealtime()));
             thread=new Thread(()->send(w,h,m,media),"Atlas cast");thread.start();
@@ -130,7 +163,7 @@ public final class CastService extends Service {
         final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
         final Rect bounds=new Rect();
         java.nio.ByteBuffer packed;
-        Bitmap scaled;
+        Bitmap scaled,previous;
         Canvas canvas;
         Frames(int w,int h){source=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
         Bitmap get(Image frame,int edge){
@@ -162,10 +195,16 @@ public final class CastService extends Service {
             canvas.drawBitmap(source,null,bounds,paint);
             return scaled;
         }
+        boolean unchanged(Bitmap current){
+            if(previous!=null&&previous.sameAs(current))return true;
+            if(previous!=null)previous.recycle();
+            previous=current.copy(Bitmap.Config.ARGB_8888,false);
+            return false;
+        }
         void releaseScaled(){
             if(scaled!=null){canvas.setBitmap(null);canvas=null;scaled.recycle();scaled=null;}
         }
-        public void close(){releaseScaled();source.recycle();}
+        public void close(){releaseScaled();source.recycle();if(previous!=null)previous.recycle();}
     }
     private void stream(int w,int h,int mode,boolean controls,String ticket)throws Exception{
         AudioRecord audio=grant.sound?PlaybackPipe.capture(projection):null;
@@ -179,15 +218,31 @@ public final class CastService extends Service {
             byte[] pcm=new byte[PlaybackPipe.MAX];
             PlaybackPipe.Adaptive rate=new PlaybackPipe.Adaptive(mode);
             int reportedEdge=0;
+            final int ceiling=rate.fps();
+            boolean extended=false,hidden=false;
             ByteArrayOutputStream buf=new ByteArrayOutputStream(65536);
 
             while(live()){
                 long then=SystemClock.elapsedRealtime();
                 Bitmap bitmap=null;
                 try(Image frame=reader.acquireLatestImage()){
-                    if(frame!=null)bitmap=frames.get(frame,rate.edge());
+                    if(frame!=null&&!paused)bitmap=frames.get(frame,rate.edge());
                 }
                 buf.reset();
+                if(paused){
+                    // Legacy viewers also receive a neutral replacement frame.
+                    if(!hidden){
+                        Bitmap placeholder=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+                        placeholder.eraseColor(Color.DKGRAY);
+                        placeholder.compress(Bitmap.CompressFormat.JPEG,60,buf);placeholder.recycle();
+                    }
+                    hidden=true;bitmap=null;
+                    if(audio!=null){audio.release();audio=null;}
+                }else if(bitmap!=null){
+                    boolean same=frames.unchanged(bitmap);
+                    if(same&&!hidden)bitmap=null;
+                    hidden=false;
+                }
                 if(bitmap!=null){
                     bitmap.compress(Bitmap.CompressFormat.JPEG,rate.jpeg,buf);
                     if(reportedEdge!=rate.edge()){
@@ -197,22 +252,36 @@ public final class CastService extends Service {
                 }
                 if(audioChannel){
                     int count=0;
-                    if(audio!=null&&grant.sound){
+                    if(!paused&&audio==null&&grant.sound){
+                        audio=PlaybackPipe.capture(projection);
+                        if(audio==null)grant.revoke(true);
+                    }
+                    if(audio!=null&&grant.sound&&!paused){
                         try{count=audio.read(pcm,0,pcm.length,AudioRecord.READ_NON_BLOCKING);}
                         catch(RuntimeException e){count=-1;}
                         if(count<0)grant.revoke(true);
                     }
-                    if(!grant.sound){
+                    if(!grant.sound||paused){
                         count=0;
                         if(audio!=null){audio.release();audio=null;}
                     }
                     if(!live())break;
-                    out.writeShort(count);out.write(pcm,0,count);
+                    if(paused&&!hidden)continue;
+                    out.writeShort(count);out.write(pcm,0,count);transferred+=count;
                 }
                 if(!live())break;
-                out.writeInt(buf.size());buf.writeTo(out);out.flush();
+                if(paused&&!hidden){
+                    // The PCM header may already be buffered. Suppress the captured frame.
+                    buf.reset();
+                }
+                if(extended){
+                    out.writeInt(PlaybackPipe.METADATA);
+                    out.writeByte(ceiling);out.writeByte(paused?4:((grant.remote?1:0)|(grant.sound?2:0)|(grant.pointer?8:0)));
+                }
+                out.writeInt(buf.size());buf.writeTo(out);out.flush();transferred+=buf.size();
                 int cmd=in.readUnsignedByte();
-                if(live()&&controls&&grant.remote&&cmd!=0){
+                if(cmd==PlaybackPipe.REQUEST_METADATA)extended=true;
+                if(live()&&!paused&&controls&&grant.remote&&cmd!=0){
                     AudioManager am=getSystemService(AudioManager.class);
                     if(cmd==1)for(int a:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})am.dispatchMediaKeyEvent(new KeyEvent(a,KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
                     else if(cmd==2||cmd==3)am.adjustStreamVolume(AudioManager.STREAM_MUSIC,cmd==2?1:-1,0);
@@ -223,7 +292,7 @@ public final class CastService extends Service {
             }
         }finally{if(audio!=null)audio.release();}
     }
-    private boolean live(){return !stopped&&grant.liveAt(SystemClock.elapsedRealtime());}
+    private boolean live(){return !stopped&&grant.visible(unlocked(),SystemClock.elapsedRealtime());}
     private void terminate(){
         revoke();
         stopSelf();
@@ -236,7 +305,20 @@ public final class CastService extends Service {
     }
     public void onDestroy(){
         if(active==grant)active=null;
+        if(grant!=null){
+            android.content.SharedPreferences prefs=getSharedPreferences("cast.usage",0);
+            if(prefs.getBoolean("enabled",false)){
+                long seconds=Math.max(0,SystemClock.elapsedRealtime()-grant.since)/1000;
+                String entry=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date())+" • "+seconds+" с • "+transferred+" Б • "+access;
+                String old=prefs.getString("log","");
+                StringBuilder records=new StringBuilder(entry);
+                String[] previous=old.split("\n");
+                for(int n=0;n<previous.length&&n<9;n++)if(!previous[n].isEmpty())records.append('\n').append(previous[n]);
+                prefs.edit().putString("log",records.toString()).apply();
+            }
+        }
         revoke();timer.removeCallbacksAndMessages(null);
+        if(monitoring){unregisterReceiver(screenOff);monitoring=false;}
         if(display!=null)display.release();
         if(reader!=null)reader.close();
         if(projection!=null){projection.unregisterCallback(end);projection.stop();}

@@ -19,12 +19,26 @@ public class Reminder extends JobService {
         if(ru.atlas.one.BackgroundPage.paused(this,2))return false;
         active=new Thread(()->{
             try{
-                String msg=Main.check(getSharedPreferences("data.reliz",0));
+                SharedPreferences prefs=getSharedPreferences("data.reliz",0);
+                Main.check(prefs);
+                long now=System.currentTimeMillis();
+                if(prefs.getBoolean("weekly",false)&&now-prefs.getLong("digestTime",0)<7*86400000L)return;
+                java.util.List<String> entries=new java.util.ArrayList<>();
+                SharedPreferences.Editor changes=prefs.edit();
+                for(String url:Main.projects(prefs)){
+                    String tag=prefs.getString("pending"+url,"");
+                    if(tag.isEmpty())continue;
+                    changes.remove("pending"+url);
+                    if(tag.equals(prefs.getString("skip"+url,""))||tag.equals(prefs.getString(url,""))||prefs.getBoolean("silent"+url,false))continue;
+                    entries.add(url.substring(8)+" • "+tag);
+                }
+                String msg=entries.isEmpty()?"":"Обновления • "+entries.size()+"\n"+String.join("\n",entries);
                 if(active==Thread.currentThread()&&!msg.isEmpty()){
                     NotificationManager m=getSystemService(NotificationManager.class);
                     m.createNotificationChannel(new NotificationChannel("events.reliz","Релизы",3));
-                    m.notify(712,new Notification.Builder(this,"events.reliz").setContentTitle("Релизы").setContentText(msg).setSmallIcon(R.drawable.mod_reliz).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this,1,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE)).build());
+                    m.notify(712,new Notification.Builder(this,"events.reliz").setContentTitle("Релизы").setContentText(msg).setStyle(new Notification.BigTextStyle().bigText(msg)).setSmallIcon(R.drawable.mod_reliz).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this,1,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE)).build());
                 }
+                if(active==Thread.currentThread())changes.putLong("digestTime",now).apply();
             }catch(Exception ignored){}finally{if(active==Thread.currentThread())jobFinished(p,false);}
         });active.start();return true;
     }

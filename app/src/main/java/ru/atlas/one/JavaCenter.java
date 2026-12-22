@@ -219,6 +219,13 @@ public final class JavaCenter extends SheetPage {
         if(item.major!=0)Fields.detail(box,"Байт-код",String.valueOf(item.major));
         if(item.count>0)Fields.detail(box,"Файлов",String.valueOf(item.count));
         Fields.detail(box,"SHA-256",id.substring(0,64));card(box);
+        if(item.count>0){
+            note(!item.midlet.isEmpty()?"Java ME · MIDlet. Встроенная среда поддерживает часть API и работает без сети.":
+                !item.main.isEmpty()?"В архиве задан Main-Class. Встроенная среда поддерживает учебные программы без системных библиотек ПК.":
+                "Точка входа в манифесте не указана. Библиотеку можно просмотреть без запуска.");
+            String recent=data(this).getString("run."+id,"");
+            if(!recent.isEmpty())note("Последний запуск · "+recent);
+        }
         if(item.count>0)action("Содержимое JAR",()->contents(0));
         heading("Копии и сохранения");
         note("Профиль и локальные записи RMS этой программы. Точка возврата и данные внешних эмуляторов в копию не входят.");

@@ -15,12 +15,28 @@ public final class Watch extends Activity implements SurfaceHolder.Callback {
     private SeekBar seek;
     private boolean prepared;
     private int position;
+    private final java.util.concurrent.ExecutorService probe=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private volatile boolean probing;
+    @Override protected void onDestroy(){probe.shutdownNow();super.onDestroy();}
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable ticks=new Runnable(){
         public void run(){
             if(!prepared||player==null)return;
             if(!seek.isPressed())seek.setProgress(player.getCurrentPosition());
-            main.postDelayed(this,500);
+            VerifiedStream stream=source;
+            int duration=player.getDuration(),elapsed=player.getCurrentPosition();
+            if(!probing&&stream!=null){
+                probing=true;
+                probe.execute(()->{
+                    try{
+                        long position=duration>0?(long)(stream.part.size*(double)elapsed/duration):0;
+                        long bytes=stream.contiguous(position);
+                        String stock=duration>0?"≈ "+(long)(bytes*(double)duration/stream.part.size/1000)+" с по среднему битрейту":Torrents.size(bytes);
+                        main.post(()->{if(source==stream&&prepared)info.setText(stream.part.name+"\nПроверено подряд • "+stock);});
+                    }catch(IOException ignored){}finally{probing=false;}
+                });
+            }
+            main.postDelayed(this,1000);
         }
     };
     @Override public void onCreate(Bundle state){

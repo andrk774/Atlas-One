@@ -35,7 +35,18 @@ final class Changes {
         return plan(items,pattern,false,new ArrayList<>());
     }
     static Map<File,File> plan(List<File> items,String pattern,boolean fallback,List<String> missing)throws IOException{
-        Map<File,File> result=new LinkedHashMap<>();Set<File> seen=new HashSet<>();int i=0;
+        Map<File,File> result=candidates(items,pattern,fallback,missing);
+        validate(result);return result;
+    }
+    static void validate(Map<File,File> result)throws IOException{
+        Set<File> seen=new HashSet<>();
+        for(File dest:result.values()){
+            Ops.child(dest.getParentFile(),dest.getName());
+            if(!seen.add(dest))throw new IOException("Повтор имени • "+dest.getName());
+        }
+    }
+    static Map<File,File> candidates(List<File> items,String pattern,boolean fallback,List<String> missing)throws IOException{
+        Map<File,File> result=new LinkedHashMap<>();int i=0;
         for(File f:items){
             Ops.regular(f);
             if(!items.get(0).getParentFile().equals(f.getParentFile()))throw new IOException("Выберите объекты в одной папке");
@@ -56,12 +67,12 @@ final class Changes {
             }
             String dest=fmt.replace("#",String.format(Locale.ROOT,"%03d",++i)).replace("*",base)+(dot>0?s.substring(dot):"");
             if(dest.equals(s))continue;
-            File to=Ops.child(f.getParentFile(),dest);
-            if(to.exists()||!seen.add(to))throw new IOException("Повтор имени");result.put(f,to);
+            result.put(f,new File(f.getParentFile(),Ops.name(dest)));
         }
         if(result.isEmpty()&&missing.isEmpty())throw new IOException("Нет изменений");return result;
     }
     static void rename(Map<File,File> plan)throws IOException{
+        validate(plan);
         List<File> changed=new ArrayList<>();
         try{for(File f:plan.keySet()){Ops.check();Ops.move(f,plan.get(f));changed.add(f);}}
         catch(IOException e){

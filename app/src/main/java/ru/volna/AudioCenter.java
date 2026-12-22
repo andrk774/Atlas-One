@@ -258,8 +258,16 @@ final class AudioCenter extends Dialog {
             if(p.player==null||p.audio==null||tuning!=initial)return;
             AudioTuning other=new AudioTuning(s.prefs(),initial.route);other.preset(j);
             boolean[] accept={false};
+            double reference=Math.min(AudioTuning.energy(initial.bands),AudioTuning.energy(other.bands));
+            AudioTuning[] levels={new AudioTuning(s.prefs(),initial.route),new AudioTuning(s.prefs(),initial.route)};
+            for(int k=0;k<2;k++){
+                int[] source=k==0?initial.bands:other.bands;
+                int reduction=(int)Math.round(AudioTuning.energy(source)-reference);
+                for(int i=0;i<source.length;i++)levels[k].bands[i]=Math.max(-20,source[i]-reduction);
+            }
+            p.audio.setBands(levels[0]);
             AlertDialog dialog=new ru.tools.FieldDialog(s).setTitle("A / B • "+AudioTuning.NAMES[j])
-                .setMessage("A — текущий звук. B — выбранный пресет. "+(mark>=0?"При переключении повторяется фрагмент.":"Прямой эфир продолжается."))
+                .setMessage("A — текущий звук. B — выбранный пресет. Уровни приближённо выровнены по полосам. "+(mark>=0?"При переключении повторяется фрагмент.":"Прямой эфир продолжается."))
                 .setPositiveButton("Оставить B",(d,n)->{if(initial==tuning&&p.audio!=null){preset(j);accept[0]=true;}})
                 .setNeutralButton("Слушать B",null).setNegativeButton("Отмена",null).show();
             dialog.setOnDismissListener(d->{if(!accept[0]&&p.audio!=null&&tuning==initial&&p.player!=null)p.audio.setBands(initial);});
@@ -267,7 +275,7 @@ final class AudioCenter extends Dialog {
             dialog.getButton(-3).setOnClickListener(v->{
                 if(tuning!=initial||p.audio==null||p.player==null){dialog.dismiss();return;}
                 b[0]=!b[0];
-                if(!p.audio.setBands(b[0]?other:initial)){s.hint("Эквалайзер недоступен");dialog.dismiss();return;}
+                if(!p.audio.setBands(levels[b[0]?1:0])){s.hint("Эквалайзер недоступен");dialog.dismiss();return;}
                 if(mark>=0&&p.player.isSeekable())p.player.setTime(mark);
                 dialog.getButton(-3).setText(b[0]?"Слушать A":"Слушать B");
             });

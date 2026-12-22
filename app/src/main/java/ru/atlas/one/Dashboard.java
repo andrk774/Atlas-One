@@ -63,7 +63,19 @@ public final class Dashboard extends ru.tools.BackActivity {
     private void shortcuts(){
         boolean lock=LayoutProfiles.locked(prefs);
         new FieldDialog(this).setTitle("Рабочий стол • "+LayoutProfiles.NAMES[prefs.getInt("layout.active",0)])
-            .setItems(new String[]{"Сменить профиль",lock?"Разблокировать раскладку":"Заблокировать раскладку","Отменить изменение плиток","Избранное","Оформление и сетка","Сравнить два APK","Повторить изменение плиток"},(d,i)->{
+            .setItems(new String[]{"Сменить профиль",lock?"Разблокировать раскладку":"Заблокировать раскладку","Отменить изменение плиток","Избранное","Оформление и сетка","Сравнить два APK","Повторить изменение плиток","Начальная вкладка","Просмотр профиля","Переместить несколько плиток","Состояние устройства","Размер значков","Ночная палитра","Продолжить работу","Умная папка"},(d,i)->{
+                if(i==7)new FieldDialog(this).setTitle("При открытии • "+LayoutProfiles.NAMES[profile()])
+                    .setAdapter(new ChoiceList(new String[]{"Все разделы","Избранное","Недавние"}).selected(initialMode()),
+                    (x,n)->{prefs.edit().putInt("start.tab."+profile(),n).apply();mode=n;render();}).show();
+                if(i==8)new FieldDialog(this).setTitle("Посмотреть раскладку").setItems(LayoutProfiles.NAMES,(x,n)->profilePreview(n)).show();
+                if(i==9&&!blocked())bulkFolder();
+                if(i==13)continuation();
+                if(i==14&&!blocked())smart();
+                if(i==10)LocalHealth.open(this);
+                if(i==11)style("icon.size","Размер значков",new String[]{"Обычный","Мелкий","Крупный"});
+                if(i==12)new FieldDialog(this).setTitle("Ночная палитра").setItems(new String[]{"Вручную","Тёмная с 22 до 7","AMOLED с 22 до 7"},(x,k)->{
+                    prefs.edit().putInt("night.mode",k).remove("night.override").apply();recreate();
+                }).show();
                 if(i==6&&!blocked()){
                     if(LayoutProfiles.restore(prefs,-2))render();
                     else Toast.makeText(this,"Нет изменений для повтора",Toast.LENGTH_SHORT).show();
@@ -71,7 +83,7 @@ public final class Dashboard extends ru.tools.BackActivity {
                 if(i==0&&!blocked()){
                     int current=prefs.getInt("layout.active",0);
                     new FieldDialog(this).setTitle("Профиль рабочего стола").setAdapter(new ChoiceList(LayoutProfiles.NAMES).selected(current),(x,k)->{
-                        if(k!=current&&LayoutProfiles.restore(prefs,k)){editing=false;recreate();}
+                        if(k!=current&&LayoutProfiles.restore(prefs,k)){editing=false;TileWidget.refresh(this);recreate();}
                     }).show();
                 }
                 if(i==1){prefs.edit().putBoolean("layout.lock",!lock).apply();editing(false);}
@@ -108,8 +120,54 @@ public final class Dashboard extends ru.tools.BackActivity {
             t.setBackground(Design.tile(this,p,p.accent));sample.addView(t,FULL,WRAP);gap(sample,8);
         }
         new FieldDialog(this).setTitle("Предпросмотр • "+theme).setView(sample).setPositiveButton("Применить",(d,n)->{
-            prefs.edit().putString("theme",theme).putInt("font",font).putInt("accent",accent).apply();recreate();
+            prefs.edit().putString("theme",theme).putLong("night.override",OnePalette.boundary(java.util.Calendar.getInstance())).putInt("font",font).putInt("accent",accent).apply();recreate();
         }).setNegativeButton("Отмена",null).show();
+    }
+    private void continuation(){
+        String key="continue."+profile()+".";
+        Section[] types={Section.READER,Section.MEDIA};
+        String[] labels={"Последний документ","Последнее воспроизведение"};
+        List<String> menu=new ArrayList<>();List<Section> sections=new ArrayList<>();
+        for(int n=0;n<types.length;n++){
+            Section sec=types[n];
+            if(prefs.getBoolean(key+sec.name(),false)&&!prefs.getBoolean("hide."+sec.name(),false)){
+                sections.add(sec);menu.add(labels[n]);
+            }
+        }
+        menu.add("Настроить закреплённые разделы");
+        new FieldDialog(this).setTitle("Продолжить работу").setItems(menu.toArray(new String[0]),(d,i)->{
+            if(i==sections.size()){
+                boolean[] selected=new boolean[types.length];
+                for(int k=0;k<types.length;k++)selected[k]=prefs.getBoolean(key+types[k].name(),false);
+                new FieldDialog(this).setTitle("Закрепить на панели").setMultiChoiceItems(labels,selected,(x,k,v)->selected[k]=v)
+                  .setPositiveButton("Сохранить",(x,k)->{
+                     SharedPreferences.Editor e=prefs.edit();for(int n=0;n<types.length;n++)e.putBoolean(key+types[n].name(),selected[n]);
+                     e.apply();continuation();
+                  }).setNegativeButton("Отмена",null).show();
+            }else{
+                Section sec=sections.get(i);startActivity(new Intent(this,sec.screen).putExtra("recent",true));
+            }
+        }).show();
+    }
+    private void smart(){
+        String key="auto."+profile();
+        android.widget.EditText field=new android.widget.EditText(ru.tools.Fields.light(this));
+        field.setSingleLine();field.setHint("Например, файл");field.setText(prefs.getString(key,""));
+        new FieldDialog(this).setTitle("Умная папка").setMessage("Подбор по поисковому слову. Обычные папки сохраняют приоритет. Очистите слово, чтобы отключить подбор.")
+          .setView(field).setNegativeButton("Закрыть",null).setPositiveButton("Дальше",(x,n)->{
+            String filter=field.getText().toString().trim();
+            if(filter.length()>24){Toast.makeText(this,"Максимум 24 символа",Toast.LENGTH_SHORT).show();return;}
+            if(filter.isEmpty()){prefs.edit().remove(key).apply();render();return;}
+            List<Section> matches=new ArrayList<>();for(Section s:Section.values())if(s.matches(filter))matches.add(s);
+            boolean[] enabled=new boolean[matches.size()];String[] labels=new String[enabled.length];
+            for(int k=0;k<labels.length;k++){Section sec=matches.get(k);labels[k]=sec.label;enabled[k]=!prefs.getBoolean(key+"."+sec.name(),false);}
+            new FieldDialog(this).setTitle("Включить в подборку").setMultiChoiceItems(labels,enabled,(d,k,v)->enabled[k]=v)
+             .setNegativeButton("Отмена",null).setPositiveButton("Применить",(d,k)->{
+                SharedPreferences.Editor e=prefs.edit().putString(key,filter);
+                for(int j=0;j<enabled.length;j++)e.putBoolean(key+"."+matches.get(j).name(),!enabled[j]);
+                e.apply();render();
+             }).show();
+          }).show();
     }
     private void settings(){
         String[] modes={"Светлая","Тёмная","AMOLED","Системная"};
@@ -214,6 +272,21 @@ public final class Dashboard extends ru.tools.BackActivity {
     private LinearLayout.LayoutParams grow(){return new LinearLayout.LayoutParams(0,WRAP,1);}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        SharedPreferences boot=getSharedPreferences("home_start",0);
+        int failures=boot.getInt("failed",0);
+        if(failures>=3){
+            LinearLayout safe=new LinearLayout(this);safe.setOrientation(LinearLayout.VERTICAL);safe.setPadding(dp(24),dp(64),dp(24),dp(24));
+            TextView note=new TextView(this);note.setText("Безопасный запуск · три ошибки при открытии рабочего стола. Профили сохранены.");safe.addView(note);
+            android.widget.Button setup=new android.widget.Button(this);setup.setText("Открыть настройки Android");
+            setup.setOnClickListener(v->startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName()))));
+            safe.addView(setup);
+            android.widget.Button retry=new android.widget.Button(this);retry.setText("Обычный запуск");
+            retry.setOnClickListener(v->{boot.edit().remove("failed").apply();recreate();});safe.addView(retry);setContentView(safe);return;
+        }
+        try{setupHome(state);if(failures!=0)boot.edit().remove("failed").apply();}
+        catch(RuntimeException|LinkageError error){boot.edit().putInt("failed",failures+1).commit();throw error;}
+    }
+    private void setupHome(Bundle state){
         if(state!=null)returnTile=state.getString("focus.tile");
         if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)){
             ru.drive.DriveActivity.launch(this);finish();return;
@@ -223,6 +296,9 @@ public final class Dashboard extends ru.tools.BackActivity {
         colors=new OnePalette(this);colors.apply(this);
         BG=colors.window;CARD=colors.card;MINT=colors.accent;WHITE=colors.ink;MUTED=colors.muted;
         tiles=new HomeTiles(prefs);editor=new TileEditor(this,tiles,this::render);
+        displayedProfile=profile();
+        if(state!=null&&state.getInt("profile",displayedProfile)!=displayedProfile)state=null;
+        mode=initialMode();
         if(state!=null){mode=state.getInt("mode");editing=!LayoutProfiles.locked(prefs)&&state.getBoolean("editing");}
         int width=getResources().getConfiguration().screenWidthDp;
         float scale=getResources().getConfiguration().fontScale;
@@ -261,7 +337,6 @@ public final class Dashboard extends ru.tools.BackActivity {
         LinearLayout field=searchBox=row(false);
         field.addView(image(R.drawable.one_search,MUTED,12),dp(48),dp(48));
         search=new EditText(this);search.setBackground(null);search.setHint("Найти функцию");search.setHintTextColor(MUTED);
-        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);search.setOnEditorActionListener((v,id,e)->{if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(v.getWindowToken(),0);grid.requestFocus(View.FOCUS_DOWN);return true;});
         search.setTextSize(16);search.setTextColor(WHITE);search.setSingleLine(true);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);search.setMinHeight(dp(52));search.setPadding(0,0,0,0);
         field.addView(search,grow());
@@ -319,18 +394,34 @@ public final class Dashboard extends ru.tools.BackActivity {
             public void afterTextChanged(Editable s){render();}
         });
         search.setOnEditorActionListener((v,action,event)->{
-            if(action==EditorInfo.IME_ACTION_SEARCH&&visible.size()==1){open(visible.get(0));return true;}
+            if(action==EditorInfo.IME_ACTION_SEARCH){
+                getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(v.getWindowToken(),0);
+                if(visible.size()==1)open(visible.get(0));else grid.requestFocus(View.FOCUS_DOWN);
+                return true;
+            }
             return false;
         });
         setContentView(root);
         if(state!=null)search.setText(state.getString("query",""));
         render();content.requestFocus();
         if(getIntent().getBooleanExtra("customize",false)){getIntent().removeExtra("customize");settings();}
-        if(state!=null)body.post(()->body.scrollTo(0,state.getInt("scroll")));
+        if(state!=null){
+            int scroll=state.getInt("scroll");String anchor=state.getString("anchor");
+            body.post(()->{
+                View tile=anchor==null?null:grid.findViewWithTag(anchor);
+                if(tile==null){body.scrollTo(0,scroll);return;}
+                android.graphics.Rect r=new android.graphics.Rect();tile.getDrawingRect(r);body.offsetDescendantRectToMyCoords(tile,r);
+                body.scrollTo(0,Math.max(0,r.top-dp(8)));
+            });
+        }
     }
     @Override protected void onSaveInstanceState(Bundle b){
         super.onSaveInstanceState(b);
-        b.putString("focus.tile",returnTile);if(search!=null){b.putString("query",search.getText().toString());b.putInt("mode",mode);b.putBoolean("editing",editing);b.putInt("scroll",body.getScrollY());}
+        if(grid!=null)for(HomeTiles.Item it:tiles.items(visible,mode==0&&search.getText().toString().trim().isEmpty())){
+            View v=grid.findViewWithTag(it.tag());
+            if(v!=null&&v.getGlobalVisibleRect(new android.graphics.Rect())){b.putString("anchor",it.tag());break;}
+        }
+        b.putInt("profile",displayedProfile);b.putString("focus.tile",returnTile);if(search!=null){b.putString("query",search.getText().toString());b.putInt("mode",mode);b.putBoolean("editing",editing);b.putInt("scroll",body.getScrollY());}
     }
     protected void onNewIntent(Intent i){super.onNewIntent(i);if(i.getBooleanExtra("customize",false))settings();}
     private static final int IMPORT_PANEL=7531;
@@ -378,11 +469,69 @@ public final class Dashboard extends ru.tools.BackActivity {
         body.addView(ru.tools.Fields.note(this,"Lumen показывает шуточную анимацию без камеры. В автомобиле настраивайте воспроизведение на стоянке."));
         new ru.tools.FieldDialog(this).setTitle("Подробная информация").setView(body)
             .setPositiveButton("Понятно",null).setNeutralButton("Очистить недавние",(d,n)->{
-                prefs.edit().remove("recent").apply();render();
+                prefs.edit().remove(historyKey()).apply();render();
             }).show();
     }
+    int profile(){return prefs.getInt("layout.active",0);}
+    String historyKey(){return profile()==0?"recent":"recent."+profile();}
+    int initialMode(){return Math.max(0,Math.min(2,prefs.getInt("start.tab."+profile(),0)));}
+    private int displayedProfile;
+    private void bulkFolder(){
+        List<Section> list=order(prefs.getString("order",""));
+        list.removeIf(sec->prefs.getBoolean("hide."+sec.name(),false));
+        boolean[] checked=new boolean[list.size()];
+        new FieldDialog(this).setTitle("Выбрать плитки").setMultiChoiceItems(list.stream().map(sec->sec.label).toArray(String[]::new),checked,
+                (d,i,on)->checked[i]=on).setPositiveButton("Далее",(d,k)->{
+            List<Section> selected=new ArrayList<>();
+            for(int i=0;i<checked.length;i++)if(checked[i])selected.add(list.get(i));
+            if(selected.isEmpty())return;
+            EditText field=new EditText(ru.tools.Fields.light(this));field.setSingleLine();field.setHint("Пусто — убрать из папок");
+            field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
+            new FieldDialog(this).setTitle("Папка • "+selected.size()+" плиток").setView(field)
+                .setNegativeButton("Отмена",null).setPositiveButton("Переместить",(unused,button)->{
+                    if(blocked()||profile()!=displayedProfile)return;
+                    String name=field.getText().toString().trim();
+                    SharedPreferences.Editor change=LayoutProfiles.before(prefs);
+                    for(Section sec:selected)if(name.isEmpty())change.remove("folder."+sec.name());else change.putString("folder."+sec.name(),name);
+                    change.apply();render();
+                }).show();
+        }).setNegativeButton("Отмена",null).show();
+    }
+    void profilePreview(int destination){
+        try{
+            org.json.JSONObject o=new org.json.JSONObject(profile()==destination?LayoutProfiles.snapshot(prefs,true):prefs.getString("layout."+destination,"{}"));
+            ScrollView frame=new ScrollView(this);
+            LinearLayout mini=row(true);frame.addView(mini);
+            LinearLayout strip=null;int cells=0;
+            int count=Math.min(4,Math.max(1,columns));
+            for(Section sec:order(o.optString("order",""))){
+                if(o.optBoolean("hide."+sec.name()))continue;
+                String folder=o.optString("folder."+sec.name(),"");
+                if(cells++%count==0){strip=row(false);strip.setWeightSum(count);mini.addView(strip,FULL,WRAP);}
+                LinearLayout unit=row(true);unit.setGravity(Gravity.CENTER);unit.setPadding(dp(3),dp(6),dp(3),dp(9));
+                unit.addView(image(sec.icon,0xff006b60,4),dp(34),dp(34));
+                TextView label=text((o.optBoolean("pin."+sec.name())?"★ ":"")+sec.label+(folder.isEmpty()?"":"\n"+folder),12,0xff203752);
+                label.setGravity(Gravity.CENTER);unit.addView(label,FULL,WRAP);
+                strip.addView(unit,new LinearLayout.LayoutParams(0,WRAP,1));
+            }
+            new FieldDialog(this).setTitle(LayoutProfiles.NAMES[destination]).setView(frame).setNegativeButton("Закрыть",null)
+                .setPositiveButton("Переключиться",(d,i)->{if(!blocked()&&LayoutProfiles.restore(prefs,destination)){TileWidget.refresh(this);recreate();}}).show();
+        }catch(org.json.JSONException e){Toast.makeText(this,"Профиль недоступен",Toast.LENGTH_SHORT).show();}
+    }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
+        if(event.isCtrlPressed()&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_K&&prefs!=null){
+            if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0){
+                List<Section> list=order(prefs.getString("order",""));
+                list.removeIf(sec->prefs.getBoolean("hide."+sec.name(),false));
+                new FieldDialog(this).setTitle("Открыть раздел").setItems(list.stream().map(x->x.label).toArray(String[]::new),
+                    (d,n)->open(list.get(n))).setNegativeButton("Закрыть",null).show();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
     private List<String> recent(){
-        List<String> ids=new ArrayList<>(Arrays.asList(prefs.getString("recent","").split(",")));
+        List<String> ids=new ArrayList<>(Arrays.asList(prefs.getString(historyKey(),"").split(",")));
         ids.remove("");return ids;
     }
     private boolean pinned(Section s){return prefs.getBoolean("pin."+s.name(),false);}
@@ -396,12 +545,16 @@ public final class Dashboard extends ru.tools.BackActivity {
         try{
             startActivity(new Intent(this,s.screen));
             List<String> history=recent();history.remove(s.name());history.add(0,s.name());
-            prefs.edit().putString("recent",TextUtils.join(",",history)).apply();
+            prefs.edit().putString(historyKey(),TextUtils.join(",",history)).apply();
         }catch(ActivityNotFoundException e){Toast.makeText(this,"Раздел недоступен",Toast.LENGTH_SHORT).show();}
     }
+    private final android.os.Handler themeWatch=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable resetTheme=this::recreate;
+    @Override protected void onPause(){themeWatch.removeCallbacks(resetTheme);super.onPause();}
     @Override protected void onResume(){
         super.onResume();
         if(grid==null)return;
+        if(prefs.getInt("night.mode",0)>0)themeWatch.postDelayed(resetTheme,Math.max(500,OnePalette.boundary(java.util.Calendar.getInstance())-System.currentTimeMillis()+100));
         OnePalette fresh=new OnePalette(this);
         if(!palette.equals(prefs.getString("theme","Тёмная"))||fresh.accent!=colors.accent
                 ||fresh.window!=colors.window){recreate();return;}
@@ -412,7 +565,9 @@ public final class Dashboard extends ru.tools.BackActivity {
         }
     }
     private void openFolder(HomeTiles.Item item){
-        new FieldDialog(this).setTitle(item.folder)
+        int hidden=0;
+        for(Section sec:Section.values())if(item.folder.equals(tiles.folder(sec))&&prefs.getBoolean("hide."+sec.name(),false))hidden++;
+        new FieldDialog(this).setTitle(item.folder+(hidden>0?" · скрыто "+hidden:""))
             .setAdapter(editor.members(item),(d,i)->open(item.members.get(i)))
             .setNeutralButton("Избранное",(d,i)->{
                 String[] names=new String[item.members.size()];
@@ -488,7 +643,7 @@ public final class Dashboard extends ru.tools.BackActivity {
         inner.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         ImageView icon=image(group?R.drawable.atlas_folder:s.icon,Design.readable(tint,badge),10);
         icon.setBackground(Design.panel(this,badge,0,17));
-        inner.addView(icon,dp(48),dp(48));gap(inner,9);
+        int size=prefs.getInt("icon.size",0);int side=dp(size==1?40:size==2?56:48);inner.addView(icon,side,side);gap(inner,9);
         TextView name=text(item.label(),14,ink);name.setGravity(Gravity.CENTER);
         inner.addView(name,wide?WRAP:FULL,WRAP);card.addView(inner,new FrameLayout.LayoutParams(FULL,WRAP,Gravity.CENTER));
         if(group){

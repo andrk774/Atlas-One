@@ -237,6 +237,7 @@ public final class DriveActivity extends ru.tools.BackActivity {
             names.add("Добавить музыку");tasks.add(()->pick(101));
             names.add("Добавить аудиокнигу");tasks.add(()->pick(102));
             names.add("Добавить выпуск подкаста");tasks.add(()->pick(103));
+            names.add("Добавить лекцию");tasks.add(()->pick(105));
         }
         {
             names.add("Интернет-радио · HTTPS");tasks.add(()->network(false));
@@ -249,6 +250,7 @@ public final class DriveActivity extends ru.tools.BackActivity {
             }
         }
         if(Library.rows(settings(this)).length()>0){names.add("Убрать из коллекции");tasks.add(this::remove);}
+        new TripTools(this).options(names,tasks);
         names.add("Управление в автомобиле");tasks.add(()->new ru.tools.FieldDialog(this).setTitle("В дороге")
           .setMessage("Настраивайте коллекцию на стоянке. На экране автомобиля выберите приложение в списке источников звука. Для голосового поиска назовите запись. Кнопка воспроизведения продолжает с последнего места. Доступность команд зависит от магнитолы.")
           .setPositiveButton("Готово",null).show());
@@ -305,7 +307,7 @@ public final class DriveActivity extends ru.tools.BackActivity {
             ArrayList<String> answers=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if(answers!=null&&!answers.isEmpty())command(answers.get(0));return;
         }
-        if(code<101||code>104)return;
+        if(code<101||code>105)return;
         SharedPreferences store=settings(this);
         ArrayList<Uri> files=new ArrayList<>();ClipData clip=data.getClipData();
         if(clip!=null){for(int j=0;j<Math.min(clip.getItemCount(),MAX);j++)files.add(clip.getItemAt(j).getUri());}
@@ -321,9 +323,10 @@ public final class DriveActivity extends ru.tools.BackActivity {
                     store.edit().putString("text",uri.toString()).apply();return "Текст добавлен";
                 }
                 String type=getContentResolver().getType(uri);
-                if(type!=null&&type.startsWith("audio/"))entries.add(entry(title(this,uri),code==101?MUSIC:code==102?BOOK:POD,uri.toString()));
+                if(type!=null&&type.startsWith("audio/"))entries.add(entry(title(this,uri),code==101?MUSIC:code==102?BOOK:code==105?"Лекции":POD,uri.toString()));
             }catch(Exception ignored){}
             if(entries.isEmpty())throw new IOException();
+            if(code==102)entries.sort((a,b)->chapterOrder(a.optString(0),b.optString(0)));
             add(store,entries);return "Добавлено · "+entries.size();
         });
     }
@@ -337,10 +340,14 @@ public final class DriveActivity extends ru.tools.BackActivity {
                 String address=url.getText().toString().trim(),label=name.getText().toString().trim();
                 if(!link(address)||!rss&&label.isEmpty()){toast("Проверьте название и HTTPS-адрес");return;}
                 SharedPreferences store=settings(this);
-                async(()->{
+                java.util.function.IntConsumer load=limit->async(()->{
                     List<JSONArray> entries=rss?feed(address):Collections.singletonList(entry(label,LIVE,address));
-                    add(store,entries);return "Добавлено · "+entries.size();
+                    if(rss)store.edit().putInt("history/"+entries.get(0).optString(4),limit).apply();
+                    add(store,entries);return "Загружено • "+entries.size();
                 });
+                if(!rss)load.accept(0);
+                else new ru.tools.FieldDialog(this).setTitle("Выпусков в ленте • начатые останутся")
+                    .setItems(new String[]{"5","10","25","100"},(x,n)->load.accept(new int[]{5,10,25,100}[n])).show();
             }).show();
     }
 }

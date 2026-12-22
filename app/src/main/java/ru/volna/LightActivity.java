@@ -19,6 +19,12 @@ import ru.atlas.Lights;
 import ru.atlas.one.R;
 
 public final class LightActivity extends Screen {
+    public static java.util.List<String> localRooms(android.content.Context context){
+        LightStore store=new LightStore(context);
+        java.util.List<String> result=new java.util.ArrayList<>();
+        for(String id:store.rooms())result.add(store.label(id));
+        return result;
+    }
     static final int BT=2181,MIC=2182,VOICE=2183,PAIR=2184;
     final ExecutorService io=Executors.newSingleThreadExecutor(),reader=Executors.newSingleThreadExecutor();
     final Handler ui=new Handler(Looper.getMainLooper());
@@ -32,16 +38,61 @@ public final class LightActivity extends Screen {
     LightDial dial;
     TextView target,caption,percent,kelvin,fx,rate,report,apply,music,remote,presets,clock,status,mode;
     SeekBar brightness,temperature,speed;
-    View speedLine;
+    View speedLine,swatches;
+    TextView capabilities,gentleSwitch;
+    LightBatch undo;
+    boolean gentle(){return store.db.getBoolean("gentle/"+selected,false);}
+    boolean dimOnly(){return "DIM".equals(store.db.getString("features/"+selected,""));}
+    void features(){
+        if(!devices.single())return;
+        String id=selected;
+        choose("Возможности WLED • настройка вручную",new String[]{"Только яркость","RGB","RGBW • задать белый канал","Неизвестный профиль"},n->{
+            if(n==2){
+                ask("Белый канал • 0–255","Например, 120",s->{
+                    try{
+                        int value=Integer.parseInt(s);
+                        if(value<0||value>255)throw new NumberFormatException();
+                        store.db.edit().putString("features/"+id,"RGBW").putInt("white/"+id,value).apply();sync();
+                    }catch(NumberFormatException bad){hint("Введите число от 0 до 255");}
+                });return;
+            }
+            store.db.edit().putString("features/"+id,new String[]{"DIM","RGB","RGBW",""}[n]).apply();sync();
+        });
+    }
+    void toggleGentle(){
+        boolean enabled=!gentle();
+        store.db.edit().putBoolean("gentle/"+selected,enabled).apply();
+        stopMusic();latest=null;
+        if(enabled)scene=scene.effect(0);
+        sync();
+        if(enabled)info("Плавный свет","Для этого выбора доступны только ровный свет и изменение яркости до 10 процентных пунктов за раз. Передача на WLED требует чтения текущего уровня. Включение и выключение питания выполняется отдельно.");
+    }
+    void restore(){
+        LightBatch previous=undo;
+        if(previous==null||!previous.source.equals(selected)||gentle()){
+            hint("Нет данных для возврата или включён плавный режим");return;
+        }
+        confirm("Вернуть свет?","Вернём только считанные параметры WLED. Устройства без обратной связи пропускаются.","Вернуть",()->{
+            stopMusic();
+            run("Возврат света…",()->previous.restore(store,Lights::exchange),result->{
+                undo=null;mode.setText("Предпросмотр");hint(result);
+            });
+        });
+    }
     LinearLayout list;
     boolean visible,power=true,updating;
+    LightBatch latest;
+    boolean batchRunning;
     int generation;
     Runnable allowed;
     static final int PANEL=0xff192334,SOFT=0xff243044,ACCENT=0xff87ead5,TXT=0xfff6f7fc,NOTE=0xffb5c3d7;
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         store=new LightStore(this);devices=new LightDevices(this);tools=new LightTools(this);
-        selected=store.saved();scene=LightScene.restore(store.db.getString("preview",""));
+        String requested=getIntent().getStringExtra("atlas.local.room");
+        selected=requested!=null&&store.rooms().contains(LightStore.ROOM+requested)?LightStore.ROOM+requested:store.saved();
+        if(requested!=null&&!selected.equals(LightStore.ROOM+requested)){finish();return;}
+        scene=LightScene.restore(store.db.getString("preview",""));
         if(state!=null){
             power=state.getBoolean("power",true);devices.kind=state.getString("kind",LedBle.ELK);
         }
@@ -81,7 +132,7 @@ public final class LightActivity extends Screen {
             area.setContentDescription(names[i]);area.setFocusable(true);area.setOnClickListener(v->preview(scene.color(c).effect(0)));
             focus(area);area.setTag("swatch"+i);quick.addView(area,new LinearLayout.LayoutParams(0,dp(48),1));
         }
-        card.addView(quick,FULL,AUTO);
+        swatches=quick;card.addView(quick,FULL,AUTO);
         percent=metric(card,"Яркость");brightness=slider(card,1,100,n->preview(scene.brightness(n)));
         kelvin=metric(card,"Белый свет");temperature=slider(card,1900,10000,n->preview(scene.warmth(n)));
         kelvin.setOnClickListener(v->preview(scene.warmth(temperature.getProgress())));
@@ -100,10 +151,16 @@ public final class LightActivity extends Screen {
         speedLine=tempo;list.addView(tempo,FULL,AUTO);
         row("Умный дом  ·  Home Assistant и MQTT","home",()->startActivity(new android.content.Intent(this,ru.atlas.one.Hub.class).putExtra("home",true)));
         row("Мои сцены","saved",tools::favorites);
+        row("Вернуть считанное состояние WLED","undo",this::restore);
+        gentleSwitch=row("Плавный свет","gentle",this::toggleGentle);
+        capabilities=row("Возможности лампы","features",this::features);
         music=row("Светомузыка","music",this::music);
         row("Голос и ИИ","voice",tools::speech);
         section("Устройства");
         row("Ленты и комнаты","rooms",devices::manage);
+        row("Переименовать комнату","renameRoom",tools::renameRoom);
+        row("Найти ленту WLED по яркости","identify",tools::identify);
+        row("Потребление ленты","watts",tools::power);
         remote=row("ИК-пульт  ·  RGB 24","ir",tools::infrared);
         status=row("Состояние WLED","status",devices::state);
         presets=row("Сцены WLED и «Волна»","presets",devices::presets);
@@ -154,11 +211,25 @@ public final class LightActivity extends Screen {
         String sub=selected.isEmpty()?"Без подключения":LightStore.wled(selected)?"WLED  ·  "+selected:
             LedBle.valid(selected)?LedBle.profile(selected):"Устройств  ·  "+group.size();
         target.setText(store.label(selected)+"   ⌄\n"+sub);
+        String profile=store.db.getString("features/"+selected,"");
+        capabilities.setText(LightStore.wled(selected)?"Возможности • "+(dimOnly()?"только яркость":
+            profile.isEmpty()?"указать вручную":profile.equals("RGBW")?"RGBW • белый "+store.db.getInt("white/"+selected,0):profile):
+            LedBle.valid(selected)?"Bluetooth • RGB и яркость":"Настроить возможности отдельной WLED");
+        boolean color=!dimOnly();
+        for(View v:new View[]{dial,caption,swatches,temperature,kelvin})v.setVisibility(color?View.VISIBLE:View.GONE);
+        fx.setEnabled(color&&!gentle());
+        if(!color||gentle())scene=scene.effect(0);
+        gentleSwitch.setText("Плавный свет • "+(gentle()?"вкл":"выкл"));
         preview(scene);
         report.setText(selected.isEmpty()?"Предпросмотр на телефоне. Чтобы подключить ленту, нажмите «＋ Лента».":bt?"Bluetooth поддерживает ровный цвет. Белый передаётся как RGB.":"Проверьте цвет на экране и нажмите «Применить».");
     }
     void preview(LightScene next){
         if(live.get())stopMusic();
+        if(gentle()){
+            if(next.fx!=0){hint("Для эффектов сначала отключите плавный свет");return;}
+            next=next.brightness(Math.max(scene.level-10,Math.min(scene.level+10,next.level)));
+        }
+        if(dimOnly())next=next.effect(0);
         if(scene!=next&&report!=null&&!sending.get())report.setText(selected.isEmpty()?"Демо  ·  "+next.title():"Предпросмотр  ·  "+next.title());
         scene=next;power=true;updating=true;
         dial.update(scene,true);caption.setText(scene.kelvin==0?scene.hex():scene.kelvin+" К");
@@ -172,7 +243,7 @@ public final class LightActivity extends Screen {
         mode.setText("Предпросмотр");updating=false;
     }
     void select(String id){
-        stopMusic();generation++;selected=id;store.db.edit().putString("selected",id).apply();sync();
+        stopMusic();generation++;latest=null;selected=id;store.db.edit().putString("selected",id).apply();sync();
     }
     void confirm(String title,String text,String positive,Runnable yes){
         new ru.tools.FieldDialog(this).setTitle(title).setMessage(text).setNegativeButton("Отмена",null)
@@ -183,13 +254,18 @@ public final class LightActivity extends Screen {
     }
     void run(String activity,Callable<String> action,Consumer<String> success){
         if(!sending.compareAndSet(false,true)){hint("Дождитесь завершения команды");return;}
-        int seq=generation;report.setText(activity);apply.setEnabled(false);
+        int seq=generation;report.setText(activity);apply.setEnabled(batchRunning);
         io.execute(()->{
             String response=null;
             try{response=action.call();}catch(Exception ignored){}
             final String result=response;
             ui.post(()->{
-                sending.set(false);if(isDestroyed()||isFinishing())return;
+                sending.set(false);batchRunning=false;
+                if(isDestroyed()||isFinishing())return;
+                LightBatch pending=latest;latest=null;
+                if(visible&&pending!=null&&pending.source.equals(selected)&&pending.scene==scene){
+                    sendBatch(pending);return;
+                }
                 apply.setEnabled(true);
                 if(seq!=generation||!visible)return;
                 if(result==null){report.setText("Нет результата. Проверьте подключение и параметры.");hint("Не удалось выполнить команду");}
@@ -215,13 +291,19 @@ public final class LightActivity extends Screen {
             info("В группе есть Bluetooth","Выберите «Ровный свет» или переключитесь на ленту WLED. Команда не отправлена.");return;
         }
         LightBatch batch=new LightBatch(source,group,action,snapshot);
+        int epoch=generation;
+        batch.progress=message->ui.post(()->{if(epoch==generation&&visible&&batchRunning&&latest==null)report.setText(message);});
         if(ble)requestBlue(()->sendBatch(batch));else sendBatch(batch);
     }
     private void sendBatch(LightBatch batch){
         if(!selected.equals(batch.source)||scene!=batch.scene){
             hint("Получатель или сцена изменились. Проверьте предпросмотр.");return;
         }
+        if(batchRunning){latest=batch;report.setText("Далее • "+batch.scene.title());return;}
+        if(sending.get()){hint("Дождитесь завершения команды");return;}
+        batchRunning=true;
         run("Отправляем и проверяем состояние…",()->batch.run(getApplicationContext(),store,Lights::exchange),text->{
+            if(batch.action==LedBle.APPLY)undo=batch;
             if(scene==batch.scene){
                 if(batch.confirmed()){power=batch.action!=LedBle.OFF;dial.update(scene,power);}
                 mode.setText(batch.confirmed()?"Подтверждено":"Предпросмотр");
@@ -233,6 +315,7 @@ public final class LightActivity extends Screen {
     }
     void music(){
         if(live.get()){stopMusic();return;}
+        if(gentle()||dimOnly()){hint("Светомузыка недоступна в этом профиле");return;}
         if(!selected.isEmpty()&&!LightStore.wled(selected)){info("Светомузыка","Выберите одну ленту WLED или демо-ленту.");return;}
         confirm("Светомузыка","Микрофон определяет удары музыки, пока экран открыт. Звук не сохраняется и не отправляется. Цвет будет меняться в такт. Возможны вспышки. После остановки останется последний цвет.","Начать",()->{
             if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)startMusic();
@@ -240,11 +323,11 @@ public final class LightActivity extends Screen {
         });
     }
     private void startMusic(){
-        if(isDestroyed()||isFinishing())return;
+        if(!visible||isDestroyed()||isFinishing())return;
         if(live.get()||sending.get()){hint("Дождитесь завершения команды");return;}
         String endpoint=selected;
         AtomicBoolean active=new AtomicBoolean(true);live=active;
-        music.setText("■  Остановить микрофон");hint("Светомузыка включена");
+        music.setText("■  Остановить микрофон");hint("Первая секунда • настройка по фоновому шуму");
         ((ScrollView)list.getParent()).smoothScrollTo(0,0);
         mode.setText("■ Стоп");mode.setOnClickListener(v->stopMusic());
         reader.execute(()->{
@@ -253,12 +336,15 @@ public final class LightActivity extends Screen {
                 detector.listen(active,()->ui.post(()->{
                     if(!active.get()||!visible)return;
                     float hue=(SystemClock.elapsedRealtime()%4900L)*360/4900f;
-                    LightScene color=scene.color(Color.HSVToColor(new float[]{hue,.85f,1})).effect(0);
+                    int level=scene.level;
+                    if(detector.alternate)level=Math.max(1,level*2/3);
+                    detector.alternate=!detector.alternate;
+                    LightScene color=scene.color(Color.HSVToColor(new float[]{hue,.85f,1})).effect(0).brightness(level);
                     dial.update(color,true);dial.pulse();mode.setText("■ Стоп");
                     if(endpoint.isEmpty()||!sending.compareAndSet(false,true))return;
                     io.execute(()->{
                         try{
-                            if(active.get()&&store.devices().contains(endpoint))Lights.exchange(endpoint,color.wled());
+                            if(store.devices().contains(endpoint)&&active.get())Lights.exchange(endpoint,color.wled());
                             else active.set(false);
                         }catch(Exception error){
                             ui.post(()->{if(live==active&&active.get()){stopMusic();hint("Связь с WLED потеряна");}});
@@ -294,11 +380,11 @@ public final class LightActivity extends Screen {
     @Override protected void onStart(){super.onStart();visible=true;}
     @Override protected void onPause(){stopMusic();super.onPause();}
     @Override protected void onStop(){
-        visible=false;generation++;
+        visible=false;stopMusic();generation++;latest=null;
         try{store.db.edit().putString("preview",scene.json().toString()).apply();}catch(JSONException ignored){}
         super.onStop();
     }
     @Override protected void onDestroy(){
-        io.shutdownNow();reader.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();
+        visible=false;stopMusic();io.shutdownNow();reader.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();
     }
 }

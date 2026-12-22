@@ -37,7 +37,11 @@ final class TripBundle {
                     .setMessage(v.summary+"\n\nПри открытии текущий маршрут перейдёт в резерв.")
                     .setPositiveButton("Открыть маршрут",(d,k)->{
                         h.finishNote();h.releaseAudio();
-                        h.put("previous",h.stops.toString());h.stops=v.stops;h.store();
+                        String before=h.stops.toString(),next=v.stops.toString();
+                        if(!h.prefs.edit().putString("previous",before).putString("route",next).commit()){
+                            h.say("Не удалось подтвердить сохранение. Проверьте место на устройстве.");return;
+                        }
+                        h.stops=v.stops;h.refresh();
                     }).setNegativeButton("Закрыть",null).show());return;
             }
             if(i==3){h.save("Atlas-Trip.zip","application/zip",EXPORT);return;}
@@ -72,12 +76,10 @@ final class TripBundle {
             }
             if(zip.getEntry("local.osm")==null)return new SavedTrip(list,out+"\n\nНет карты .osm. Доступны точки и GPX.");
             try(InputStream in=zip.getInputStream(zip.getEntry("local.osm"))){
-                JSONArray a=list.getJSONArray(0),b=list.getJSONArray(list.length()-1);
                 FootPaths graph=FootPaths.read(in);
                 if(graph.map.isEmpty())throw new IOException("Нет узлов OSM. Проверьте карту.");
                 try{
-                    out.append("\n\nПешком от первой до последней точки\n").append(graph.route(
-                        new double[]{a.getDouble(1),a.getDouble(2)},new double[]{b.getDouble(1),b.getDouble(2)}));
+                    out.append("\n\nПешком через остановки\n").append(graph.via(list));
                 }catch(IOException outside){out.append("Пеший маршрут недоступен • ").append(outside.getMessage());}
                 return new SavedTrip(list,out.toString());
             }

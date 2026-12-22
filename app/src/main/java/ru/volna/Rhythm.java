@@ -44,7 +44,8 @@ final class Rhythm {
                 if(!active||owner.hidden||owner.background)return;
                 int level=brightness(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),owner.prefs().getInt("beatNight",45));
                 if(!lights.devices().contains(ip))throw new IllegalStateException();
-                ru.atlas.Lights.exchange(ip,new LightScene(color,level,0,0,50).wled());
+                org.json.JSONObject request=new LightScene(color,level,0,0,50).wled();
+                if(active&&!Thread.currentThread().isInterrupted())ru.atlas.Lights.exchange(ip,request);
             }catch(Exception e){
                 owner.runOnUiThread(()->{
                     if(!active||owner.isDestroyed()||owner.audio.rhythm!=this)return;

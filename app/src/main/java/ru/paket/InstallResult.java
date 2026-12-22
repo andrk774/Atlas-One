@@ -28,6 +28,15 @@ public class InstallResult extends BroadcastReceiver {
             Intent confirm=androidx.core.content.IntentCompat.getParcelableExtra(i,Intent.EXTRA_INTENT,Intent.class);
             if(confirm!=null)try{c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;}catch(Exception ignored){}
         }
-        String msg=explain(status);log(c,msg);Toast.makeText(c,msg,Toast.LENGTH_LONG).show();
+        boolean promptFailed=status==PackageInstaller.STATUS_PENDING_USER_ACTION;
+        if(promptFailed||status==PackageInstaller.STATUS_FAILURE_ABORTED){
+            int id=i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,-1);
+            if(id>=0)try{
+                PackageInstaller pi=c.getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionInfo info=pi.getSessionInfo(id);
+                if(info!=null&&c.getPackageName().equals(info.getInstallerPackageName()))pi.abandonSession(id);
+            }catch(RuntimeException ignored){ /* Android may have removed the session already. */ }
+        }
+        String msg=promptFailed?"Не удалось открыть подтверждение Android. Повторите установку.":explain(status);log(c,msg);Toast.makeText(c,msg,Toast.LENGTH_LONG).show();
     }
 }

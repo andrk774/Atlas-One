@@ -48,7 +48,7 @@ public class Guard extends Application implements Application.ActivityLifecycleC
         if(Hub.prefs(a).getBoolean("lock",false))a.findViewById(android.R.id.content).setVisibility(View.INVISIBLE);
     }
     public void onActivityDestroyed(Activity a){unlocked.remove(a);asking.remove(a);}
-    public void onActivityPaused(Activity a){}
-    public void onActivityResumed(Activity a){}
+    public void onActivityPaused(Activity a){ru.atlas.one.LocalHealth.leave(a);}
+    public void onActivityResumed(Activity a){ru.atlas.one.LocalHealth.enter(a);}
     public void onActivitySaveInstanceState(Activity a,Bundle b){}
 }

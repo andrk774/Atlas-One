@@ -85,7 +85,29 @@ final class Toc {
             if(!own.contains(best)&&!(best==0&&own.isEmpty()))return false;
         }return true;
     }
-    Set<String> choose(byte[] bytes)throws Exception{
+    static Toc simulation(String abi,String density,String language,int sdk)throws IOException{
+        if(Arrays.asList(ABI).indexOf(abi)<=0)throw new IOException("Неизвестная ABI");
+        if(!density.matches("[1-9][0-9]{1,3}"))throw new IOException("Укажите плотность в dpi");
+        String tag=language.toLowerCase(Locale.ROOT);
+        if(!tag.matches("[a-z]{2,3}"))throw new IOException("Укажите код языка, например ru");
+        return new Toc(sdk,Integer.parseInt(density),Collections.singletonList(abi),Collections.singletonList(tag));
+    }
+    private String explain(Node target)throws IOException{
+        List<String> reasons=new ArrayList<>();
+        for(int id:new TreeSet<>(target.fields.keySet())){
+            if(id==1)reasons.add("ABI "+String.join(", ",abis));
+            if(id==3)reasons.add("язык "+String.join(", ",langs));
+            if(id==4){
+                List<String> density=new ArrayList<>();
+                for(byte[] value:target.node(id).list(1))density.add(String.valueOf(value(value,3)));
+                reasons.add((density.isEmpty()?"резервная плотность":String.join("/",density)+" dpi")+" для "+dpi+" dpi");
+            }
+            if(id==5)reasons.add("Android API "+sdk);
+        }
+        return reasons.isEmpty()?"общая часть модуля":String.join(" • ",reasons);
+    }
+    Set<String> choose(byte[] bytes)throws Exception{return choose(bytes,null);}
+    Set<String> choose(byte[] bytes,Map<String,String> reasons)throws Exception{
         Node root=new Node(bytes);Set<String> output=new TreeSet<>();int matches=0;
         if(!root.list(3).isEmpty())throw new IOException("Наборы ресурсов");
         for(byte[] raw:root.list(1)){
@@ -98,7 +120,12 @@ final class Toc {
                 for(byte[] file:group.list(2)){
                     Node desc=new Node(file);
                     if(desc.list(3).isEmpty()&&desc.list(4).isEmpty())throw new IOException("Особый формат");
-                    if(match(desc.node(1),false))output.add(desc.str(2));
+                    Node target=desc.node(1);
+                    if(match(target,false)){
+                        String name=desc.str(2);
+                        output.add(name);
+                        if(reasons!=null)reasons.put(name,explain(target));
+                    }
                 }
             }
         }

@@ -46,4 +46,10 @@ public class MobileBudgetTest {
         MobileBudget.add(prefs,1,2,now);
         assertEquals(19,MobileBudget.used(prefs));
     }
+
+    @Test public void calendarEndOfMonth(){
+        org.junit.Assert.assertEquals("2024-02-29",MobileBudget.next(LocalDate.of(2024,2,10),31).toString());
+        org.junit.Assert.assertEquals("2025-02-28",MobileBudget.next(LocalDate.of(2025,2,10),31).toString());
+        org.junit.Assert.assertEquals("2026-04-30",MobileBudget.next(LocalDate.of(2026,4,10),31).toString());
+    }
 }

@@ -32,7 +32,7 @@ final class Remote implements Tools.Connection {
         if(base.query()!=null||base.fragment()!=null)throw new IOException("Укажите адрес сервера без параметров");
         this.qb=qb;
         auth=qb||user.isEmpty()?null:Credentials.basic(user,password,StandardCharsets.UTF_8);
-        client=builder.followRedirects(false).cookieJar(new CookieJar(){
+        client=builder.retryOnConnectionFailure(false).followRedirects(false).cookieJar(new CookieJar(){
             public void saveFromResponse(HttpUrl u,List<Cookie> found){
                 for(Cookie v:found){cookies.removeIf(c->c.name().equals(v.name()));cookies.add(v);}
             }
@@ -92,6 +92,31 @@ final class Remote implements Tools.Connection {
             catch(IOException err){if(!String.valueOf(err.getMessage()).startsWith("HTTP 404."))throw err;modern=false;}
         }
         query(resume?"torrents/resume":"torrents/pause",form);
+    }
+    static String infoHash(String magnet)throws IOException{
+        java.util.regex.Matcher hash=java.util.regex.Pattern.compile("(?i)[?&]xt=urn:bt(?:ih:([0-9a-f]{40})|mh:1220([0-9a-f]{64}))(?:&|$)").matcher(magnet);
+        if(!hash.find())throw new IOException("Для проверки повтора нужен идентификатор раздачи в формате HEX");
+        return (hash.group(1)==null?hash.group(2):hash.group(1)).toLowerCase(Locale.ROOT);
+    }
+    private boolean contains(String id)throws Exception{
+        JSONArray rows=qb?new JSONArray(query("torrents/info?hashes="+id,null)):
+            rpc("torrent-get",new JSONObject().put("fields",new JSONArray().put("hashString")).put("ids",new JSONArray().put(id))).getJSONArray("torrents");
+        for(int i=0;i<rows.length();i++)if(id.equalsIgnoreCase(rows.getJSONObject(i).optString(qb?"hash":"hashString")))return true;
+        return false;
+    }
+    synchronized void submit(String magnet)throws Exception{
+        String id=infoHash(magnet);
+        if(contains(id))return;
+        try{add(magnet);}catch(IOException interrupted){
+            if(!contains(id))throw interrupted;
+        }
+    }
+    String capabilities(){
+        String name=qb?"qBittorrent":"Transmission";
+        try{
+            String version=qb?query("app/webapiVersion",null).trim():rpc("session-get",new JSONObject()).getString("rpc-version");
+            return name+" • API "+version+" • старт, пауза, magnet";
+        }catch(Exception unknown){return name+" • версия API не определена";}
     }
     void add(String magnet)throws Exception{
         if(!magnet.startsWith("magnet:?")||magnet.length()>16384||magnet.contains("\n")||magnet.contains("\r"))throw new IOException("Нужна одна magnet-ссылка");

@@ -37,6 +37,14 @@ public final class Robot36 {
     final int[] pixels; final float[] history; int origin;
     final Listener listener;
     int n,sync,pos=-1,last=-1;
+    final StringBuilder gaps=new StringBuilder();
+    int losses;
+    void measureSync(int tick){
+        if(last>=0&&tick-last>samples((mode.sync+mode.length)*1.45)){
+            losses++;
+            if(losses<=10)gaps.append(String.format(java.util.Locale.getDefault(),"\n%.2f–%.2f с · перед строкой %d",last/(double)rate,tick/(double)rate,rows+1));
+        }
+    }
     double[] y0,cr;
     public Robot36(int hz,Listener listener){this(hz,listener,Mode.R36);}
     public Robot36(int hz,Listener listener,Mode mode){
@@ -71,6 +79,7 @@ public final class Robot36 {
         if(hz>1070&&hz<1350)sync++;
         else{
             if(sync>=samples(mode.sync*.68)&&sync<=samples(mode.sync*1.32)&&(last<0||n-last>samples((mode.sync+mode.length)*.94))){
+                measureSync(n);
                 if(last>=0&&n-last>samples(185))cr=null;
                 pos=0;last=n;origin=n;
                 if(mode.scottie()&&n<samples(2*mode.scan+10.5))pos=-1;

@@ -19,8 +19,8 @@ android {
         if (armOnly) { ndk { abiFilters 'arm64-v8a' } }
         minSdk 26
         targetSdk 35
-        versionCode 37
-        versionName "0.33-preview"
+        versionCode 38
+        versionName "0.34-preview"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11

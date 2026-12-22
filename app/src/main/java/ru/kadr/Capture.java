@@ -21,9 +21,66 @@ public class Capture extends Service {
     static long since,elapsed;
     final Handler handler=new Handler(Looper.getMainLooper());
     MediaProjection projection;VirtualDisplay display;MediaRecorder encoder;
-    Surface surface;File temp,result;boolean stopping,mic,bubble;
+    final java.util.List<File> parts=new java.util.ArrayList<>();
+    final java.util.List<Long> boundaries=new java.util.ArrayList<>();
+    File pendingPart;
+    void info(int code){
+        if(stopping)return;
+        if(code==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED){finish("Достигнут предел размера файла");return;}
+        if(code==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING&&pendingPart==null&&!internal&&!test){
+            try{
+                pendingPart=File.createTempFile("capture-",".part",temp.getParentFile());
+                encoder.setNextOutputFile(pendingPart);
+            }catch(Exception unavailable){
+                if(pendingPart!=null&&pendingPart.length()==0)pendingPart.delete();
+                pendingPart=null;toast("Следующая часть недоступна. Запись остановится по размеру.");
+            }
+        }else if(code==MediaRecorder.MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED&&pendingPart!=null){
+            parts.add(pendingPart);pendingPart=null;
+            boundaries.add(elapsed+(paused?0:Math.max(0,SystemClock.elapsedRealtime()-since)));
+            toast("Часть "+(parts.size()+1));
+        }
+    }
+    String publishParts(boolean recorded){
+        if(pendingPart!=null){
+            if(pendingPart.length()>0)parts.add(pendingPart);
+            else pendingPart.delete();
+        }
+        if(parts.isEmpty())return "";
+        long total=0;
+        StringBuilder timing=new StringBuilder("Часть 1");
+        int saved=0;
+        for(int i=0;i<=parts.size();i++){
+            File part=i==0?temp:parts.get(i-1);
+            if(part==null)continue;
+            try{
+                long duration=RecordingCheck.videoDuration(part)/1000;
+                if(duration<=0)continue;
+                total+=duration;
+                timing.append(" • ").append(duration).append(" мс");
+                if(i<boundaries.size())timing.append("\nГраница ").append(boundaries.get(i)).append(" мс • расхождение ")
+                    .append(boundaries.get(i)-total).append(" мс\nЧасть ").append(i+2);
+                if(i>0&&recorded&&RecordingCheck.verified(RecordingCheck.inspect(part,mic))){
+                    File next=new File(part.getParentFile(),"Kadr-"+(Long.parseLong(result.getName().substring(5,result.getName().length()-4))+i)+".mp4");
+                    if(!next.exists()&&part.renameTo(next))saved++;
+                }
+            }catch(Exception ignored){}
+        }
+        return "\nДополнительные части • "+saved+" из "+parts.size()+"\n"+timing+"\nГраницы оценены по времени уведомления кодека.";
+    }
+    Surface surface;File temp,result;volatile boolean stopping;
+    boolean mic,bubble,ownsCapture;
+    String streamTicket;
+    static volatile long sessionId;
+    static Intent command(Context context,String action){
+        return new Intent(context,Capture.class).setAction(action).putExtra("recording",sessionId);
+    }
     WindowManager wm;TextView floating;
     Mix mix;Layers layers;Live live;boolean internal,front;int limit;long nextDiskCheck;
+    @Override public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        if(layers!=null&&!stopping)layers.rotate();
+    }
     public IBinder onBind(Intent i){return null;}
     // Activity and service callbacks are dispatched on the main thread.
     private static final java.util.Set<Runnable> screens=new java.util.HashSet<>();
@@ -37,7 +94,7 @@ public class Capture extends Service {
         return String.format(Locale.ROOT,"%02d:%02d:%02d",s/3600,s/60%60,s%60);
     }
     PendingIntent control(String cmd,int request){
-        return PendingIntent.getService(this,request,new Intent(this,Capture.class).setAction(cmd),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        return PendingIntent.getService(this,request,command(this,cmd),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_CANCEL_CURRENT);
     }
     Notification notice(){
         Notification.Builder b=new Notification.Builder(this,"screen").setSmallIcon(android.R.drawable.presence_video_online)
@@ -46,7 +103,7 @@ public class Capture extends Service {
         if(started&&!stopping&&live==null&&(layers==null||getSharedPreferences("capture",0).getBoolean("momentAction",false)))
             b.addAction(new Notification.Action.Builder(null,"Момент",control("moment",5)).build());
         else if(started&&!stopping&&layers!=null)b.addAction(new Notification.Action.Builder(null,"Перо",control("draw",4)).build());if(started&&!stopping&&live==null)b.addAction(new Notification.Action.Builder(null,paused?"Продолжить":"Пауза",control("pause",1)).build());
-        b.addAction(new Notification.Action.Builder(null,"Стоп",control("stop",2)).build());return b.build();
+        if(!stopping)b.addAction(new Notification.Action.Builder(null,"Стоп",control("stop",2)).build());return b.build();
     }
     void update(){
         changed();
@@ -56,6 +113,10 @@ public class Capture extends Service {
     public int onStartCommand(Intent i,int flags,int id){
         if(i==null){stopSelf();return START_NOT_STICKY;}
         String action=i.getAction();
+        if(!"start".equals(action)&&(!running||stopping||i.getLongExtra("recording",sessionId)!=sessionId)){
+            if(!running)stopSelf(id);
+            return START_NOT_STICKY;
+        }
         try{
             if("refreshNotice".equals(action)){if(started&&!stopping)update();else if(!running)stopSelf(id);return START_NOT_STICKY;}
             if("moment".equals(action)){
@@ -79,7 +140,7 @@ public class Capture extends Service {
                 return START_NOT_STICKY;
             }
             if(running||stopping)return START_NOT_STICKY;
-            interrupted=null;running=true;paused=started=false;elapsed=0;state="Подготовка";changed();
+            streamTicket=i.getStringExtra("stream");ownsCapture=true;sessionId=SystemClock.elapsedRealtimeNanos();interrupted=null;running=true;paused=started=false;elapsed=0;state="Подготовка";changed();
             test=i.getBooleanExtra("test",false);front=i.getBooleanExtra("front",false);internal=i.getBooleanExtra("internal",false);mic=i.getBooleanExtra("mic",false);bubble=i.getBooleanExtra("bubble",false);limit=i.getIntExtra("limit",0);
             NotificationManager nm=getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel("screen","Управление записью",NotificationManager.IMPORTANCE_LOW));
@@ -106,7 +167,7 @@ public class Capture extends Service {
             if(seconds>0){state="Старт через "+seconds+" с";update();handler.postDelayed(()->countdown(i,seconds-1),1000);return;}
             if(i.getStringExtra("stream")!=null){
                 live=new Live();int x=i.getIntExtra("width",480),y=i.getIntExtra("height",854);double scale=Math.min(1,854.0/Math.max(x,y));
-                live.start(this,i.getStringExtra("stream"),(int)(x*scale)/2*2,(int)(y*scale)/2*2);
+                live.start(this,Live.take(i.getStringExtra("stream")),(int)(x*scale)/2*2,(int)(y*scale)/2*2);
                 started=true;since=SystemClock.elapsedRealtime();state="Эфир RTMP";update();
                 if(limit>0)handler.postDelayed(()->finish(null),limit*60000L);
                 return;
@@ -135,7 +196,9 @@ public class Capture extends Service {
             if(mic&&!internal){encoder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);encoder.setAudioSamplingRate(44100);encoder.setAudioEncodingBitRate(128000);}
             encoder.setOutputFile(temp.getPath());
             encoder.setOnErrorListener((r,a,b)->finish(temp.getUsableSpace()<(40L<<20)?"Мало свободного места":"Ошибка кодирования"));
-            encoder.setOnInfoListener((r,a,b)->{if(a==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)finish("Достигнут предел размера файла");});
+            int split=config.getInt("splitMb",0);
+            if(split>=64&&!internal&&!test)encoder.setMaxFileSize((long)split<<20);
+            encoder.setOnInfoListener((r,a,b)->info(a));
             encoder.prepare();surface=encoder.getSurface();
             display=projection.createVirtualDisplay("Kadr",w,h,getResources().getDisplayMetrics().densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,surface,null,handler);
@@ -185,8 +248,9 @@ public class Capture extends Service {
         if(!saved)return prefix+"Ошибка сохранения";
         return prefix+(reason==null?"Запись сохранена":"Сохранена часть записи")+(sound?"":" без звука");
     }
-    void finish(String error){
+    synchronized void finish(String error){
         if(stopping)return;stopping=true;handler.removeCallbacksAndMessages(null);
+        Live.take(streamTicket);streamTicket=null;
         boolean recorded=started;
         if(recorded&&!paused)elapsed+=Math.max(0,SystemClock.elapsedRealtime()-since);
         started=false;
@@ -210,6 +274,8 @@ public class Capture extends Service {
         if(display!=null)try{display.release();}catch(RuntimeException ignored){}
         if(surface!=null)try{surface.release();}catch(RuntimeException ignored){}
         if(projection!=null)try{projection.stop();}catch(RuntimeException ignored){}
+        String partsReport=publishParts(recorded);
+        if(!valid&&!parts.isEmpty()&&temp!=null&&temp.length()>0)valid=true;
         if(!valid||temp==null||temp.length()==0){
             if(mix!=null)mix.pcm.delete();
             if(temp!=null&&temp.length()==0)temp.delete();
@@ -254,7 +320,7 @@ public class Capture extends Service {
                 trialDetails+=measured[0]>0?"\nДля следующей записи снижена нагрузка. Статичный экран может давать мало кадров. Повторите пробу в движении.":"\nОграничение по пробе снято.";
             }
         }
-        complete(saved,saveMessage(error,saved,mix==null||mixed)+(issue.isEmpty()?"":" • "+issue),error!=null);
+        complete(saved,saveMessage(error,saved,mix==null||mixed)+(issue.isEmpty()?"":" • "+issue)+partsReport,error!=null);
     }
     private void complete(boolean saved,String message){
         complete(saved,message,false);
@@ -269,5 +335,5 @@ public class Capture extends Service {
             stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
         });
     }
-    public void onDestroy(){if(!stopping)finish(null);super.onDestroy();}
+    public void onDestroy(){if(ownsCapture&&!stopping)finish(null);super.onDestroy();}
 }

@@ -203,6 +203,59 @@ public final class Studio extends ru.tools.BackActivity {
         super.onRequestPermissionsResult(id,permissions,grants);
         if(id==511)emit("info",grants.length>0&&grants[0]==0?"Доступ разрешён. Повторите действие в меню.":"Нет доступа к Termux");
     }
+    static List<String> missingLocal(Map<String,String> files){
+        Set<String> missing=new TreeSet<>();
+        java.util.regex.Pattern local=java.util.regex.Pattern.compile("(?i)(?:\\b(?:src|href)\\s*=\\s*|url\\(\\s*)[\"']?([^\"'?#)\\s]+)");
+        for(Map.Entry<String,String> item:files.entrySet()){
+            String path=item.getKey();
+            if(!path.matches("(?i).*[.](html?|css|svg)$"))continue;
+            java.util.regex.Matcher m=local.matcher(item.getValue());
+            while(m.find()){
+                String ref=m.group(1);
+                if(ref.startsWith("//")||ref.contains(":"))continue;
+                String dir=path.substring(0,path.lastIndexOf('/')+1);
+                String resolved=java.nio.file.Paths.get(ref.startsWith("/")?ref.substring(1):dir+ref).normalize().toString();
+                if(!files.containsKey(resolved))missing.add(resolved);
+                if(missing.size()>=100)break;
+            }
+        }
+        return new ArrayList<>(missing);
+    }
+    private void review(String name,JSONObject files,boolean dirty)throws Exception{
+        Map<String,String> contents=new LinkedHashMap<>();
+        for(Iterator<String> it=files.keys();it.hasNext();){
+            String path=it.next();contents.put(path,files.getString(path));
+        }
+        String[] labels=contents.keySet().toArray(new String[0]);
+        boolean[] selected=new boolean[labels.length];Arrays.fill(selected,true);
+        long[] sizes=new long[labels.length];long total=0;
+        for(int i=0;i<labels.length;i++){sizes[i]=contents.get(labels[i]).getBytes(UTF).length;total+=sizes[i];}
+        List<String> missing=missingLocal(contents);
+        long[] bytes={total};
+        runOnUiThread(()->{
+            if(isDestroyed()||isFinishing())return;
+            TextView summary=ru.tools.Fields.note(this,"");
+            Runnable refresh=()->summary.setText("Незаписанные изменения • "+(dirty?"есть":"нет")+"\nТексты • "+bytes[0]+" Б"+
+                "\nОтсутствующие ссылки HTML/CSS • "+missing.size()+(missing.isEmpty()?"":"\n"+String.join("\n",missing.subList(0,Math.min(3,missing.size())))));
+            refresh.run();
+            new ru.tools.FieldDialog(this).setTitle("Проверка проекта").setView(summary)
+                .setMultiChoiceItems(labels,selected,(d,i,on)->{selected[i]=on;bytes[0]+=on?sizes[i]:-sizes[i];refresh.run();})
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Создать ZIP",(d,n)->work.submit(()->{
+                    try{
+                        JSONObject subset=new JSONObject();
+                        for(int i=0;i<labels.length;i++)if(selected[i])subset.put(labels[i],contents.get(labels[i]));
+                        if(subset.length()==0){emit("error","Выберите файлы проекта");return;}
+                        byte[] zipped=archive(subset);
+                        runOnUiThread(()->{
+                            if(isDestroyed()||isFinishing())return;
+                            pending=zipped;
+                            choose(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE,name),2);
+                        });
+                    }catch(Exception e){emit("error","Не удалось создать архив. Проверьте имена файлов");}
+                })).show();
+        });
+    }
     public final class Api {
         @JavascriptInterface public String lastBuild(){
             SharedPreferences p=BuildReply.store(Studio.this);
@@ -277,8 +330,16 @@ public final class Studio extends ru.tools.BackActivity {
         @JavascriptInterface public void openWithCharset(){runOnUiThread(()->choose(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"),6));}
         @JavascriptInterface public void open(){runOnUiThread(()->choose(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"),1));}
         @JavascriptInterface public void exportFile(String name,String contents,boolean zip){
+            if(zip){
+                runOnUiThread(()->editor.evaluateJavascript("typeof dirty!=='undefined' && dirty",value->{
+                    if(isDestroyed()||isFinishing())return;
+                    work.submit(()->{try{review(name,new JSONObject(contents),"true".equals(value));}
+                        catch(Exception e){emit("error","Не удалось проверить состав проекта");}});
+                }));
+                return;
+            }
             work.submit(()->{try{
-                byte[] b=zip?archive(new JSONObject(contents)):contents.getBytes(UTF);
+                byte[] b=contents.getBytes(UTF);
                 runOnUiThread(()->{pending=b;choose(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(zip?"application/zip":"text/plain").putExtra(Intent.EXTRA_TITLE,name),2);});
             }catch(Exception e){emit("error","Не удалось создать архив. Проверьте имена файлов");}});
         }

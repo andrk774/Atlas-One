@@ -63,6 +63,7 @@ final class LightDevices {
             BluetoothLeDeviceFilter filter=new BluetoothLeDeviceFilter.Builder()
                 .setNamePattern(Pattern.compile(pattern,Pattern.CASE_INSENSITIVE)).build();
             AssociationRequest request=new AssociationRequest.Builder().addDeviceFilter(filter).setSingleDevice(false).build();
+            h.report.setText("Bluetooth • поиск устройств");
             manager.associate(request,new CompanionDeviceManager.Callback(){
                 @Override @SuppressWarnings("deprecation") public void onDeviceFound(IntentSender sender){show(sender);}
                 @Override public void onAssociationPending(IntentSender sender){show(sender);}
@@ -183,6 +184,7 @@ final class LightDevices {
         });
     }
     private void preset(String ip,int id){
+        if(h.gentle()){h.hint("Для пресетов контроллера сначала отключите плавный свет");return;}
         h.stopMusic();
         h.run("Меняем сцену…",()->Lights.exchange(ip,new JSONObject().put("ps",id)).optInt("ps",-1)==id?
             "Сцена "+id+" включена":"Контроллер не подтвердил номер сцены",h::hint);

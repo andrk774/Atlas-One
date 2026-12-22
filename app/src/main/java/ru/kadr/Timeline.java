@@ -12,11 +12,16 @@ class Timeline {
     Timeline(Main a,Studio s){this.a=a;this.s=s;}
     void menu(){
         if(Capture.running){a.toast("Закончите запись");return;}
-        a.menu("Студия",new String[]{"Проба • 5 секунд","Удалить интервалы","Голосовой комментарий","Маска по времени","Шаблон • титр и знак"},i->{
+        a.menu("Студия",new String[]{"Проба • 5 секунд","Удалить интервалы","Голосовой комментарий","Маска по времени","Шаблон • титр и знак","Подпись по времени","Размытие по времени","Монтаж нескольких клипов","Обрезка по кадрам","Главы из моментов"},i->{
+            if(i==7){new ClipTools(a).project();return;}
             if(i==0){test=true;a.ask();return;}
             s.pick(f->{
                 if(i==1)s.ask("Вырезать интервалы в секундах","1-2 4-5",t->edit(f,i,t,null));
                 if(i==2)narrate(f);
+                if(i==8)new ClipTools(a).trim(f);
+                if(i==9)new ClipTools(a).chapters(f);
+                if(i==5)s.ask("Начало, конец в секундах и подпись","5 12 Пример",t->edit(f,i,t,null));
+                if(i==6)s.ask("Начало, конец в секундах и X Y ширина высота","5 12 20 20 200 100",t->edit(f,i,t,null));
                 if(i==3)s.ask("Секунда X Y ширина высота • по строке на точку","0 20 20 200 100\n3 50 100 200 100",t->edit(f,i,t,null));
                 if(i==4)s.ask("Титр в начале и конце / текст логотипа",a.settings.getString("caption","Урок / Студия"),t->{
                     if(t.length()>100||t.isEmpty())return;
@@ -41,7 +46,36 @@ class Timeline {
     void stop(boolean keep){
         if(player!=null){player.release();player=null;}
         if(mic!=null){try{mic.stop();}catch(Exception e){keep=false;}mic.release();mic=null;}
-        File v=voice;voice=null;if(v!=null){if(keep)edit(source,2,"",v);else v.delete();}
+        File v=voice;voice=null;if(v!=null){if(keep)checkMix(source,v);else v.delete();}
+    }
+    void checkMix(File clip,File voice){
+        a.toast("Проверяю пики звука…");
+        a.job(()->{
+            File raw=File.createTempFile("peak-",".f32",a.getCacheDir());
+            try{
+                Studio.ff("-i",clip.getPath(),"-i",voice.getPath(),"-filter_complex",
+                    "[0:a][1:a]amix=inputs=2:duration=shortest:normalize=0","-vn","-ar","16000","-ac","1","-f","f32le",raw.getPath());
+                StringBuilder peaks=new StringBuilder();
+                try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(raw)))){
+                    long last=-1,count=raw.length()/4;
+                    for(long sample=0;sample<count;sample++){
+                        float value=Float.intBitsToFloat(Integer.reverseBytes(in.readInt()));
+                        if(Math.abs(value)>=1&&sample/16000!=last){
+                            last=sample/16000;peaks.append(last).append(" с  ");
+                            if(peaks.length()>480)break;
+                        }
+                    }
+                }
+                return peaks.toString();
+            }catch(Exception unsupported){return "Анализ недоступен. Можно уменьшить уровень профилактически.";}
+            finally{raw.delete();}
+        },peaks->{
+            if(peaks.isEmpty()){edit(clip,2,"",voice);return;}
+            new ru.tools.FieldDialog(a).setTitle("Риск перегрузки при сложении").setMessage(peaks)
+                .setPositiveButton("Уменьшить на 6 дБ",(d,n)->edit(clip,2,"lower",voice))
+                .setNeutralButton("Без изменения",(d,n)->edit(clip,2,"",voice))
+                .setNegativeButton("Отмена",(d,n)->voice.delete()).setOnCancelListener(d->voice.delete()).show();
+        });
     }
     static String num(double x){return String.format(Locale.ROOT,"%.3f",x);}
     static String mask(String data,double duration)throws IOException{
@@ -118,9 +152,29 @@ class Timeline {
                 if(mode==1)Studio.ff(cutCommand(f,data,len,audio,dest));
                 if(mode==2){
                     String graph=audio?"[1:a]apad,asplit[side][voice];[0:a][side]sidechaincompress=threshold=0.025:ratio=8[low];[low][voice]amix=inputs=2:duration=first:normalize=0[out]":"[1:a]apad[out]";
+                    if("lower".equals(data))graph=graph.replace("[out]",",volume=0.5[out]");
                     Studio.ff("-i",f,"-i",track.getPath(),"-filter_complex",graph,"-map","0:v","-map","[out]","-c:v","copy","-c:a","aac","-t",num(len),dest);
                 }
                 if(mode==3)Studio.ff("-i",f,"-vf",mask(data,len),"-c:v","mpeg4","-q:v","3","-c:a","copy",dest);
+                if(mode==5||mode==6){
+                    String[] args=data.split("\\s+",3);
+                    if(args.length!=3||args[2].isEmpty())throw new IOException("Проверьте параметры");
+                    double start=Double.parseDouble(args[0]),end=Double.parseDouble(args[1]);
+                    if(!(0<=start&&start<end&&end<=len))throw new IOException("Проверьте время наложения");
+                    String span=":enable='between(t,"+num(start)+","+num(end)+")'";
+                    if(mode==5){
+                        int w=Math.min(640,Integer.parseInt(r.extractMetadata(18))*4/5);
+                        bitmap(title,args[2],w,80);
+                        Studio.ff("-i",f,"-f","rawvideo","-pixel_format","rgba","-video_size",w+"x80","-i",title.getPath(),
+                            "-filter_complex","[0:v][1:v]overlay=(W-w)/2:H-h-22"+span,"-c:v","mpeg4","-q:v","3","-c:a","copy",dest);
+                    }else{
+                        String[] n=Studio.parameters(2,args[2],null);
+                        int width=Integer.parseInt(r.extractMetadata(18)),height=Integer.parseInt(r.extractMetadata(19));
+                        if(Integer.parseInt(n[0])+Integer.parseInt(n[2])>width||Integer.parseInt(n[1])+Integer.parseInt(n[3])>height)
+                            throw new IOException("Область выходит за края кадра");
+                        Studio.ff("-i",f,"-filter_complex","[0:v]split[base][box];[box]crop="+n[2]+":"+n[3]+":"+n[0]+":"+n[1]+",gblur=sigma=24:steps=2[blur];[base][blur]overlay="+n[0]+":"+n[1]+span,"-c:v","mpeg4","-q:v","3","-c:a","copy",dest);
+                    }
+                }
                 if(mode==4){
                     String[] parts=data.split("/",2);int w=Math.min(640,Integer.parseInt(r.extractMetadata(18))*4/5),l=Math.max(48,w/3);
                     bitmap(title,parts[0],w,80);bitmap(logo,parts.length==2?parts[1]:"Кадр",l,42);

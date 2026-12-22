@@ -189,6 +189,24 @@ public class FileManager30Test {
         assertArrayEquals(initial,Ops.digest(original));
     }
 
+    @Test public void bookmarksSurviveSortingAndDetectDeletion()throws Exception{
+        File original=new File(folder,"keys.sqlite");
+        try(SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(original,null)){
+            db.execSQL("CREATE TABLE pairs(a TEXT,b INTEGER,value TEXT,PRIMARY KEY(a,b))");
+            db.execSQL("INSERT INTO pairs VALUES ('A',1,'one'),('A',2,'two')");
+        }
+        CancellationSignal signal=new CancellationSignal();
+        try(SqliteBook book=SqliteBook.copy(folder,new FileInputStream(original),signal)){
+            SqliteBook.Page first=book.page(0,0,0,1,false,"",signal);
+            SqliteBook.Bookmark mark=new SqliteBook.Bookmark("pairs",first,0);
+            SqliteBook.Page reversed=book.page(0,0,0,1,true,"",signal);
+            assertEquals(mark.key,reversed.keys.get(1));
+            assertTrue(book.lookup(mark,signal).contains("one"));
+            try(SqliteBook updated=book.revise(reversed,reversed.rowIds.get(1),Collections.emptyMap(),signal)){
+                assertThrows(IOException.class,()->updated.lookup(mark,signal));
+            }
+        }
+    }
     @Test public void sshValidationRequiresProfilePin()throws Exception{
         String pin="SHA256:"+Base64.getEncoder().withoutPadding().encodeToString(new byte[32]);
         assertEquals(2222,SshProfile.address("example.org","2222","user",pin,"/").getPort());

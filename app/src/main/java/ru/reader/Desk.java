@@ -64,12 +64,13 @@ abstract class Desk extends Activity {
     void onQueueFull(){}
     String get(String k){return prefs.getString(k,"");}
     void put(String k,String s){prefs.edit().putString(k,s).apply();}
-    static String text(InputStream in)throws Exception{
+    static String text(InputStream in)throws Exception{return text(in,"UTF-8");}
+    static String text(InputStream in,String encoding)throws Exception{
         try(InputStream s=in;ByteArrayOutputStream b=new ByteArrayOutputStream()){
             byte[] buf=new byte[8192];int n;
             while((n=s.read(buf))>0){if(b.size()+n>4000000)throw new IOException("Лимит текста 4 МБ");b.write(buf,0,n);}
             try {
-                return java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                return java.nio.charset.Charset.forName(encoding).newDecoder()
                     .decode(java.nio.ByteBuffer.wrap(b.toByteArray())).toString();
             } catch (java.nio.charset.CharacterCodingException malformed) {
                 throw new IOException("Сохраните документ в кодировке UTF-8",malformed);

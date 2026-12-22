@@ -6,17 +6,40 @@ import android.graphics.PixelFormat;
 import android.os.*;
 import com.antonkarpenko.ffmpegkit.*;
 class Live{
+    // The system service Intent carries only a single-use random ticket.
+    private static String ticket,destination;
+    static synchronized String stage(String address){
+        if(address==null)return null;
+        destination=address;
+        return ticket=java.util.UUID.randomUUID().toString();
+    }
+    static synchronized String take(String id){
+        if(id==null||!id.equals(ticket))return null;
+        String address=destination;
+        destination=ticket=null;
+        return address;
+    }
+    static void scrub(String[] args){args[args.length-1]="rtmp://hidden";}
     String pipe;FileOutputStream client;ImageReader reader;HandlerThread thread;
     FFmpegSession session;volatile boolean closed;
     void start(Capture c,String address,int w,int h)throws Exception{
         
+        if(address==null)throw new IOException("Повторите запуск эфира");
         reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,3);
         thread=new HandlerThread("RTMP");thread.start();
         Handler queue=new Handler(thread.getLooper());
         try{
-            pipe=FFmpegKitConfig.registerNewFFmpegPipe(c);if(pipe==null)throw new IOException();session=FFmpegKit.executeWithArgumentsAsync(new String[]{"-nostdin","-loglevel","quiet","-f","rawvideo","-pixel_format","rgba","-video_size",w+"x"+h,
-                "-framerate","10","-i",pipe,"-pix_fmt","yuv420p","-c:v","flv","-b:v","1200k","-f","flv",address},
-                s->c.handler.post(()->{if(!closed)c.finish("Эфир прерван");}));
+            pipe=FFmpegKitConfig.registerNewFFmpegPipe(c);if(pipe==null)throw new IOException();
+            session=FFmpegSession.create(new String[]{"-nostdin","-loglevel","quiet","-f","rawvideo","-pixel_format","rgba","-video_size",w+"x"+h,
+                "-framerate","10","-i",pipe,"-pix_fmt","yuv420p","-c:v","flv","-b:v","1200k","-f","flv","rtmp://hidden"},
+                s->{scrub(s.getArguments());c.handler.post(()->{if(!closed)c.finish("Эфир прерван");});});
+            // The bundled kit registers every session on creation and has no
+            // per-session eviction API. Detach before installing the real URL.
+            FFmpegKitConfig.clearSessions();
+            String[] args=session.getArguments();
+            args[args.length-1]=address;
+            try{FFmpegKitConfig.asyncFFmpegExecute(session);}
+            catch(RuntimeException|LinkageError failure){scrub(args);throw failure;}
         }catch(LinkageError e){throw new IOException();}
         queue.post(()->{
             try{

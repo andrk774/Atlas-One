@@ -78,6 +78,7 @@ public final class Torrents extends Activity {
         shortcut.setPadding(dp(16),dp(8),dp(16),dp(8));heading.addView(shortcut);
         root.addView(heading,FULL,FIT);
         gap(root,5);caption=text(summary(),13,DIM);root.addView(caption);gap(root,12);
+        pair(root,"Порядок запуска",this::queueOrder,"Входящая папка",()->new TorrentFiles(this).inbox(),false);gap(root,8);
         root.addView(button("Месячный бюджет мобильной сети",false,tools::budget),FULL,FIT);gap(root,12);
         list=col();root.addView(list,FULL,FIT);
         gap(root,10);root.addView(text("Участникам раздачи виден ваш IP-адрес. При загрузке части файла также передаются другим участникам.",13,DIM));
@@ -108,6 +109,10 @@ public final class Torrents extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==TorrentFiles.INPUT){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getScheme()))new TorrentFiles(this).scan(data.getData());
+            return;
+        }
         if(code!=FILE){tools.activityResult(code,result,data);return;}
         if(code==FILE&&result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getScheme()))inspect(null,data.getData());
     }
@@ -144,6 +149,23 @@ public final class Torrents extends Activity {
             Selection files=link==null?new Selection(m.params.getTorrentInfo()):null;return (Runnable)()->confirm(m,link,raw,files);
         },Runnable::run);
     }
+    void queueOrder(){
+        Map<String,String> plan=QueueForecast.current(policy,policy.blocked());
+        List<Transfer.Live> jobs=new ArrayList<>();List<String> rows=new ArrayList<>();
+        for(String id:plan.keySet()){
+            Transfer.Live live=Transfer.active.get(id);if(live==null)continue;
+            jobs.add(live);
+            String why=plan.get(id);
+            rows.add((rows.size()+1)+". "+live.name+" • ключ "+live.order+"\n"+(!why.isEmpty()?why:live.copying?"Идёт копирование":live.running?"Уже запущено":"Свободное место в очереди"));
+        }
+        if(rows.isEmpty()){toast("Активная очередь пуста");return;}
+        new ru.tools.FieldDialog(this).setTitle("Сначала копирование и активные задачи, затем по ключу. Нажмите, чтобы поднять ожидающую задачу")
+            .setItems(rows.toArray(new String[0]),(d,n)->{
+                Transfer.Live target=jobs.get(n);
+                if(!target.running)target.order=jobs.stream().mapToLong(x->x.order).min().orElse(1)-1;
+                queueOrder();
+            }).setNegativeButton("Закрыть",null).show();
+    }
     void pause(String id){
         if(id.equals(pending)){pending=null;pendingAction=null;}
         policy.enqueue(id,false);Transfer.pause(id);
@@ -162,9 +184,16 @@ public final class Torrents extends Activity {
             .putExtra("torrent",id));
     }
     void forget(Jobs.Item job){
-        new ru.tools.FieldDialog(this).setTitle("Убрать из списка?")
+        AlertDialog.Builder dialog=new ru.tools.FieldDialog(this).setTitle("Убрать из списка?")
             .setMessage(job.done?"Загруженные файлы останутся в «Атласе».":"Незавершённые части этой загрузки будут удалены.")
-            .setNegativeButton("Отмена",null).setPositiveButton("Убрать",(d,k)->task(()->{policy.enqueue(job.id,false);jobs.forget(job.id);return true;},ok->showJobs())).show();
+            .setNegativeButton("Отмена",null).setPositiveButton("Убрать",(d,k)->task(()->{policy.enqueue(job.id,false);jobs.forget(job.id);return true;},ok->showJobs()));
+        if(job.done&&job.volume.isEmpty())dialog.setNeutralButton("С очисткой",(d,k)->new ru.tools.FieldDialog(this)
+            .setTitle("Удалить локальные данные?")
+            .setMessage(job.name+"\nБудут удалены файлы только из локальной папки Torrents/"+job.id+". Копии на выбранных носителях останутся.")
+            .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(a,b)->task(()->{
+                policy.enqueue(job.id,false);jobs.forget(job.id,true);return true;
+            },ok->showJobs())).show());
+        dialog.show();
     }
     void confirm(Engine.Meta m,String link,byte[] raw,Selection files){
         if(jobs.get(m.id)!=null){toast("Уже есть в списке загрузок");return;}
@@ -208,25 +237,56 @@ public final class Torrents extends Activity {
         String[] labels=new String[selected.length];
         for(int i=0;i<selected.length;i++){Selection.Part f=files.rows.get(i);labels[i]=f.name+"\n"+size(f.size);}
         final long[] sum={0};for(Selection.Part f:files.rows)sum[0]+=f.size;
-        AlertDialog d=new ru.tools.FieldDialog(this).setTitle("Выбрано • "+size(sum[0]))
+        java.util.function.Supplier<String> title=()->"Выбрано • "+size(sum[0])+"\nСмежные части • ещё "+size(Selection.extra(files.rows,selected,files.total,files.block));
+        AlertDialog d=new ru.tools.FieldDialog(this).setTitle(title.get())
            .setMultiChoiceItems(labels,selected,(dialog,i,on)->{
-                sum[0]+=(on?1:-1)*files.rows.get(i).size;((AlertDialog)dialog).setTitle("Выбрано • "+size(sum[0]));
-           }).setNegativeButton("Отмена",null).setNeutralButton("Снять все",null).setPositiveButton("Далее",null).create();
+                selected[i]=on;sum[0]+=(on?1:-1)*files.rows.get(i).size;ru.tools.FieldDialog.updateTitle((AlertDialog)dialog,title.get());
+           }).setNegativeButton("Отмена",null).setNeutralButton("Шаблон",null).setPositiveButton("Далее",null).create();
         d.show();
         d.getButton(-3).setOnClickListener(v->{
-            boolean all=sum[0]==0;sum[0]=0;
-            for(int i=0;i<selected.length;i++){d.getListView().setItemChecked(i,all);selected[i]=all;if(all)sum[0]+=files.rows.get(i).size;}
-            ru.tools.FieldDialog.updateTitle(d,"Выбрано • "+size(sum[0]));d.getButton(-3).setText(all?"Снять все":"Выбрать все");
+            EditText pattern=new EditText(this);pattern.setHint("*.mp3, *.txt, *.flac");
+            pattern.setText(jobs.prefs.getString("extensions","*.mp3, *.flac, *.txt"));
+            java.util.function.Consumer<String> apply=extensions->{
+                sum[0]=0;
+                for(int i=0;i<selected.length;i++){
+                    Selection.Part part=files.rows.get(i);
+                    selected[i]=extensions==null||Selection.template(part.name,extensions);
+                    d.getListView().setItemChecked(i,selected[i]);if(selected[i])sum[0]+=part.size;
+                }
+                ru.tools.FieldDialog.updateTitle(d,title.get());
+            };
+            new ru.tools.FieldDialog(this).setTitle("Расширения через запятую").setView(pattern)
+                .setNeutralButton("Снять все",(a,b)->apply.accept(""))
+                .setNegativeButton("Все файлы",(a,b)->apply.accept(null))
+                .setPositiveButton("Применить",(a,b)->{
+                    String extensions=pattern.getText().toString().trim();
+                    jobs.prefs.edit().putString("extensions",extensions).apply();apply.accept(extensions);
+                }).show();
         });
         d.getButton(-1).setOnClickListener(v->{
             char[] mask=new char[files.count];Arrays.fill(mask,'0');boolean all=true;
             for(int i=0;i<selected.length;i++)if(selected[i])mask[files.rows.get(i).index]='1';else all=false;
             String selection=all?"":new String(mask);
-            try{long total=files.sum(selection);d.dismiss();options(m,link,raw,selection,total);}
+            try{
+                long total=files.sum(selection);d.dismiss();
+                Map<String,String> names=policy.tree().isEmpty()?Collections.emptyMap():CopyPlan.conflicts(files.rows,selection);
+                Runnable proceed=()->options(m,link,raw,selection,total,names);
+                if(names.isEmpty())proceed.run();
+                else{
+                    StringBuilder list=new StringBuilder("На носителе регистр может не различаться. Сохранить обе версии под указанными именами?\n");
+                    for(Map.Entry<String,String> e:names.entrySet())list.append("\n").append(e.getKey()).append(" → ").append(e.getValue());
+                    new ru.tools.FieldDialog(this).setTitle("Имена для копий").setMessage(list)
+                        .setNegativeButton("К выбору",(a,b)->select(m,link,raw,files))
+                        .setPositiveButton("Принять имена",(a,b)->proceed.run()).show();
+                }
+            }
             catch(IOException e){toast(e.getMessage());}
         });
     }
     void options(Engine.Meta m,String link,byte[] raw,String mask,long bytes){
+        options(m,link,raw,mask,bytes,Collections.emptyMap());
+    }
+    private void options(Engine.Meta m,String link,byte[] raw,String mask,long bytes,Map<String,String> renamed){
         long cap=policy.maxBytes();
         if(cap>0&&bytes>cap){toast("Выбрано больше лимита "+size(cap)+". Нажмите «Лимиты», чтобы изменить размер.");return;}
         LinearLayout group=tools.form();String tree=policy.tree();
@@ -239,12 +299,12 @@ public final class Torrents extends Activity {
         group.addView(text("Участникам виден ваш IP-адрес. При скачивании вы также отдаёте части файла. Возможен расход мобильного трафика.",13,DIM));
         new ru.tools.FieldDialog(this).setTitle("Проверка задания").setView(tools.scroll(group))
             .setNegativeButton("Отмена",null)
-            .setNeutralButton("На паузе",(d,i)->add(m,link,raw,mask,bytes,seq.isChecked(),seed.isChecked(),tree,false))
-            .setPositiveButton("В очередь",(d,i)->add(m,link,raw,mask,bytes,seq.isChecked(),seed.isChecked(),tree,true)).show();
+            .setNeutralButton("На паузе",(d,i)->add(m,link,raw,mask,bytes,seq.isChecked(),seed.isChecked(),tree,false,renamed))
+            .setPositiveButton("В очередь",(d,i)->add(m,link,raw,mask,bytes,seq.isChecked(),seed.isChecked(),tree,true,renamed)).show();
     }
-    private void add(Engine.Meta meta,String link,byte[] raw,String mask,long bytes,boolean seq,boolean seed,String tree,boolean run){
+    private void add(Engine.Meta meta,String link,byte[] raw,String mask,long bytes,boolean seq,boolean seed,String tree,boolean run,Map<String,String> renamed){
         task(()->{
-            Jobs.Item item=new Jobs.Item(meta);item.mask=mask;item.total=bytes;item.seed=seed;item.sequential=seq;item.destination=tree;
+            Jobs.Item item=new Jobs.Item(meta);item.mask=mask;item.total=bytes;item.seed=seed;item.sequential=seq;item.destination=tree;item.renamed.putAll(renamed);
             jobs.add(meta,link,raw,item);return item.id;
         },id->{if(run)start(id,Transfer.START);});
     }
@@ -298,7 +358,7 @@ public final class Torrents extends Activity {
             }
             gap(card,12);
             pair(card,job.done?"Открыть":live==null&&!policy.waiting(job.id)?"Продолжить":"Пауза",()->{
-                if(job.done)folder(job.id);else if(live==null&&!policy.waiting(job.id))start(job.id,Transfer.START);else pause(job.id);
+                if(job.done){if(job.volume.isEmpty())folder(job.id);else tools.detail(job);}else if(live==null&&!policy.waiting(job.id))start(job.id,Transfer.START);else pause(job.id);
             },"Подробнее",()->tools.detail(job),true);
             if(job.needsCopy()){
                 gap(card,8);

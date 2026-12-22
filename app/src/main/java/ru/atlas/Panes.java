@@ -15,7 +15,19 @@ final class Panes {
     final LinearLayout[] panels=new LinearLayout[2];
     final List<Set<File>> picked=Arrays.asList(new LinkedHashSet<>(),new LinkedHashSet<>());
     Dialog dialog;
-    boolean transferring;
+    boolean transferring,linked;
+    ListView right;
+    TextView match;
+    final Map<String,Integer> positions=new HashMap<>();
+    String activeName;
+    private void align(String name){
+        if(!linked||right==null||name.equals(activeName))return;
+        activeName=name;
+        Integer pos=positions.get(name);
+        match.setText((pos==null?"Справа нет • ":"Совпадение • ")+name);
+        if(pos!=null)right.setSelectionFromTop(pos,0);
+        right.invalidateViews();
+    }
 
     Panes(FilesActivity h){
         this.h=h;
@@ -51,7 +63,10 @@ final class Panes {
         }));
         h.gap(toolbar,6);toolbar.addView(h.button("Закрыть",false,dialog::cancel));
         body.addView(toolbar);
-        body.addView(h.text("Удерживайте строку для выбора нескольких объектов",12,FilesActivity.DIM));
+        CheckBox sync=new CheckBox(h);sync.setText("Слева направо по имени");sync.setChecked(linked);
+        match=h.text("Удерживайте строку для выбора",12,FilesActivity.DIM);match.setSingleLine();
+        sync.setOnCheckedChangeListener((v,on)->{linked=on;activeName=null;match.setText(on?"Прокрутите левую панель":"Удерживайте строку для выбора");refresh();});
+        body.addView(sync);body.addView(match);
         LinearLayout row=h.box(true);
         for(int j=0;j<2;j++){
             if(j>0)h.gap(row,6);
@@ -85,7 +100,7 @@ final class Panes {
                             if(!Files.isSymbolicLink(f.toPath())&&!".AtlasTrash".equalsIgnoreCase(f.getName())
                                 &&(h.hidden||!f.getName().startsWith(".")))entries.add(f);
                         }
-                        h.sort(entries,false,Collections.emptySet());
+                        h.sort(entries,false,Collections.emptySet(),h.folderOrder(dirs[i]));
                         both.add(entries);continue;
                     }
                 }
@@ -94,7 +109,7 @@ final class Panes {
             return both;
         },both->{
             if(!dialog.isShowing()){h.go(h.dir);return;}
-            render(0,both.get(0));render(1,both.get(1));
+            render(1,both.get(1));render(0,both.get(0));
             if(both.get(1)!=null)h.settings.edit().putString("panes.right",dirs[1].getPath()).apply();
         });
     }
@@ -107,6 +122,7 @@ final class Panes {
     }
     void render(int j,List<File> items){
         LinearLayout panel=panels[j];panel.removeAllViews();
+        if(j==1){right=null;positions.clear();activeName=null;}
         LinearLayout nav=h.box(true);
         h.flex(nav,h.button(j==0?"Слева ▾":"Справа ▾",false,()->{
             List<File> places=volumes();
@@ -130,6 +146,10 @@ final class Panes {
         }
         Set<File> chosen=picked.get(j);chosen.retainAll(new HashSet<>(items));
         ListView list=new ListView(h);
+        if(j==1){
+            right=list;
+            for(int pos=0;pos<items.size();pos++)positions.put(items.get(pos).getName(),pos);
+        }
         panel.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         TextView transfer=h.button("",true,()->{
             if(chosen.isEmpty()){chosen.addAll(items);render(j,items);}
@@ -146,8 +166,16 @@ final class Panes {
                 label.setPadding(h.dp(6),h.dp(6),h.dp(6),h.dp(6));
                 label.setMinHeight(h.dp(48));label.setMaxLines(3);label.setEllipsize(TextUtils.TruncateAt.MIDDLE);
                 label.setText((chosen.contains(f)?"✓  ":"")+(f.isDirectory()?"▸  ":"")+f.getName());
-                label.setBackgroundColor(chosen.contains(f)?FilesActivity.GLOW:FilesActivity.BG);
+                boolean aligned=j==1&&linked&&f.getName().equals(activeName);
+                label.setTextColor(aligned?FilesActivity.ACCENT:FilesActivity.WHITE);
+                label.setBackgroundColor(chosen.contains(f)||aligned?FilesActivity.GLOW:FilesActivity.BG);
                 return label;
+            }
+        });
+        if(j==0)list.setOnScrollListener(new AbsListView.OnScrollListener(){
+            public void onScrollStateChanged(AbsListView v,int state){}
+            public void onScroll(AbsListView v,int first,int visible,int count){
+                if(visible>0&&first<items.size())align(items.get(first).getName());
             }
         });
         java.util.function.Consumer<File> toggle=f->{

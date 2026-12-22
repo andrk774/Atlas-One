@@ -42,6 +42,11 @@ final class AudioTuning {
         db.edit().putString("eq:"+route,list.toString()).putInt("pan:"+route,balance)
             .putInt("space:"+route,space).apply();
     }
+    static double energy(int[] gains){
+        double sum=0;
+        for(int db:gains)sum+=Math.pow(10,db/10.0);
+        return 10*Math.log10(sum/gains.length);
+    }
     static float attenuation(int percent){
         return (float)(20*Math.log10(Math.max(0.0001,1-limit(percent,0,100)/100.0)));
     }

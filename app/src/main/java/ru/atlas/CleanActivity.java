@@ -386,6 +386,7 @@ public final class CleanActivity extends CleanViews {
             p.addView(photos,-1,-2);gap(p,10);
         }
         p.addView(txt(x.file.getPath(),15,INK,true));hint(p,Ops.size(x.bytes)+"  ·  "+date(x));
+        hint(p,"Причины отбора\n"+x.reasons());
         if(other!=null){
             gap(p,12);
             p.addView(txt(x.same!=null?"Защищённая копия":"Похожий снимок • сравните вручную",14,MINT,true));hint(p,other.file.getPath());

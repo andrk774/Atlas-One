@@ -50,8 +50,14 @@ final class FlipperFiles {
         for(byte b:bytes)s.append(digits.charAt((b>>4)&15)).append(digits.charAt(b&15));return s.toString();
     }
     static void free(FlipperStore store,long size)throws IOException{
-        long[] capacity=store.space();
-        if(size<0||capacity[1]<size)throw new IOException("Недостаточно места на microSD");
+        long[] capacity;
+        try{capacity=store.space();}catch(FlipperRpc.DeviceError unsupported){capacity=null;}
+        checkSpace(capacity,size);
+    }
+    static void checkSpace(long[] capacity,long size)throws IOException{
+        if(capacity==null||capacity.length<2||capacity[1]<0||capacity[1]>capacity[0])
+            throw new IOException("Flipper не сообщил объём свободного места. Запись не начата. Проверьте microSD и обновите сведения.");
+        if(size<0||capacity[1]<size)throw new IOException("Недостаточно места на microSD • свободно "+capacity[1]+" Б, требуется "+size+" Б");
     }
     static void vacant(FlipperStore store,String path)throws IOException{
         if(store.exists(path))throw new IOException("Такое имя уже занято. Перезапись отменена");

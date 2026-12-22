@@ -9,7 +9,7 @@ import java.util.*;
 final class CleanScan {
     static final int CACHE=0,TEMP=1,DUP=2,PHOTO=3,APK=4,DOWNLOAD=5,LARGE=6,OLD=7,LEFT=8;
     static final String[] TITLES={"Кэш","Временные файлы","Точные копии","Похожие фото","Старые APK","Загрузки","Большие файлы","Давно не менялись","Следы приложений"};
-    static final String[] NOTES={"В папках кэша, старше суток","TMP, PART и другие, старше суток","Совпадают размер и SHA-256","Сравните снимки вручную","Установщики старше 30 дней","Файлы в папке Download","От 100 МиБ","Без изменений 90 дней","Приложение не найдено или скрыто"};
+    static final String[] NOTES={"В папках кэша, старше суток","TMP, PART и другие, старше суток","Совпадают размер и SHA-256","Близкие цвета, пропорции и яркость","Установщики старше 30 дней","Файлы в папке Download","От 100 МиБ","Без изменений 90 дней","От 30 дней, приложение не найдено или скрыто"};
     static final long DAY=86400000L;
     interface Platform {
         boolean packageUnknown(String id);
@@ -49,6 +49,11 @@ final class CleanScan {
         }
         void tag(int n){tags|=1<<n;}
         boolean has(int n){return (tags&(1<<n))!=0;}
+        String reasons(){
+            List<String> lines=new ArrayList<>();
+            for(int type=0;type<NOTES.length;type++)if(has(type))lines.add(TITLES[type]+" • "+NOTES[type]);
+            return String.join("\n",lines);
+        }
         boolean stable()throws IOException{
             if(!file.getCanonicalFile().equals(file))return false;
             BasicFileAttributes a=attrs(file);

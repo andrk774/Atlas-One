@@ -9,7 +9,7 @@ import java.io.*;
 import java.util.*;
 import org.json.*;
 public class Main extends Desk {
-    JSONArray stops;String current;MediaRecorder mic;MediaPlayer audio;View map;TextView toggle;
+    JSONArray stops;String current;MediaRecorder mic;MediaPlayer audio;RouteMap map;TextView toggle;
     void init()throws Exception{
         stops=new JSONArray(prefs.getString("route","[]"));
         info.setText("Автономная схема пути по координатам. Записи и заметки остаются на устройстве.");
@@ -17,10 +17,24 @@ public class Main extends Desk {
         key(ru.atlas.one.R.drawable.drop_layers,"Карта OSM • MBTiles",()->startActivity(new Intent(this,ru.atlas.one.Hub.class).putExtra("map",true)));
         key(ru.atlas.one.R.drawable.bt_add,"Добавить точку",()->ask("Название и заметка","",note->ask("Широта долгота • например 55.75 37.62","",s->{
             double[] xy=coordinates(s);
-            if(xy==null||note.trim().isEmpty()){say("Проверьте две координаты и название");return;}
-            stops.put(new JSONArray().put(note).put(Double.toString(xy[0])).put(Double.toString(xy[1])).put(UUID.randomUUID().toString()));store();
+            if(note.trim().isEmpty()){say("Введите название");return;}
+            if(xy!=null){addPoint(note,xy);return;}
+            double[] swap=swapped(s);
+            if(swap==null){say("Проверьте широту и долготу");return;}
+            confirm("Широта вне диапазона ±90°. Поменять координаты местами?\nШирота • "+swap[0]+"\nДолгота • "+swap[1],()->addPoint(note,swap));
         })));
         key(ru.atlas.one.R.drawable.one_star,"Мои остановки",this::list);
+        key(ru.atlas.one.R.drawable.atlas_transfer,"Обратный маршрут",()->{
+            if(stops.length()<2){say("Добавьте две точки");return;}
+            confirm("Развернуть маршрут? Текущий порядок сохранится в резерве вместо прежнего.",()->{
+                finishNote();
+                try{
+                    JSONArray copy=reverse(stops);
+                    prefs.edit().putString("previous",stops.toString()).putString("route",copy.toString()).apply();
+                    stops=copy;refresh();
+                }catch(Exception e){error(e);}
+            });
+        });
         key(ru.atlas.one.R.drawable.drop_layers,"Комплект поездки • офлайн",()->TripBundle.menu(this));
         key(ru.atlas.one.R.drawable.drop_launch,"Навигация по точкам • GPS",()->startActivity(new Intent(this,Navigator.class)));
         key(ru.atlas.one.R.drawable.atlas_car,"Android Auto • показ остановок",()->{
@@ -35,34 +49,47 @@ public class Main extends Desk {
             confirm("Открыть предыдущий маршрут и сохранить текущий в резерве?",()->{
                 try{finishNote();JSONArray next=new JSONArray(get("previous"));
                     prefs.edit().putString("previous",stops.toString()).putString("route",next.toString()).apply();
-                    stops=next;map.invalidate();
+                    stops=next;refresh();
                 }catch(Exception e){error(e);}
             });
         });
         toggle=key(ru.atlas.one.R.drawable.bt_pause,"Остановить запись",this::finishNote);toggle.setVisibility(View.GONE);
-        map=new View(this){
-            Paint p=new Paint(3);
-            protected void onDraw(Canvas c){
-                int w=getWidth(),h=getHeight(),n=stops.length();
-                p.setColor(0xff20374c);p.setStrokeWidth(1);
-                for(int j=0;j<w;j+=50)c.drawLine(j,0,j,h,p);for(int j=0;j<h;j+=50)c.drawLine(0,j,w,j,p);
-                double a=90,b=-90,d=180,e=-180;
-                for(int i=0;i<n;i++){JSONArray r=stops.optJSONArray(i);double x=r.optDouble(1),y=r.optDouble(2);a=Math.min(a,x);b=Math.max(b,x);d=Math.min(d,y);e=Math.max(e,y);}
-                float x0=0,y0=0;p.setTextSize(dp(14));p.setStrokeWidth(dp(2));
-                for(int i=0;i<n;i++){
-                    JSONArray r=stops.optJSONArray(i);
-                    float x=e==d?w/2:45+(float)((r.optDouble(2)-d)/(e-d)*(w-90)),y=b==a?h/2:60+(float)((b-r.optDouble(1))/(b-a)*(h-100));
-                    p.setColor(ink);if(i>0)c.drawLine(x0,y0,x,y,p);c.drawCircle(x,y,dp(5),p);c.drawText(""+(i+1),x-8,y-20,p);x0=x;y0=y;
-                }
-            }
-        };body.addView(map,-1,dp(300));
+        map=new RouteMap(this,()->stops);body.addView(map,-1,dp(300));
+        TextView measurement=label(Gpx.summary(stops),15,ink);
+
+        TextView ruler=key(ru.atlas.one.R.drawable.atlas_map,"Измерить линию на схеме",()->{
+            if(stops.length()==0){say("Сначала добавьте точки для масштаба схемы");return;}
+            measuring=!measuring;map.measure(measuring);
+            if(!measuring)measurement.setText(Gpx.summary(stops));
+        });
+        TextView undo=key(ru.atlas.one.R.drawable.bt_pause,"Отменить последнюю точку измерения",map::undo);
+        undo.setVisibility(View.GONE);
+        map.report=message->{
+            undo.setVisibility(measuring?View.VISIBLE:View.GONE);
+            ruler.setText(measuring?"Завершить измерение":"Измерить линию на схеме");
+            measurement.setText(message);
+        };
+        summary=measurement;
+        key(ru.atlas.one.R.drawable.atlas_map,"Проверить границы карты MBTiles",()->pick("*/*",66));
+        key(ru.atlas.one.R.drawable.drop_layers,"Профиль высоты и расстояние",()->Elevation.show(this));
+        key(ru.atlas.one.R.drawable.bt_clock,"Темп по километрам",()->{
+            try{show("Километровые отрезки",Gpx.laps(stops));}catch(IllegalArgumentException invalid){say(invalid.getMessage());}
+        });
         key(ru.atlas.one.R.drawable.drop_download,"Импорт GPX или GeoJSON • просмотр",()->pick("*/*",2));
         key(ru.atlas.one.R.drawable.drop_up,"Экспорт GeoJSON",()->selectExport(false));
         key(ru.atlas.one.R.drawable.drop_up,"Экспорт трека GPX",()->selectExport(true));
         key(ru.atlas.one.R.drawable.bt_add,"Начать новый маршрут",()->confirm("Сохранить маршрут в резерве и начать новый? Это заменит предыдущий резерв.",()->{
             finishNote();if(stops.length()==0)return;
-            prefs.edit().putString("previous",stops.toString()).putString("route","[]").apply();stops=new JSONArray();map.invalidate();
+            prefs.edit().putString("previous",stops.toString()).putString("route","[]").apply();stops=new JSONArray();refresh();
         }));
+    }
+    void addPoint(String note,double[] xy){
+        stops.put(new JSONArray().put(note).put(Double.toString(xy[0])).put(Double.toString(xy[1])).put(UUID.randomUUID().toString()));store();
+    }
+    static double[] swapped(String text){
+        if(coordinates(text)!=null)return null;
+        String[] parts=text.trim().split("\\s+");
+        return parts.length==2?coordinates(parts[1]+" "+parts[0]):null;
     }
     static double[] coordinates(String text){
         String[] parts=text.trim().replace(',','.').split("\\s+");
@@ -72,7 +99,13 @@ public class Main extends Desk {
             return Math.abs(lat)<=90&&Math.abs(lon)<=180?new double[]{lat,lon}:null;
         }catch(NumberFormatException e){return null;}
     }
-    void store(){put("route",stops.toString());map.invalidate();}
+    private TextView summary;
+    private boolean measuring;
+    void refresh(){
+        measuring=false;map.measure(false);map.invalidate();
+        if(summary!=null)summary.setText(Gpx.summary(stops));
+    }
+    void store(){put("route",stops.toString());refresh();}
     void list(){
         if(mic!=null){say("Сначала завершите запись");return;}
         String[] names=new String[stops.length()];for(int i=0;i<names.length;i++)names[i]=(i+1)+" • "+stops.optJSONArray(i).optString(0);
@@ -113,14 +146,39 @@ public class Main extends Desk {
         if(r!=RESULT_OK||data==null||data.getData()==null)return;
         if(c==TripBundle.WITH_MAP){TripBundle.store(this,data.getData());return;}
         if(c==TripBundle.EXPORT){TripBundle.export(this,data.getData());return;}
-        if(c==27){
-            String points=stops.toString();Uri uri=data.getData();
-            work(()->{
-                JSONArray saved=new JSONArray(points);JSONArray a=saved.getJSONArray(0),b=saved.getJSONArray(saved.length()-1);
-                try(InputStream in=getContentResolver().openInputStream(uri)){
-                    return FootPaths.read(in).route(new double[]{a.getDouble(1),a.getDouble(2)},new double[]{b.getDouble(1),b.getDouble(2)});
+        if(c==66){
+            work(()->Coverage.read(this,data.getData()),levels->{
+                String[] labels=new String[levels.size()+1];
+                for(int i=0;i<levels.size();i++){
+                    Coverage area=levels.get(i);int outside=0;
+                    for(int n=0;n<stops.length();n++){
+                        JSONArray point=stops.optJSONArray(n);
+                        if(!area.contains(point.optDouble(1),point.optDouble(2)))outside++;
+                    }
+                    labels[i]="Масштаб "+area.level+" • вне границ "+outside+" точек";
                 }
-            },summary->show("От первой до последней точки",summary));return;
+                labels[levels.size()]="Скрыть границы";
+                menu("Красным выделен путь за рамкой тайлов. Внутренние пропуски не проверяются",labels,n->{
+                    map.coverage(n==levels.size()?null:levels.get(n));
+                    summary.setText(Gpx.summary(stops)+"\n"+labels[n]);
+                });
+            });return;
+        }
+        if(c==27){
+            Uri uri=data.getData();String snapshot=stops.toString();
+            boolean[] checked=new boolean[Math.max(0,stops.length()-2)];Arrays.fill(checked,true);
+            String[] names=new String[checked.length];
+            for(int i=0;i<names.length;i++)names[i]=stops.optJSONArray(i+1).optString(0);
+            Runnable build=()->work(()->{
+                JSONArray saved=new JSONArray(snapshot),path=new JSONArray();
+                for(int i=0;i<saved.length();i++)if(i==0||i==saved.length()-1||checked[i-1])path.put(saved.getJSONArray(i));
+                try(InputStream in=getContentResolver().openInputStream(uri)){return FootPaths.read(in).via(path);}
+            },summary->show("Пешком через выбранные остановки",summary));
+            if(checked.length==0)build.run();
+            else new ru.tools.FieldDialog(this).setTitle("Обязательные промежуточные остановки")
+                .setMultiChoiceItems(names,checked,(d,i,on)->checked[i]=on)
+                .setNegativeButton("Отмена",null).setPositiveButton("Проложить",(d,k)->build.run()).show();
+            return;
         }
         if(c==2){
             String before=stops.toString();
@@ -151,26 +209,55 @@ public class Main extends Desk {
             return true;
         },ok->say("Сохранено"));
     }
+    static JSONArray reverse(JSONArray rows)throws JSONException{
+        JSONArray copy=new JSONArray(rows.toString()),result=new JSONArray();
+        for(int n=copy.length()-1;n>=0;n--)result.put(copy.getJSONArray(n));
+        return result;
+    }
+    static JSONArray select(JSONArray stops,boolean[] chosen,boolean notes,int radius){
+        JSONArray list=new JSONArray();
+        for(int i=0;i<chosen.length;i++)if(chosen[i]){
+            JSONArray r=stops.optJSONArray(i);
+            if(radius>0&&(distance(r,stops.optJSONArray(0))<=radius||distance(r,stops.optJSONArray(stops.length()-1))<=radius))continue;
+            JSONArray item=new JSONArray().put(notes?r.optString(0):"Точка "+(list.length()+1)).put(r.optString(1)).put(r.optString(2));
+            if(Gpx.metadata(r)!=null){
+                JSONObject safe=new JSONObject();
+                try{safe.put("segment",Gpx.segment(r));}catch(JSONException impossible){throw new IllegalStateException(impossible);}
+                item.put("").put(notes?Gpx.metadata(r):safe);
+            }
+            list.put(item);
+        }
+        return list;
+    }
+    static double distance(JSONArray a,JSONArray b){
+        return metres(a.optDouble(1),a.optDouble(2),b.optDouble(1),b.optDouble(2));
+    }
+    static double metres(double a,double b,double c,double d){
+        double lat1=Math.toRadians(a),lat2=Math.toRadians(c);
+        double h=Math.pow(Math.sin((lat1-lat2)*.5),2)+Math.cos(lat1)*Math.cos(lat2)*
+                Math.pow(Math.sin(Math.toRadians(b-d)*.5),2);
+        return 12742000*Math.asin(Math.sqrt(Math.min(h,1)));
+    }
     String export;
     void selectExport(boolean gpx){
         int n=stops.length();if(n==0){say("Нет остановок");return;}
+        String snapshot=stops.toString();
         String[] names=new String[n];boolean[] chosen=new boolean[n];
         for(int i=0;i<n;i++)names[i]=stops.optJSONArray(i).optString(0);
         new ru.tools.FieldDialog(this).setTitle("Точки для передачи • без звука")
             .setMultiChoiceItems(names,chosen,(d,i,on)->chosen[i]=on).setNegativeButton("Отмена",null)
-            .setPositiveButton("Далее",(d,k)->menu("Что сохранить для передачи через Мост?",new String[]{"Только координаты","Координаты и заметки"},opt->{
-                JSONArray list=new JSONArray();
-                for(int i=0;i<n;i++)if(chosen[i]){
-                    JSONArray r=stops.optJSONArray(i);
-                    list.put(new JSONArray().put(opt==0?"Точка "+(list.length()+1):names[i]).put(r.optString(1)).put(r.optString(2)));
-                }
-                if(list.length()==0){say("Выберите точки");return;}
-                export=list.toString();if(gpx)save("route.gpx","application/gpx+xml",3);else save("route.geojson","application/geo+json",1);
-            })).show();
+            .setPositiveButton("Далее",(d,k)->menu("Что сохранить для передачи через Мост?",new String[]{"Только координаты","Координаты и заметки"+(gpx?" • с высотой и временем":"")},opt->
+                menu("Скрыть точки у старта и финиша?",new String[]{"Оставить все выбранные","В радиусе 100 м","В радиусе 500 м","В радиусе 1 км"},choice->{
+                    try{
+                        JSONArray list=select(new JSONArray(snapshot),chosen,opt==1,new int[]{0,100,500,1000}[choice]);
+                        if(list.length()==0){say("Нет точек для экспорта");return;}
+                        export=list.toString();if(gpx)save("route.gpx","application/gpx+xml",3);else save("route.geojson","application/geo+json",1);
+                    }catch(JSONException bad){say("Повторите выбор точек");}
+                }))).show();
     }
     static class Preview{
         JSONArray rows=new JSONArray();int duplicate,bad;StringBuilder list=new StringBuilder();
-        String summary(){return "Новых • "+rows.length()+"   Повторов • "+duplicate+"   Ошибок • "+bad+"\n"+list;}
+        String summary(){return Gpx.summary(rows)+"\nНовых • "+rows.length()+"   Повторов • "+duplicate+"   Ошибок • "+bad+"\n"+list;}
     }
     static String point(double lat,double lon){return (lat+0.0)+","+(lon+0.0);}
     static Preview preview(String raw,String previous)throws Exception{
@@ -179,17 +266,20 @@ public class Main extends Desk {
         JSONArray items=doc.getJSONArray("features"),old=new JSONArray(previous);
         if(items.length()>500)throw new IOException("Разделите маршрут на части по 500 точек");
         Preview p=new Preview();HashSet<String> seen=new HashSet<>();
+        boolean gpx=raw.trim().startsWith("<");
         for(int i=0;i<old.length();i++){JSONArray r=old.getJSONArray(i);seen.add(point(r.getDouble(1),r.getDouble(2)));}
         for(int i=0;i<items.length();i++)try{
             JSONObject f=items.getJSONObject(i),g=f.getJSONObject("geometry"),prop=f.optJSONObject("properties");
             JSONArray xy=g.getJSONArray("coordinates");double x=xy.getDouble(0),y=xy.getDouble(1);
             if(!"Feature".equals(f.optString("type"))||!"Point".equals(g.optString("type"))||
                 !(xy.get(0) instanceof Number)||!(xy.get(1) instanceof Number)||!(Math.abs(x)<=180&&Math.abs(y)<=90))throw new JSONException("point");
-            if(!seen.add(point(y,x))){p.duplicate++;p.list.append("\n№"+(i+1)+" • повтор");continue;}
+            if(gpx?seen.contains(point(y,x)):!seen.add(point(y,x))){p.duplicate++;p.list.append("\n№"+(i+1)+" • повтор");continue;}
             String name=prop==null?"":prop.optString("name","").trim();
             if(name.isEmpty())name="Точка "+(i+1);
             name=name.substring(0,Math.min(200,name.length()));
-            p.rows.put(new JSONArray().put(name).put(""+y).put(""+x).put(UUID.randomUUID().toString()));
+            JSONArray row=new JSONArray().put(name).put(""+y).put(""+x).put(UUID.randomUUID().toString());
+            if(gpx&&prop!=null&&prop.optJSONObject("gpx")!=null)row.put(prop.optJSONObject("gpx"));
+            p.rows.put(row);
             p.list.append("\n"+name+" • "+point(y,x));
         }catch(JSONException bad){p.bad++;p.list.append("\n№"+(i+1)+" • неверная точка");}
         return p;

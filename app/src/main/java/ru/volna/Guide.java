@@ -12,9 +12,12 @@ import org.xml.sax.helpers.DefaultHandler;
 final class Guide extends DefaultHandler {
     static class Show {
         final long start,stop;
-        final String title,episode,subtitle;
+        final String title,episode,subtitle,description,topics;
         Show(long a,long b,String t){this(a,b,t,"","");}
-        Show(long a,long b,String t,String e,String sub){start=a;stop=b;title=t;episode=e;subtitle=sub;}
+        Show(long a,long b,String t,String e,String sub){this(a,b,t,e,sub,"","");}
+        Show(long a,long b,String t,String e,String sub,String desc,String tags){
+            start=a;stop=b;title=t;episode=e;subtitle=sub;description=desc;topics=tags;
+        }
         boolean sameProgramme(Show other){
             return stop-start==other.stop-other.start&&episode.equals(other.episode)&&subtitle.equals(other.subtitle)
                 &&normalized(title).equals(normalized(other.title));
@@ -54,7 +57,7 @@ final class Guide extends DefaultHandler {
         return SPACES.matcher(s).replaceAll(" ").trim().toLowerCase(Locale.ROOT);
     }
     final long now;
-    private String channel,station,field,title,subtitle,episode,system;
+    private String channel,station,field,title,subtitle,episode,system,description,topics;
     private long start,stop;
     private int count;
     private final StringBuilder value=new StringBuilder();
@@ -81,7 +84,9 @@ final class Guide extends DefaultHandler {
                 list.sort(Comparator.comparingLong((Show x)->x.start).thenComparingLong(x->x.stop).thenComparing(x->x.title));
                 Show last=null;int next=0;
                 for(Show current:list){
-                    if(last!=null&&last.start==current.start&&last.stop==current.stop&&last.title.equals(current.title))continue;
+                    if(last!=null&&last.start==current.start&&last.stop==current.stop&&last.title.equals(current.title)){
+                        list.set(next-1,current);last=current;continue;
+                    }
                     list.set(next++,current);last=current;
                 }
                 list.subList(next,list.size()).clear();
@@ -92,17 +97,17 @@ final class Guide extends DefaultHandler {
     public void startElement(String uri,String name,String q,Attributes attrs){
         if("channel".equals(name))station=attrs.getValue("id");
         if("programme".equals(name)){
-            title=subtitle=episode="";
+            title=subtitle=episode=description=topics="";
             channel=attrs.getValue("channel");start=stamp(attrs.getValue("start"));
             String end=attrs.getValue("stop");stop=end==null?-1:stamp(end);
         }
         if("episode-num".equals(name))system=attrs.getValue("system");
-        if("title".equals(name)||"display-name".equals(name)||"sub-title".equals(name)||"episode-num".equals(name)){
+        if("desc".equals(name)||"category".equals(name)||"title".equals(name)||"display-name".equals(name)||"sub-title".equals(name)||"episode-num".equals(name)){
             field=name;value.setLength(0);
         }
     }
     public void characters(char[] c,int i,int n){if(field!=null&&value.length()<512)value.append(c,i,Math.min(512-value.length(),n));}
-    private void add(String key,long from,long until,String name,String number,String sub)throws SAXException{
+    private void add(String key,long from,long until,String name,String number,String sub,String description,String topics)throws SAXException{
         if(from<=0||until<=from||from>=now+7*86400000L||until<=now-7*86400000L)return;
         boolean ended=until<=now;
         if(ended&&count>=100000)return;
@@ -112,7 +117,7 @@ final class Guide extends DefaultHandler {
             title=name;
             if(titles.size()<8192&&name.length()<=128)titles.put(name,name);
         }
-        (ended?past:schedules).computeIfAbsent(key,k->new ArrayList<>()).add(new Show(from,until,title,number,sub));
+        (ended?past:schedules).computeIfAbsent(key,k->new ArrayList<>()).add(new Show(from,until,title,number,sub,description,topics));
     }
     public void endElement(String uri,String name,String q)throws SAXException{
         if(name.equals(field)){
@@ -122,6 +127,8 @@ final class Guide extends DefaultHandler {
                 ids.merge(normalized(text),station,(a,b)->a.equals(b)?a:"");
             }
             if(channel!=null){
+                if("desc".equals(name)&&description.isEmpty())description=text.substring(0,Math.min(240,text.length()));
+                if("category".equals(name)&&topics.length()<140)topics+=normalized(text)+" ";
                 if("title".equals(name)&&title.isEmpty())title=text;
                 if("sub-title".equals(name)&&subtitle.isEmpty())subtitle=normalized(text);
                 if("episode-num".equals(name)&&episode.isEmpty()&&!text.isEmpty())episode=system+"/"+normalized(text);
@@ -133,11 +140,11 @@ final class Guide extends DefaultHandler {
                 // XMLTV stop is optional. Infer only from the next entry of the same station.
                 Show prior=pending.remove(channel);
                 if(prior!=null&&start>prior.start&&start-prior.start<=12*3600000L)
-                    add(channel,prior.start,start,prior.title,prior.episode,prior.subtitle);
+                    add(channel,prior.start,start,prior.title,prior.episode,prior.subtitle,prior.description,prior.topics);
                 if(stop==-1){
                     if(pending.size()>=20000)throw new SAXException("Too many pending shows");
-                    pending.put(channel,new Show(start,0,title,episode,subtitle));
-                }else add(channel,start,stop,title,episode,subtitle);
+                    pending.put(channel,new Show(start,0,title,episode,subtitle,description,topics));
+                }else add(channel,start,stop,title,episode,subtitle,description,topics);
             }
             channel=null;
         }

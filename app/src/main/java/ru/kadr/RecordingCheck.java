@@ -122,6 +122,30 @@ final class RecordingCheck {
     static String inspect(File file,boolean sound){
         return inspect(file,sound,null);
     }
+    static final class Report{
+        final java.util.List<long[]> gaps=new java.util.ArrayList<>();
+        final String text;
+        Report(File file)throws IOException{
+            MediaExtractor e=new MediaExtractor();
+            try{
+                e.setDataSource(file.getPath());
+                for(int i=0;i<e.getTrackCount();i++){
+                    MediaFormat format=e.getTrackFormat(i);
+                    if(!format.getString(MediaFormat.KEY_MIME).startsWith("video/"))continue;
+                    e.selectTrack(i);long previous=-1;
+                    while(e.getSampleTime()>=0&&gaps.size()<2000){
+                        long next=e.getSampleTime();
+                        if(previous>=0&&next-previous>=250000)gaps.add(new long[]{previous/1000,(next-previous)/1000});
+                        previous=Math.max(previous,next);
+                        if(!e.advance())break;
+                    }
+                    break;
+                }
+            }finally{e.release();}
+            text=report(file)+"\nИнтервалы между кадрами от 250 мс • "+gaps.size()+(gaps.size()==2000?"+":"")+
+                "\nСтатичный экран тоже может давать редкие кадры.";
+        }
+    }
     static String report(File file){
         StringBuilder details=new StringBuilder();
         String warning=inspect(file,false,details);

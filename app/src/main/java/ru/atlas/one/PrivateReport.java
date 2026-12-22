@@ -10,7 +10,7 @@ import ru.tools.FieldDialog;
 final class PrivateReport {
     // Never forward free text, even if a log message resembles a known event.
     static String summarize(Map<String,?> values){
-        StringBuilder out=new StringBuilder("Атлас One · 0.33-preview\n");
+        StringBuilder out=new StringBuilder("Атлас One · 0.34-preview\n");
         for(String field:new String[]{"Android API","PSS, КиБ","Свободно, МиБ","Заданий","На паузе"}){
             Object n=values.get(field);
             if((n instanceof Integer||n instanceof Long)&&((Number)n).longValue()>=0)

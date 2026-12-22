@@ -2,6 +2,7 @@ package ru.atlas;
 
 import java.io.*;
 import java.nio.file.*;
+import java.nio.channels.*;
 import java.util.*;
 
 final class Ops {
@@ -76,8 +77,10 @@ final class Ops {
         if(from.isDirectory()){
             if(!to.mkdir())throw new IOException("Не удалось создать папку");
             for(File f:list(from))copy(f,child(to,f.getName()),progress,depth+1,buffer);
-        }else try(InputStream in=new FileInputStream(from);OutputStream out=Files.newOutputStream(to.toPath(),StandardOpenOption.CREATE_NEW)){
-            pipe(in,out,Long.MAX_VALUE,buffer);
+        }else try(InputStream in=new FileInputStream(from);
+                 FileChannel out=FileChannel.open(to.toPath(),StandardOpenOption.WRITE,StandardOpenOption.CREATE_NEW)){
+            pipe(in,Channels.newOutputStream(out),Long.MAX_VALUE,buffer);
+            out.force(true);
         }
         if(from.isFile())verify(from,to,buffer);
         to.setLastModified(from.lastModified());
@@ -108,12 +111,43 @@ final class Ops {
         preflight(files,dir);
         for(File src:files){
             check();File dest=child(dir,src.getName());
-            if(cut){
-                move(src,dest);
-            }else{
-                File temp=child(dir,".atlas-"+UUID.randomUUID());
-                try{copy(src,temp,progress,0,buffer);move(temp,dest);}finally{discard(temp);}
+            if(cut&&sameVolume(src,dir))move(src,dest);
+            else{
+                if(buffer==null||buffer.length==0)buffer=new byte[65536];
+                staged(src,dest,cut,progress,buffer);
             }
+        }
+    }
+    private static boolean sameVolume(File src,File dir){
+        try{
+            Object dev=Files.getAttribute(src.toPath(),"unix:dev",LinkOption.NOFOLLOW_LINKS);
+            return dev!=null&&dev.equals(Files.getAttribute(dir.toPath(),"unix:dev"));
+        }catch(IOException|RuntimeException unknown){return false;}
+    }
+    // A cross-volume Files.move may unlink its input before the final path can be checked.
+    static void staged(File src,File dest,boolean cut,Progress progress,byte[] buffer)throws IOException{
+        File temp=child(dest.getParentFile(),".atlas-"+UUID.randomUUID());
+        try{
+            copy(src,temp,progress,0,buffer);
+            check();move(temp,dest);
+        }finally{discard(temp);}
+        if(!cut)return;
+        progress.report("Сверка • "+dest.getName());
+        // Check the entire published tree before deleting even its first source file.
+        verifyTree(src,dest,buffer,0,false);
+        verifyTree(src,dest,buffer,0,true);
+    }
+    private static void verifyTree(File src,File dest,byte[] buffer,int depth,boolean remove)throws IOException{
+        check();regular(src);regular(dest);
+        if(depth>100||src.isDirectory()!=dest.isDirectory())throw new IOException("Изменился путь • "+src);
+        if(src.isDirectory()){
+            File[] entries=list(src);
+            if(entries.length!=list(dest).length)throw new IOException("Изменился состав папки • "+src);
+            for(File entry:entries)verifyTree(entry,new File(dest,entry.getName()),buffer,depth+1,remove);
+        }else verify(src,dest,buffer);
+        if(remove){
+            check();regular(dest);
+            Files.delete(src.toPath()); // Never discard new files created during the transfer.
         }
     }
     static String size(long bytes){

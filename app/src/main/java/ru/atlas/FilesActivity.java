@@ -383,16 +383,17 @@ public class FilesActivity extends ru.tools.BackActivity {
         task("Открываю папку",()->{
             List<File> all=elevated?Root.list(requested,folders):new ArrayList<>(Arrays.asList(Ops.list(requested)));
             all.removeIf(f->(!hidden&&f.getName().startsWith("."))||(!elevated&&Files.isSymbolicLink(f.toPath())));
-            sort(all,elevated,folders);return all;
+            sort(all,elevated,folders,folderOrder(requested));return all;
         },all->{
-            dir=requested;tools.watch();base=limit;files=all;rootDirs=folders;searching=false;selected.clear();redraw();list.setSelection(0);offerRetry();
+            dir=requested;order=folderOrder(requested);tools.watch();base=limit;files=all;rootDirs=folders;searching=false;selected.clear();redraw();list.setSelection(0);offerRetry();
         });
     }
-    void sort(List<File> all,boolean elevated,Set<String> folders){
+    int folderOrder(File folder){return settings.getInt("order:"+folder.getAbsolutePath(),settings.getInt("order",0));}
+    void sort(List<File> all,boolean elevated,Set<String> folders){sort(all,elevated,folders,order);}
+    void sort(List<File> all,boolean elevated,Set<String> folders,int mode){
         Comparator<File> cmp=Comparator.comparing(File::getName,String.CASE_INSENSITIVE_ORDER);
         Set<String> dirs=elevated?folders:new HashSet<>();
         if(!elevated){
-            int mode=order;
             Map<File,Long> keys=new HashMap<>();
             for(File f:all){
                 if(f.isDirectory())dirs.add(f.getPath());
@@ -489,7 +490,7 @@ public class FilesActivity extends ru.tools.BackActivity {
         if(root){choose("Root • файлы",new String[]{"Обновить","Скрытые файлы","Выйти из root"},i->{
             if(i==0)go(dir);if(i==1)hidden();if(i==2)exitRoot();
         });return;}
-        choose("Атлас",new String[]{"Умная очистка","Flipper Zero","Хранилища",favorites().contains(dir.getPath())?"Убрать из избранного":"Добавить папку в избранное","Выделить всё","Сортировка и вид","Перейти по пути","Корзина","Архивы в этой папке","Root • файлы","Справка","SSTV • Robot, Martin, PD","Две панели","Дубликаты и похожие фото","Карта памяти","Сетевые папки","Защищённая папка","Приложения и APK","Подключиться к серверу","Инструменты и оформление","SSH • терминал и серверы","Студия разработки","SQLite • правка копии","В дороге • Android Auto","Освещение • WLED","Браузеры • Tor и Orbot","Резервная копия файлов","Торренты","Ресурсы Unity","Лаборатория","История и версии файлов"},index->{if(index==30){FileHistory.hub(this);return;}if(index==29){startActivity(new Intent(this,ru.lab.LabActivity.class));return;}if(index==28){textures(null);return;}if(index==27){startActivity(new Intent(this,ru.torrent.Torrents.class));return;}if(index==0){clean();return;}if(index==1){
+        choose("Атлас",new String[]{"Умная очистка","Flipper Zero","Хранилища",favorites().contains(dir.getPath())?"Убрать из избранного":"Добавить папку в избранное","Выделить всё","Сортировка и вид","Перейти по пути","Корзина","Архивы в этой папке","Root • файлы","Справка","SSTV • Robot, Martin, PD","Две панели","Дубликаты и похожие фото","Карта памяти","Сетевые папки","Защищённая папка","Приложения и APK","Подключиться к серверу","Инструменты и оформление","SSH • терминал и серверы","Студия разработки","SQLite • правка копии","В дороге • Android Auto","Освещение • WLED","Браузеры • Tor и Orbot","Резервная копия файлов","Торренты","Ресурсы Unity","Лаборатория","История и версии файлов","Умные подборки"},index->{if(index==31){collections();return;}if(index==30){FileHistory.hub(this);return;}if(index==29){startActivity(new Intent(this,ru.lab.LabActivity.class));return;}if(index==28){textures(null);return;}if(index==27){startActivity(new Intent(this,ru.torrent.Torrents.class));return;}if(index==0){clean();return;}if(index==1){
                 if(worker!=null){toast("Дождитесь завершения операции");return;}
                 startActivityForResult(new Intent(this,FlipperActivity.class).putExtra("folder",dir.getPath()),8093);
                 return;
@@ -523,8 +524,45 @@ public class FilesActivity extends ru.tools.BackActivity {
         choose("Вид",new String[]{"По имени","Сначала новые","Сначала большие",hidden?"Скрыть файлы с точкой":"Показать скрытые","Обновить","Две панели"},n->{
             if(n==5){new Panes(this).show();return;}
             if(n==3){hidden();return;}
-            if(n<3){order=n;settings.edit().putInt("order",order).apply();}
+            if(n<3){order=n;settings.edit().putInt("order:"+dir.getAbsolutePath(),order).apply();}
             go(dir);
+        });
+    }
+    static class Filter{
+        final String ext;
+        final long bytes,days;
+        Filter(String query){
+            String[] values=query.trim().toLowerCase(Locale.ROOT).split("\\s+");
+            if(values.length!=3||!values[0].matches("[a-z0-9]{1,16}")||!values[1].matches("[0-9]{1,9}")||!values[2].matches("[0-9]{1,5}"))
+                throw new IllegalArgumentException("Введите расширение, МиБ и дни через пробел");
+            ext=values[0];bytes=Long.parseLong(values[1])<<20;days=Long.parseLong(values[2]);
+        }
+        boolean matches(File f,long now){
+            return f.isFile()&&Packs.ext(f).equals(ext)&&f.length()>bytes&&f.lastModified()>=now-days*86400000L;
+        }
+    }
+    void collections(){
+        String key="sets:"+dir.getAbsolutePath();
+        Set<String> sets=new TreeSet<>(settings.getStringSet(key,Collections.emptySet()));
+        List<String> options=new ArrayList<>();options.add("Создать подборку");
+        for(String raw:sets){
+            Filter filter=new Filter(raw);
+            options.add(filter.ext+" • больше "+(filter.bytes>>20)+" МиБ • за "+filter.days+" дн.");
+        }
+        choose("Подборки • "+dir.getName(),options.toArray(new String[0]),i->{
+            if(i==0)ask("Расширение, больше МиБ, за сколько дней","pdf 5 30",s->{
+                try{
+                    Filter filter=new Filter(s);sets.add(s);settings.edit().putStringSet(key,sets).apply();
+                    find("",filter);
+                }catch(IllegalArgumentException bad){toast(bad.getMessage());}
+            });
+            else{
+                String raw=new ArrayList<>(sets).get(i-1);
+                choose(options.get(i),new String[]{"Открыть","Удалить подборку"},n->{
+                    if(n==0)find("",new Filter(raw));
+                    else{sets.remove(raw);settings.edit().putStringSet(key,sets).apply();collections();}
+                });
+            }
         });
     }
     void search(){
@@ -532,20 +570,24 @@ public class FilesActivity extends ru.tools.BackActivity {
             String q=query.toLowerCase(Locale.ROOT);
             if(q.isEmpty()){go(dir);return;}
             if(root){files.removeIf(f->!f.getName().toLowerCase(Locale.ROOT).contains(q));selected.clear();searching=true;redraw();list.setSelection(0);return;}
+            find(q,null);
+        });
+    }
+    void find(String q,Filter filter){
             task("Поиск",()->{
+                long now=System.currentTimeMillis();
                 ArrayList<File> result=new ArrayList<>();ArrayDeque<File> folders=new ArrayDeque<>();folders.add(dir);
                 while(!folders.isEmpty()&&result.size()<1000){
                     File d=folders.removeFirst();progress(d.getName());File[] all=d.listFiles();if(all==null)continue;
                     for(File f:all){
                         Ops.check();if(Files.isSymbolicLink(f.toPath())||(!hidden&&f.getName().startsWith(".")))continue;
                         if(f.isDirectory())folders.add(f);
-                        if(f.getName().toLowerCase(Locale.ROOT).contains(q))result.add(f);
+                        if(filter==null?f.getName().toLowerCase(Locale.ROOT).contains(q):filter.matches(f,now))result.add(f);
                         if(result.size()==1000)break;
                     }
                 }
                 sort(result,false,Collections.emptySet());return result;
             },found->{searching=true;files=found;selected.clear();redraw();list.setSelection(0);if(found.size()==1000)toast("Первые 1000 результатов");});
-        });
     }
     void enterRoot(){
         confirm("Root • файлы","Атлас запросит доступ у вашего менеджера root. Можно читать файлы, копировать их в текущую папку и редактировать текст по страницам с выбором кодировки. Каждая запись требует подтверждения.","Запросить",()->{
@@ -899,7 +941,9 @@ public class FilesActivity extends ru.tools.BackActivity {
             if(folder.isEmpty())folder="Распаковано";
             String chosen=folder;int i=1;
             while(new File(dir,chosen).exists())chosen=folder+" ("+(i++)+")";
-            ask("Извлечь в новую папку",chosen,s->{
+            String proposed=chosen;
+            task("Расчёт объёма",()->Packs.estimate(Packs.unpack(src,null,null,pass,this::progress),single,dir.getUsableSpace()),
+                details->ask("Извлечь в новую папку\n"+details,proposed,s->{
                 try{
                     File dest=Ops.child(dir,s);
                     task("Извлечение",()->{
@@ -907,7 +951,7 @@ public class FilesActivity extends ru.tools.BackActivity {
                         finally{if(pass!=null)Arrays.fill(pass,'\0');}
                     },this::go);
                 }catch(IOException ex){error(ex);}
-            });return;
+            }));return;
         }
         task("Чтение архива",()->Packs.unpack(src,null,null,pass,this::progress),entries->{
             LinearLayout layout=box(false);
