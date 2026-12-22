@@ -51,6 +51,7 @@ public final class SettingsTransfer extends SheetPage {
         char[] pass=new char[password.length()];
         password.getText().getChars(0,pass.length,pass,0);password.setText("");
         Uri dest=data.getData();
+        final JSONObject[] pending=new JSONObject[2];
         work(()->{
             try{
                 if(code==1){
@@ -72,11 +73,61 @@ public final class SettingsTransfer extends SheetPage {
                     bytes=buf.toByteArray();
                 }
                 byte[] plain=crypt(false,bytes,pass);
-                apply(this,new JSONObject(new String(plain,StandardCharsets.UTF_8)),desktop,automation);
-                return "Восстановлено. Откройте сценарии и рабочий стол заново.";
+                try{
+                    JSONObject source=new JSONObject(new String(plain,StandardCharsets.UTF_8));
+                    JSONObject before=exportData(this,desktop,automation);
+                    String preview=preview(before,source,desktop,automation);
+                    pending[0]=source;pending[1]=before;
+                    return preview;
+                }finally{Arrays.fill(plain,(byte)0);}
             }catch(GeneralSecurityException ex){throw new IOException("Не удалось проверить пароль или целостность архива");}
             finally{Arrays.fill(pass,'\0');}
-        },status::setText);
+        },message->{
+            if(pending[0]==null){status.setText(message);return;}
+            status.setText("Изменения ещё не применены");
+            confirm("Что изменится при восстановлении",message,()->work(()->{
+                applyIfUnchanged(this,pending[1],pending[0],desktop,automation);
+                return "Восстановлено. Откройте сценарии и рабочий стол заново.";
+            },status::setText));
+        });
+    }
+    static String preview(Context c,JSONObject source,boolean home,boolean rules)throws Exception{
+        return preview(exportData(c,home,rules),source,home,rules);
+    }
+    private static String preview(JSONObject old,JSONObject source,boolean home,boolean rules)throws Exception{
+        StringBuilder out=new StringBuilder();
+        for(String name:new String[]{HOME,RULES}){
+            boolean desk=name.equals(HOME);
+            if(!source.has(name))continue;
+            out.append(desk?"Рабочий стол":"Сценарии");
+            if(!(desk?home:rules)){out.append(" • пропущено\n");continue;}
+            JSONObject before=old.getJSONObject(name),after=source.getJSONObject(name);
+            if(!desk)validateRules(after);
+            if(desk&&!hasVisibleSection(after))throw new IOException("В профиле скрыты все разделы");
+            SortedSet<String> add=new TreeSet<>(),replace=new TreeSet<>(),remove=new TreeSet<>();
+            int same=0;
+            for(Iterator<String> it=after.keys();it.hasNext();){
+                String key=it.next();
+                if(!valid(key,after.get(key),desk))throw new IOException("Копия содержит недопустимые параметры");
+                if(!before.has(key))add.add(key);
+                else if(Objects.equals(before.get(key),after.get(key)))same++;
+                else replace.add(key);
+            }
+            for(Iterator<String> it=before.keys();it.hasNext();){
+                String key=it.next();
+                if(!after.has(key)&&(desk?desktopKey(key):key.matches(Sequences.KEY)))remove.add(key);
+            }
+            changes(out,"Добавить",add);
+            changes(out,"Заменить",replace);
+            changes(out,"Удалить",remove);
+            out.append("\nБез изменений • ").append(same).append("\n\n");
+        }
+        if(out.length()==0)throw new IOException("Нет настроек для переноса");
+        return out+"Отсутствующие параметры выбранных разделов будут сброшены. Активные сценарии возобновятся.";
+    }
+    private static void changes(StringBuilder out,String label,SortedSet<String> keys){
+        out.append("\n").append(label).append(" • ").append(keys.size());
+        if(!keys.isEmpty())out.append("\n").append(String.join(", ",keys));
     }
     static byte[] crypt(boolean save,byte[] input,char[] pass)throws GeneralSecurityException{
         byte[] header=new byte[32];
@@ -160,21 +211,42 @@ public final class SettingsTransfer extends SheetPage {
         if(key.startsWith("color."))return value instanceof Integer&&((Integer)value>>>24)==255;
         return value instanceof Integer&&(Integer)value>=0&&(Integer)value<=(key.equals("columns")?6:key.equals("motion")?2:3);
     }
+    private static void validateRules(JSONObject group)throws IOException{
+        for(int slot=0;slot<Sequences.MAX;slot++){
+            if(group.has("rule"+slot)&&group.has("draft"+slot))
+                throw new IOException("У сценария одновременно заданы активная версия и черновик");
+            if(!group.has("extra"+slot)&&!group.has("any"+slot))continue;
+            int code=group.optInt("rule"+slot,group.optInt("draft"+slot,-1));
+            if(code<0||!RuleFile.validGroup(code,group.optString("extra"+slot,""),group.optBoolean("any"+slot,false)))
+                throw new IOException("Неверная группа условий сценария");
+        }
+    }
+    // Identical key lists can hide a changed value. Compare only the selected,
+    // restorable fields, regardless of JSON order or unrelated background logs.
+    static synchronized void applyIfUnchanged(Context c,JSONObject before,JSONObject source,boolean home,boolean rules)throws Exception{
+        JSONObject current=exportData(c,home,rules);
+        for(String group:new String[]{HOME,RULES}){
+            if(!current.has(group)||!source.has(group))continue;
+            JSONObject previous=before.getJSONObject(group),now=current.getJSONObject(group);
+            boolean same=previous.length()==now.length();
+            for(Iterator<String> it=previous.keys();same&&it.hasNext();){
+                String key=it.next();
+                same=Objects.equals(previous.get(key),now.opt(key));
+            }
+            if(!same)throw new IOException("Настройки изменились. Проверьте копию заново.");
+        }
+        apply(c,source,home,rules);
+    }
     static synchronized void apply(Context c,JSONObject root,boolean home,boolean rules)throws Exception{
         List<SharedPreferences.Editor> edits=new ArrayList<>(),undo=new ArrayList<>();
         for(String name:new String[]{HOME,RULES}){
             boolean desktop=HOME.equals(name);
             if(!(desktop?home:rules)||!root.has(name))continue;
             SharedPreferences db=c.getSharedPreferences(name,0);
-            SharedPreferences.Editor edit=db.edit();if(desktop)edit.remove("layout.undo");JSONObject group=root.getJSONObject(name);
+            SharedPreferences.Editor edit=db.edit();if(desktop)LayoutProfiles.clear(edit);JSONObject group=root.getJSONObject(name);
             if(desktop){
                 if(!hasVisibleSection(group))throw new IOException("В профиле скрыты все разделы");
-            }else{
-                for(int slot=0;slot<Sequences.MAX;slot++){
-                    if(group.has("rule"+slot)&&group.has("draft"+slot))
-                        throw new IOException("У сценария одновременно заданы активная версия и черновик");
-                }
-            }
+            }else validateRules(group);
             for(String key:db.getAll().keySet())if(desktop?desktopKey(key):key.matches(Sequences.KEY))edit.remove(key);
             for(Iterator<String> it=group.keys();it.hasNext();){
                 String k=it.next();Object v=group.get(k);
@@ -187,7 +259,7 @@ public final class SettingsTransfer extends SheetPage {
             for(Iterator<String> it=group.keys();it.hasNext();)restore.remove(it.next());
             for(Map.Entry<String,?> old:db.getAll().entrySet()){
                 String k=old.getKey();Object v=old.getValue();
-                if(!(desktop?desktopKey(k)||k.equals("layout.undo"):k.matches(Sequences.KEY)))continue;
+                if(!(desktop?desktopKey(k)||k.equals("layout.undo")||k.startsWith("layout.history."):k.matches(Sequences.KEY)))continue;
                 if(v instanceof Integer)restore.putInt(k,(Integer)v);
                 else if(v instanceof Boolean)restore.putBoolean(k,(Boolean)v);
                 else if(v instanceof String)restore.putString(k,(String)v);

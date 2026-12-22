@@ -12,7 +12,7 @@ final class Vision {
     final Bitmap result;
     final String description;
     Vision(Bitmap b,String t){result=b;description=t;}
-    static Bitmap photo(Hub h,Uri source)throws Exception{
+    static Bitmap photo(android.content.Context h,Uri source)throws Exception{
         BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
         try(InputStream in=h.getContentResolver().openInputStream(source)){BitmapFactory.decodeStream(in,null,o);}
         if(o.outWidth<1||o.outHeight<1)throw new IOException();
@@ -20,7 +20,7 @@ final class Vision {
         while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1280)o.inSampleSize*=2;
         try(InputStream in=h.getContentResolver().openInputStream(source)){return BitmapFactory.decodeStream(in,null,o);}
     }
-    static Vision analyze(Hub h,Bitmap b,Uri uri)throws Exception{
+    static Vision analyze(android.content.Context h,Bitmap b,Uri uri)throws Exception{
         if(b==null&&uri!=null)b=photo(h,uri);
         if(b==null)throw new Hub.UserError("Нужен снимок камеры или изображение");
         List<String> labels=new ArrayList<>();

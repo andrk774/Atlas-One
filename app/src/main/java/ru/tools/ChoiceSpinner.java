@@ -36,7 +36,7 @@ final class ChoiceSpinner extends Spinner {
         boolean paired=values!=null&&captions!=null&&values.length==count&&captions.length==count;
         ChoiceList choices=new ChoiceList(paired?values:items).selected(getSelectedItemPosition());
         if(paired)choices.captions(captions);
-        AlertDialog popup=new FieldDialog(getContext()).setTitle(title).setAdapter(choices,(d,i)->{
+        AlertDialog popup=new FieldDialog(getContext(),this).setTitle(title).setAdapter(choices,(d,i)->{
             if(isAttachedToWindow()&&isEnabled()&&getAdapter()==source&&i<source.getCount()
                     &&items[i].equals(String.valueOf(source.getItem(i))))setSelection(i);
         }).create();

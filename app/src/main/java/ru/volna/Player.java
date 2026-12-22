@@ -2,6 +2,8 @@ package ru.volna;
 import ru.atlas.one.R;
 
 import android.app.*;
+import android.content.*;
+import android.media.AudioManager;
 import android.os.*;
 import android.net.Uri;
 import android.view.*;
@@ -52,6 +54,23 @@ public class Player extends Screen {
     SeekBar seek;
     String key;
     boolean dragging,ended,background;
+    boolean routePaused,watchingOutput;
+    final BroadcastReceiver noisy=new BroadcastReceiver(){
+        @Override public void onReceive(Context context,Intent intent){
+            if(!AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction()))return;
+            routePaused=true;
+            if(cast!=null)cast.resumeAfterSettings=false;
+            if(player!=null&&player.isPlaying()){
+                player.pause();
+                hint("Аудиовыход отключён. Нажмите ▶, чтобы продолжить.");
+            }
+        }
+    };
+    void playSelected(){
+        routePaused=false;
+        extra.syncRoute(true);
+        player.play();
+    }
     Runnable hide=()->controls(false);
     void controls(boolean show){
         if(isInPictureInPictureMode()||(panel!=null&&panel.locked))show=false;
@@ -175,7 +194,7 @@ public class Player extends Screen {
         buttons.addView(button("−10",false,v->jump(-10000)));gap(buttons,6);
         toggle=button("▶",true,v->{
             if(ended){recreate();return;}
-            if(player.isPlaying())player.pause();else player.play();
+            if(player.isPlaying())player.pause();else playSelected();
             controls(true);
         });
         buttons.addView(toggle,dp(56),dp(48));gap(buttons,6);
@@ -217,13 +236,15 @@ public class Player extends Screen {
                     case MediaPlayer.Event.Buffering:
                         if(e.getBuffering()<100&&!extra.buffering&&extra.played)extra.stalls++;
                         extra.buffering=e.getBuffering()<100;break;
-                    case MediaPlayer.Event.Playing:Scenes.play(this,0);extra.played=true;extra.syncRoute(true);
+                    case MediaPlayer.Event.Playing:
+                        if(routePaused){player.pause();controls(true);break;}
+                        Scenes.play(this,0);extra.played=true;extra.syncRoute(true);
                         if(live)prefs().edit().putString("health:"+uri,"В эфире").apply();
                         cast.playing(); if(background)player.pause(); controls(true); break;
                     case MediaPlayer.Event.Paused:Scenes.play(this,1); controls(true); break;
                     case MediaPlayer.Event.EndReached:Scenes.play(this,2);
                         prefs().edit().remove(key).apply();ended=true;toggle.setText("▶");
-                        if(!background&&!live&&flag("autoplay"))panel.next(1,false);
+                        if(!routePaused&&!background&&!live&&flag("autoplay"))panel.next(1,false);
                         status.setText("Просмотр завершён"); controls(true);break;
                     case MediaPlayer.Event.EncounteredError:Scenes.play(this,2);
                         if(live&&!kids()&&!hidden&&!requested&&!getIntent().getBooleanExtra("backup",false)){
@@ -239,6 +260,10 @@ public class Player extends Screen {
                         ended=true; status.setText("Ошибка воспроизведения\nНажмите ▶ для повтора");controls(true);break;
                 }
             });
+            IntentFilter outputFilter=new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if(Build.VERSION.SDK_INT>=33)registerReceiver(noisy,outputFilter,Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(noisy,outputFilter);
+            watchingOutput=true;
             player.play();handler.removeCallbacks(tick);handler.post(tick);
         }catch(Exception|UnsatisfiedLinkError e){hint("Не удалось открыть источник");finish();}
     }
@@ -377,6 +402,7 @@ public class Player extends Screen {
         super.onStop();
     }
     protected void onDestroy(){
+        if(watchingOutput){unregisterReceiver(noisy);watchingOutput=false;}
         if(extra.played)Scenes.play(this,2);
         handler.removeCallbacksAndMessages(null);
         if(voice!=null){voice.translate=false;voice.closeTts();}if(audio!=null)audio.release();

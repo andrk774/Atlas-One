@@ -85,6 +85,16 @@ public class Main extends Desk {
         key(ru.atlas.one.R.drawable.bt_folder,"Отправить папку",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),2));
         key(ru.atlas.one.R.drawable.drop_download,"Принять или продолжить",this::joinPrompt);
         key(ru.atlas.one.R.drawable.bt_pause,"Остановить передачу",this::close);
+        key(ru.atlas.one.R.drawable.bt_clock,"Новый код для прежнего ZIP",()->{
+            if(busy||sending){say("Сначала остановите текущую передачу");return;}
+            String expected=get("outHash");
+            if(expected.isEmpty()||!pack.isFile()){say("Подготовьте архив для отправки");return;}
+            confirm("Снова предложить прежний ZIP ("+pack.length()+" байт)? Получатель сможет продолжить с места обрыва. Ещё раз подтвердите его подключение.",()->{
+                if(busy||sending)return;
+                int job=++transferId;busy=true;info.setText("Проверяю прежний архив…");
+                work(()->{try{return serve(job,expected);}finally{busy=false;}},message->{if(job==transferId&&sending)showPairing(message);});
+            });
+        });
         key(ru.atlas.one.R.drawable.bt_clock,"Состояние и очередь",()->show("Передача",summary()+"\n\nПринято на диск • "+partial.length()+" байт\nАрхив отправителя • "+pack.length()+" байт\n\nДля продолжения используйте «Принять или продолжить» и повторно подтвердите передачу у отправителя."));
         if(partial.length()>0)info.append("\nЕсть загруженные данные • "+partial.length()+" байт. Сохраните ZIP или продолжите приём.");
         key(ru.atlas.one.R.drawable.drop_layers,"Сравнить и извлечь полученные файлы",()->{
@@ -181,7 +191,7 @@ public class Main extends Desk {
             busy=true;info.setText("Готовлю ZIP…");
             work(()->{
                 try{
-                    left=2L<<30;
+                    put("outHash","");left=2L<<30;
                     try(ZipOutputStream z=new ZipOutputStream(new FileOutputStream(pack))){
                         byte[] buffer=new byte[65536];
                         z.setLevel(1);
@@ -195,7 +205,7 @@ public class Main extends Desk {
                                 try(Cursor c=getContentResolver().query(u,new String[]{"_display_name"},null,null,null)){if(c!=null&&c.moveToFirst())name=clean(c.getString(0));}
                                 if(job!=transferId)throw new InterruptedIOException("Остановлено");
                                 status(job,"В архив • "+(j+1)+" / "+(clip==null?1:clip.getItemCount())+"\n"+name);
-                                file(z,u,(j+1)+"-"+name,buffer);
+                                file(z,u,clip==null||clip.getItemCount()==1?name:(j+1)+"-"+name,buffer);
                             }
                         }
                     }
@@ -211,7 +221,8 @@ public class Main extends Desk {
     static String line(InputStream in)throws IOException{
         StringBuilder s=new StringBuilder();while(s.length()<1024){int n=in.read();if(n<0)throw new EOFException();if(n==10)return s.toString();if(n!=13)s.append((char)n);}throw new IOException();
     }
-    String serve(int job)throws Exception{
+    String serve(int job)throws Exception{return serve(job,"");}
+    private String serve(int job,String expected)throws Exception{
         if(job!=transferId)return "";
         ConnectivityManager cm=getSystemService(ConnectivityManager.class);InetAddress ip=null;
         for(android.net.Network n:ru.tools.Platform.snapshot(cm)){
@@ -226,8 +237,23 @@ public class Main extends Desk {
             g.initialize(new KeyGenParameterSpec.Builder("most_ec",KeyProperties.PURPOSE_SIGN).setAlgorithmParameterSpec(new java.security.spec.ECGenParameterSpec("secp256r1")).setDigests(KeyProperties.DIGEST_NONE,KeyProperties.DIGEST_SHA256,KeyProperties.DIGEST_SHA384,KeyProperties.DIGEST_SHA512).build());g.generateKeyPair();
         }
         KeyManagerFactory km=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());km.init(ks,null);
-        SSLContext ctx=SSLContext.getInstance("TLS");ctx.init(km.getKeyManagers(),null,null);
+        // Other Atlas modules may have generated EC certificates in this same keystore.
+        X509KeyManager manager=null;
+        for(KeyManager k:km.getKeyManagers())if(k instanceof X509KeyManager)manager=(X509KeyManager)k;
+        final X509KeyManager keys=manager;
+        X509ExtendedKeyManager only=new X509ExtendedKeyManager(){
+            public String chooseServerAlias(String type,Principal[] issuers,Socket s){return type.startsWith("EC")?"most_ec":null;}
+            public String[] getServerAliases(String type,Principal[] issuers){return new String[]{"most_ec"};}
+            public String[] getClientAliases(String type,Principal[] issuers){return null;}
+            public String chooseClientAlias(String[] types,Principal[] issuers,Socket s){return null;}
+            public PrivateKey getPrivateKey(String alias){return keys.getPrivateKey("most_ec");}
+            public X509Certificate[] getCertificateChain(String alias){return keys.getCertificateChain("most_ec");}
+        };
+        SSLContext ctx=SSLContext.getInstance("TLS");ctx.init(new KeyManager[]{only},null,null);
         String hash=digest(pack),pin=""+(100000+new SecureRandom().nextInt(900000)),fp=fingerprint((X509Certificate)ks.getCertificate("most_ec"));
+        if(!expected.isEmpty()&&!expected.equals(hash))throw new IOException("Архив изменился. Подготовьте новый ZIP");
+        if(job!=transferId)return "";
+        put("outHash",hash);
         SSLServerSocket listener=(SSLServerSocket)ctx.getServerSocketFactory().createServerSocket(0,2,ip);
         synchronized(this){
             if(job!=transferId||isDestroyed()){listener.close();return "";}
@@ -263,11 +289,15 @@ public class Main extends Desk {
                 if(!accepted||server!=listener||!sending)continue;
                 sentOffset=off;
                 long count=pack.length()-off;
-                String response="HTTP/1.1 "+(off==0?"200 OK":"206 Partial Content")+"\r\nContent-Length: "+count+"\r\nETag: "+hash+"\r\nConnection: close\r\n\r\n";
+                String range=off==0?"":"Content-Range: "+Transfer.range(off,count)+"\r\n";
+                String response="HTTP/1.1 "+(off==0?"200 OK":"206 Partial Content")+"\r\nContent-Length: "+count+"\r\n"+range+"ETag: "+hash+"\r\nConnection: close\r\n\r\n";
                 out.write(response.getBytes("US-ASCII"));
                 try(FileInputStream src=new FileInputStream(pack)){src.getChannel().position(off);Transfer.copy(src,out,count,off,()->job!=transferId,meter(job,"Отправка"));}out.flush();
                 runOnUiThread(()->{if(server==listener){showPairing("Отправлено • "+pack.length()+" байт\n"+address);say("Передано");}});
-            }catch(Exception e){lastFailure=e;failed++;}
+            }catch(Exception e){
+                lastFailure=e;failed++;
+                runOnUiThread(()->{if(server==listener)showPairing("Связь прервана. После восстановления Wi-Fi повторите приём по коду или создайте новый код для прежнего ZIP.\n"+address);});
+            }
             runOnUiThread(()->{if(server==listener)close();});
         }).start();
         return "Введите на получателе через пробел\n"+address+"\n\nОжидание до 15 минут • "+pack.length()+" байт";
@@ -305,13 +335,16 @@ public class Main extends Desk {
                     long start=replace?0:partial.length();
                     String req="GET /"+args[2]+" HTTP/1.1\r\nHost: "+args[0]+"\r\nRange: bytes="+start+"-\r\nIf-Range: "+get("tag")+"\r\n\r\n";
                     s.getOutputStream().write(req.getBytes("US-ASCII"));InputStream in=s.getInputStream();
-                    String status=line(in),tag="";long count=-1;
+                    String status=line(in),tag="",range=null;long count=-1;
                     for(int k=0;k<20;k++){String l=line(in);if(l.isEmpty())break;
                         if(l.startsWith("Content-Length: "))count=Long.parseLong(l.substring(16));
                         if(l.startsWith("ETag: "))tag=l.substring(6);
+                        if(l.startsWith("Content-Range: "))range=l.substring(15);
                     }
-                    boolean append=status.startsWith("HTTP/1.1 206")&&tag.equals(get("tag"));
-                    if(!append&&!status.startsWith("HTTP/1.1 200")||count<0||count>partial.getUsableSpace()-16000000||!tag.matches("[a-f0-9]{64}"))throw new IOException("Ошибка данных или мало места");
+                    boolean append=status.startsWith("HTTP/1.1 206 ")&&start>0&&tag.equals(get("tag"));
+                    // Older peers omit Content-Range. Both versions still require the full archive SHA-256.
+                    if(append&&range!=null&&!Transfer.validRange(range,start,count))throw new IOException("Не совпало смещение архива");
+                    if(!append&&!status.startsWith("HTTP/1.1 200 ")||count<0||count>getFilesDir().getUsableSpace()-16000000||!tag.matches("[a-f0-9]{64}"))throw new IOException("Ошибка данных или мало места");
                     if(!append&&start>0)return false;
                     if(job!=transferId)return false;
                     File target=replace?File.createTempFile("incoming-",".part",getFilesDir()):partial;
@@ -321,7 +354,12 @@ public class Main extends Desk {
                             Transfer.copy(in,out,count,append?start:0,()->job!=transferId,meter(job,"Получение"));
                             out.getFD().sync();
                         }catch(IOException failure){
-                            if(!replace&&target.length()>0)put("checkpoint",checkpoint(target,tag));
+                            if(target.length()>0&&job==transferId){
+                                if(replace)java.nio.file.Files.move(target.toPath(),partial.toPath(),
+                                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                prefs.edit().putString("tag",tag).putString("checkpoint",checkpoint(partial,tag)).commit();
+                                status(job,"Связь прервана. Сохранено "+partial.length()+" байт. Восстановите Wi-Fi и выберите «Принять или продолжить».");
+                            }
                             throw failure;
                         }
                         if(!digest(target).equals(tag)){
@@ -338,7 +376,7 @@ public class Main extends Desk {
         },done->{if(job!=transferId)return;
             if(!done){info.setText("Копия изменилась или нет подтверждённой контрольной точки");
                 confirm("Предыдущая загрузка останется на устройстве до подтверждения. Начать заново и заменить временную копию?",()->{if(job==transferId&&!busy&&!sending)receive(value,true);});return;}
-            info.setText("SHA-256 совпадает");
+            info.setText("SHA-256 архива совпадает · "+partial.length()+" байт\n"+get("tag"));
             menu("Получено",new String[]{"Сравнить с папкой и извлечь","Сохранить ZIP"},k->{
                 if(k==0)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),4);
                 else save("Most.zip","application/zip",3);
@@ -361,13 +399,13 @@ public class Main extends Desk {
     }
     protected void onDestroy(){close();super.onDestroy();}
     static final class Item{
-        String path,hash,state;long size;
+        String path,hash,state,output;long size;
         Item(String path){this.path=path;}
     }
     Uri child(Uri tree,Uri parent,String name)throws Exception{
         Uri list=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
         try(Cursor c=getContentResolver().query(list,new String[]{"document_id","_display_name"},null,null,null)){
-            if(c==null)throw new IOException("Нет доступа к папке");
+            if(c==null||c.getExtras().containsKey(DocumentsContract.EXTRA_ERROR)||c.getExtras().getBoolean(DocumentsContract.EXTRA_LOADING))throw new IOException("Нет доступа к папке");
             while(c.moveToNext())if(name.equalsIgnoreCase(c.getString(1)))return DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0));
         }return null;
     }
@@ -397,6 +435,12 @@ public class Main extends Desk {
             }
         }return hex(md.digest());
     }
+    static String copyName(String name,String hash,int suffix){
+        int dot=name.lastIndexOf('.');
+        String stem=dot<=0?name:name.substring(0,dot);
+        String ext=dot<=0?"":name.substring(dot);
+        return stem+" ("+hash.substring(0,8)+(suffix==0?"":"-"+suffix)+")"+ext;
+    }
     List<Item> compareTree(Uri tree,int job)throws Exception{
         if(!partial.isFile()||!digest(partial).equals(get("tag")))throw new IOException("Нужен полностью полученный ZIP");
         ArrayList<Item> items=new ArrayList<>();long budget=2L<<30;
@@ -411,6 +455,19 @@ public class Main extends Desk {
                 item.hash=stream(z.getInputStream(e),null,item.size,job);
                 if(e.getComment()!=null&&!e.getComment().equals("sha256="+item.hash))throw new IOException("Неверная сумма • "+item.path);
                 item.state=old==null?"Новый":item.hash.equals(stream(getContentResolver().openInputStream(old),null,2L<<30,job))?"Совпадает":"Конфликт";
+                String leaf=new File(item.path).getName();
+                item.output=leaf;
+                if("Конфликт".equals(item.state)){
+                    for(int k=0;;k++){
+                        if(k>=50)throw new IOException("Слишком много совпадающих имён");
+                        item.output=copyName(leaf,item.hash,k);
+                        Uri candidate=child(tree,dir,item.output);
+                        if(candidate==null)break;
+                        if(item.hash.equals(stream(getContentResolver().openInputStream(candidate),null,2L<<30,job))){
+                            item.state="Совпадает";break;
+                        }
+                    }
+                }
                 items.add(item);
             }
         }return items;
@@ -421,8 +478,8 @@ public class Main extends Desk {
             if(job!=transferId||busy||sending)return;
             String[] labels=new String[items.size()];boolean[] choose=new boolean[items.size()];
             for(int i=0;i<items.size();i++){
-                Item x=items.get(i);labels[i]=x.state+" • "+x.path+" • "+x.size+" Б\nSHA-256 "+x.hash;
-                choose[i]=x.state.equals("Новый");
+                Item x=items.get(i);labels[i]=x.state+" • "+x.path+(x.output.equals(new File(x.path).getName())?"":"\nВторая версия • "+x.output)+" • "+x.size+" Б\nSHA-256 "+x.hash;
+                choose[i]=!"Совпадает".equals(x.state);
             }
             new ru.tools.FieldDialog(this).setTitle("Снять флажок — пропустить. При конфликте сохранятся обе версии")
                 .setMultiChoiceItems(labels,choose,(d,i,v)->choose[i]=v).setNegativeButton("Отмена",null)
@@ -433,12 +490,22 @@ public class Main extends Desk {
                         try(ZipFile z=new ZipFile(partial)){
                             if(!digest(partial).equals(tag))throw new IOException("Архив изменился");
                             for(int i=0;i<items.size();i++)if(choose[i]){
-                                Item x=items.get(i);String name=new File(x.path).getName();
+                                Item x=items.get(i);String name=x.output;
+                                if("Совпадает".equals(x.state))continue;
                                 Uri dir=parent(tree,x.path,true);
-                                if(child(tree,dir,name)!=null)name=UUID.randomUUID().toString().substring(0,8)+"-"+name;
+                                Uri occupied=child(tree,dir,name);
+                                if(occupied!=null){
+                                    if(x.hash.equals(stream(getContentResolver().openInputStream(occupied),null,2L<<30,job)))continue;
+                                    throw new IOException("Папка изменилась. Повторите сравнение • "+name);
+                                }
+                                Uri original=child(tree,dir,new File(x.path).getName());
                                 Uri target=DocumentsContract.createDocument(getContentResolver(),dir,"application/octet-stream",name);
-                                if(target==null)throw new IOException("Не удалось создать "+name);
+                                if(target==null||target.equals(original)||(original!=null&&DocumentsContract.getDocumentId(target).equals(DocumentsContract.getDocumentId(original))))throw new IOException("Не удалось создать отдельный файл "+name);
                                 try{
+                                    try(Cursor c=getContentResolver().query(target,new String[]{"_display_name"},null,null,null)){
+                                        if(c==null||!c.moveToFirst()||!name.equals(c.getString(0)))
+                                            throw new IOException("Поставщик изменил имя. Выберите другую папку • "+name);
+                                    }
                                     try(OutputStream out=getContentResolver().openOutputStream(target,"w")){
                                         if(out==null)throw new IOException("Нет записи");
                                         stream(z.getInputStream(z.getEntry(x.path)),out,x.size,job);

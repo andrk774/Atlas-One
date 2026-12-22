@@ -85,7 +85,7 @@ public final class TextureActivity extends ru.tools.BackActivity {
         toolbar=row(true);gap(toolbar,14);LinearLayout actions=row(false);
         flex(actions,button("APK, ZIP, файл",true,()->pick(FILE)));gap(actions,8);
         flex(actions,button("Папка",false,()->pick(TREE)));
-        toolbar.addView(actions,FULL,FIT);main.addView(toolbar,FULL,FIT);
+        toolbar.addView(actions,FULL,FIT);toolbar.addView(button("Сравнить две папки ресурсов",false,()->startActivity(new android.content.Intent(this,ru.atlas.one.FolderAudit.class).putExtra("unity",true))),FULL,FIT);main.addView(toolbar,FULL,FIT);
         if(initial!=null){
             TextView here=button("Проверить текущую папку",false,()->load(initial,null,false));
             gap(toolbar,8);toolbar.addView(here,FULL,FIT);

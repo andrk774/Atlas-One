@@ -194,4 +194,10 @@ public class FileManager30Test {
         assertEquals(2222,SshProfile.address("example.org","2222","user",pin,"/").getPort());
         try{SshProfile.address("example.org","22","user","","/");fail();}catch(IllegalArgumentException expected){}
     }
+    @Test public void repeatedParagraphsAfterHundredLines()throws Exception{
+        String tail="A\nB\n".repeat(100)+"KEEP";
+        String diff=compareText(tail,"B\nA\n".repeat(50)+tail);
+        assertFalse(diff,diff.contains("KEEP")||diff.contains("показано начало"));
+        assertEquals(100,diff.split("Строка ",-1).length-1);
+    }
 }

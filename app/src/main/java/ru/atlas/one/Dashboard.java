@@ -63,7 +63,11 @@ public final class Dashboard extends ru.tools.BackActivity {
     private void shortcuts(){
         boolean lock=LayoutProfiles.locked(prefs);
         new FieldDialog(this).setTitle("Рабочий стол • "+LayoutProfiles.NAMES[prefs.getInt("layout.active",0)])
-            .setItems(new String[]{"Сменить профиль",lock?"Разблокировать раскладку":"Заблокировать раскладку","Отменить изменение плиток","Избранное","Оформление и сетка","Сравнить два APK"},(d,i)->{
+            .setItems(new String[]{"Сменить профиль",lock?"Разблокировать раскладку":"Заблокировать раскладку","Отменить изменение плиток","Избранное","Оформление и сетка","Сравнить два APK","Повторить изменение плиток"},(d,i)->{
+                if(i==6&&!blocked()){
+                    if(LayoutProfiles.restore(prefs,-2))render();
+                    else Toast.makeText(this,"Нет изменений для повтора",Toast.LENGTH_SHORT).show();
+                }
                 if(i==0&&!blocked()){
                     int current=prefs.getInt("layout.active",0);
                     new FieldDialog(this).setTitle("Профиль рабочего стола").setAdapter(new ChoiceList(LayoutProfiles.NAMES).selected(current),(x,k)->{

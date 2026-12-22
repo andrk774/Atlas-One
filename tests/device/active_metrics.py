@@ -63,7 +63,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('serial')
     p.add_argument('out',type=Path)
-    p.add_argument('--version',default='0.32.1-preview')
+    p.add_argument('--version',default='0.33-preview')
     p.add_argument('--mode',choices=['cycles','idle','recording','playback'],default='cycles')
     p.add_argument('--interval',type=int,default=60,choices=range(10,601),metavar='SECONDS')
     p.add_argument('--adb' ,default='adb')

@@ -10,6 +10,9 @@ def markers(binary,timestamps):
         if not selected or t-selected[-1]>.25:selected.append(float(t))
     return selected
 
+def on_target(shifts):
+    return len(shifts)==2 and all(abs(s)<=.1+1e-9 for s in shifts)
+
 def analyze(path):
     opts=['-v','error','-protocol_whitelist','file','-f','mov','-i',str(path.resolve())]
     def read(cmd):return sp.check_output(cmd,timeout=360)
@@ -31,13 +34,15 @@ def analyze(path):
     dt=np.diff(times)
     if len(flashes)!=2 or len(tones)!=2:raise ValueError('Expected exactly two flashes on a dark background and two tones with silence')
     shifts=np.array(tones)-np.array(flashes)
-    return dict(frames=len(times),mean_fps=round(float(1/np.mean(dt)),3),max_frame_gap_ms=round(float(dt.max()*1000),3),
+    return dict(within_100ms=on_target(shifts),frames=len(times),mean_fps=round(float(1/np.mean(dt)),3),max_frame_gap_ms=round(float(dt.max()*1000),3),
                 frame_gaps_over_1_5_median=int(np.count_nonzero(dt>1.5*np.median(dt))),
                 marker_shift_ms=(shifts*1000).round(2).tolist(),drift_ms=round(float((shifts[1]-shifts[0])*1000),2),
                 within_one_median_frame=bool(np.max(np.abs(shifts))<=np.median(dt)))
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("mp4",type=Path)
-    result=analyze(p.parse_args().mp4)
+    p.add_argument("--target-100ms",action="store_true",help="Check both markers against 0.33 acceptance instead of one frame")
+    args=p.parse_args()
+    result=analyze(args.mp4)
     print(json.dumps(result,indent=2))
-    sys.exit(0 if result['within_one_median_frame'] else 1)
+    sys.exit(0 if result['within_100ms' if args.target_100ms else 'within_one_median_frame'] else 1)

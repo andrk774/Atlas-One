@@ -133,7 +133,7 @@ final class Controls {
             if(i==6)pickText();
             if(i==7)search();
             if(i==8)try{p.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),33);}catch(Exception e){p.hint("Нет выбора папки");}
-            if(i==9){if(p.player.isPlaying())p.player.pause();else p.player.play();p.hint("Сдвиг зависит от потока и буфера LibVLC");}
+            if(i==9){if(p.player.isPlaying())p.player.pause();else p.playSelected();p.hint("Сдвиг зависит от потока и буфера LibVLC");}
             if(i==10)Intelligence.menu(p);
         });
     }
@@ -190,7 +190,8 @@ final class Controls {
         if(cmd.contains("назад"))p.jump(-10000);
         else if(cmd.contains("впер"))p.jump(10000);
         else if(!cmd.contains("продолж")&&!cmd.contains("игра"))p.hint("Команда не распознана");
-        if(wasPlaying||cmd.contains("продолж")||cmd.contains("игра"))p.player.play();
+        if(cmd.contains("продолж")||cmd.contains("игра"))p.playSelected();
+        else if(wasPlaying&&!p.routePaused)p.player.play();
     }
     void pickText(){
         try{p.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),29);}

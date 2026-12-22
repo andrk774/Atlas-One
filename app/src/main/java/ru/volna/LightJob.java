@@ -83,7 +83,7 @@ public final class LightJob extends JobService {
                         if(!store.targets(rule.getString("label")).contains(d)||!LightStore.wled(d))continue;
                         try{
                             boolean on=rule.getBoolean("on");
-                            if(Lights.exchange(d,new JSONObject().put("on",on)).getBoolean("on")==on)done++;
+                            if(LightBatch.apply(d,new JSONObject().put("on",on),Lights::exchange)==LightBatch.Status.CONFIRMED)done++;
                         }catch(Exception ignored){}
                         if(done==before)failures.append("\nНе подтверждено · ").append(store.label(d));
                     }

@@ -31,7 +31,8 @@ public final class FieldDialog extends AlertDialog.Builder {
     }
     private final View opener;
     private final boolean secure;
-    public FieldDialog(Context c){
+    public FieldDialog(Context c){this(c,null);}
+    FieldDialog(Context c,View source){
         super(c,R.style.FieldSheet);
         while(c instanceof ContextWrapper&&!(c instanceof android.app.Activity)){
             Context base=((ContextWrapper)c).getBaseContext();
@@ -39,7 +40,7 @@ public final class FieldDialog extends AlertDialog.Builder {
             c=base;
         }
         android.app.Activity activity=c instanceof android.app.Activity?(android.app.Activity)c:null;
-        opener=activity!=null?activity.getCurrentFocus():null;
+        opener=source!=null?source:activity!=null?activity.getCurrentFocus():null;
         secure=activity!=null&&(activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0;
     }
     @Override public FieldDialog setTitle(CharSequence s){title=s;super.setTitle(s);return this;}
@@ -91,7 +92,16 @@ public final class FieldDialog extends AlertDialog.Builder {
             if(opener!=null)w.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
                 public void onViewAttachedToWindow(View v){}
                 public void onViewDetachedFromWindow(View v){
-                    opener.post(()->{if(opener.isAttachedToWindow()&&opener.isShown()&&!opener.isInTouchMode())opener.requestFocus();});
+                    opener.post(()->{
+                        if(!opener.isAttachedToWindow()||!opener.isShown())return;
+                        if(!opener.isInTouchMode())opener.requestFocus();
+                        android.view.accessibility.AccessibilityManager m=opener.getContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
+                        if(m!=null&&m.isTouchExplorationEnabled()){
+                            opener.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,null);
+                            if(opener instanceof android.widget.Spinner)
+                                opener.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED);
+                        }
+                    });
                 }
             });
             // Installing the themed decor may reset a dialog to WRAP_CONTENT.

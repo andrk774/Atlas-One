@@ -214,32 +214,22 @@ public final class LightActivity extends Screen {
         if(ble&&action==LedBle.APPLY&&scene.fx!=0){
             info("В группе есть Bluetooth","Выберите «Ровный свет» или переключитесь на ленту WLED. Команда не отправлена.");return;
         }
-        Runnable start=()->{
-            if(!source.equals(selected))return;
-            run("Отправляем…",()->{
-                StringBuilder lines=new StringBuilder();
-                for(String d:group){
-                    if(Thread.currentThread().isInterrupted())break;
-                    lines.append(store.label(d)).append(" · ");
-                    try{
-                        if(!store.targets(source).contains(d))throw new IllegalStateException();
-                        if(LedBle.valid(d)){
-                            LedBle.send(getApplicationContext(),d,action,snapshot);lines.append("передано по BLE");
-                        }else{
-                            JSONObject sent=action==LedBle.APPLY?snapshot.wled():new JSONObject().put("on",action==LedBle.ON);
-                            JSONObject reply=Lights.exchange(d,sent);
-                            boolean on=reply.getBoolean("on");
-                            if(on!=(action!=LedBle.OFF)||action==LedBle.APPLY&&!LightScene.confirmed(sent,reply))
-                                lines.append("состояние отличается от запроса");
-                            else lines.append(on?"включено, "+Math.round(reply.getInt("bri")*100f/255)+"%":"выключено");
-                        }
-                    }catch(Exception failed){lines.append("нет подтверждения");}
-                    lines.append('\n');
-                }
-                return lines.toString().trim();
-            },s->{if(scene==snapshot){power=action!=LedBle.OFF;dial.update(scene,power);}info("Результат отправки",s);});
-        };
-        if(ble)requestBlue(start);else start.run();
+        LightBatch batch=new LightBatch(source,group,action,snapshot);
+        if(ble)requestBlue(()->sendBatch(batch));else sendBatch(batch);
+    }
+    private void sendBatch(LightBatch batch){
+        if(!selected.equals(batch.source)||scene!=batch.scene){
+            hint("Получатель или сцена изменились. Проверьте предпросмотр.");return;
+        }
+        run("Отправляем и проверяем состояние…",()->batch.run(getApplicationContext(),store,Lights::exchange),text->{
+            if(scene==batch.scene){
+                if(batch.confirmed()){power=batch.action!=LedBle.OFF;dial.update(scene,power);}
+                mode.setText(batch.confirmed()?"Подтверждено":"Предпросмотр");
+            }
+            ru.tools.FieldDialog dialog=new ru.tools.FieldDialog(this).setTitle("Результат отправки").setMessage(text);
+            if(batch.canRetry())dialog.setPositiveButton("Повторить неподтверждённые",(d,n)->sendBatch(batch));
+            dialog.setNegativeButton("Закрыть",null).show();
+        });
     }
     void music(){
         if(live.get()){stopMusic();return;}

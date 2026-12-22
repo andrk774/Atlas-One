@@ -39,20 +39,20 @@ final class Jobs {
     static final class Item {
         String id,name,note;long total,have,added;boolean done;
         String mask="",destination="";boolean seed,sequential,exported;
-        boolean metadata,fromFeed;long cap;
+        boolean metadata,fromFeed,magnet;long cap;
         boolean needsCopy(){return done&&!exported&&!destination.isEmpty();}
         boolean eligible(){return metadata&&(!done||needsCopy());}
         Item(String raw)throws JSONException{
             JSONObject j=new JSONObject(raw);id=j.getString("id");name=j.getString("name");
             total=j.getLong("total");have=j.getLong("have");note=j.getString("note");
             added=j.getLong("added");done=j.getBoolean("done");
-            cap=j.optLong("cap");fromFeed=j.optBoolean("fromFeed",cap>0);mask=j.optString("mask");destination=j.optString("destination");seed=j.optBoolean("seed");
+            magnet=j.optBoolean("magnet");cap=j.optLong("cap");fromFeed=j.optBoolean("fromFeed",cap>0);mask=j.optString("mask");destination=j.optString("destination");seed=j.optBoolean("seed");
             sequential=j.optBoolean("sequential");exported=j.optBoolean("exported");metadata=j.optBoolean("metadata",!done);
         }
         Item(Engine.Meta m){id=m.id;name=m.name;metadata=true;note="Пауза";total=m.bytes;added=System.currentTimeMillis();}
         String json(){
             try{return new JSONObject().put("id",id).put("name",name).put("note",note).put("added",added)
-                .put("fromFeed",fromFeed).put("cap",cap).put("mask",mask).put("destination",destination).put("seed",seed).put("sequential",sequential)
+                .put("magnet",magnet).put("fromFeed",fromFeed).put("cap",cap).put("mask",mask).put("destination",destination).put("seed",seed).put("sequential",sequential)
                 .put("exported",exported).put("metadata",metadata).put("have",have).put("total",total).put("done",done).toString();}
             catch(JSONException err){throw new IllegalStateException(err);}
         }
@@ -78,6 +78,7 @@ final class Jobs {
         synchronized(LOCK){insert(meta,link,data,item);}
     }
     private void insert(Engine.Meta meta,String link,byte[] data,Item item)throws IOException{
+        item.magnet=link!=null;
         if(get(meta.id)!=null)throw new IOException("Эта раздача уже в списке");
         if(!valid(meta.id))throw new IOException("Неверный идентификатор");
         File finalDir=child(downloads,meta.id);

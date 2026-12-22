@@ -15,6 +15,7 @@ import java.util.Locale;
 
 public class Capture extends Service {
     static volatile String trialDetails="";
+    static File interrupted;
     static volatile File trial;boolean test;int targetFps;static volatile String state="Готово к записи";
     static volatile boolean running,paused,started;
     static long since,elapsed;
@@ -78,7 +79,7 @@ public class Capture extends Service {
                 return START_NOT_STICKY;
             }
             if(running||stopping)return START_NOT_STICKY;
-            running=true;paused=started=false;elapsed=0;state="Подготовка";changed();
+            interrupted=null;running=true;paused=started=false;elapsed=0;state="Подготовка";changed();
             test=i.getBooleanExtra("test",false);front=i.getBooleanExtra("front",false);internal=i.getBooleanExtra("internal",false);mic=i.getBooleanExtra("mic",false);bubble=i.getBooleanExtra("bubble",false);limit=i.getIntExtra("limit",0);
             NotificationManager nm=getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel("screen","Управление записью",NotificationManager.IMPORTANCE_LOW));
@@ -90,7 +91,7 @@ public class Capture extends Service {
             projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,token);
             if(projection==null)throw new IOException();
             projection.registerCallback(new MediaProjection.Callback(){
-                public void onStop(){finish("Android остановил захват");}
+                public void onStop(){finish("Android прекратил доступ к экрану");}
             },handler);
             countdown(i,i.getIntExtra("delay",3));
         }catch(Exception ex){finish("Не удалось начать или продолжить запись. Проверьте разрешения.");}
@@ -133,8 +134,8 @@ public class Capture extends Service {
             targetFps=fps;encoder.setVideoFrameRate(fps);encoder.setVideoEncodingBitRate(bits);
             if(mic&&!internal){encoder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);encoder.setAudioSamplingRate(44100);encoder.setAudioEncodingBitRate(128000);}
             encoder.setOutputFile(temp.getPath());
-            encoder.setOnErrorListener((r,a,b)->finish("Ошибка кодирования"));
-            encoder.setOnInfoListener((r,a,b)->{if(a==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)finish(null);});
+            encoder.setOnErrorListener((r,a,b)->finish(temp.getUsableSpace()<(40L<<20)?"Мало свободного места":"Ошибка кодирования"));
+            encoder.setOnInfoListener((r,a,b)->{if(a==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)finish("Достигнут предел размера файла");});
             encoder.prepare();surface=encoder.getSurface();
             display=projection.createVirtualDisplay("Kadr",w,h,getResources().getDisplayMetrics().densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,surface,null,handler);
@@ -212,8 +213,9 @@ public class Capture extends Service {
         if(!valid||temp==null||temp.length()==0){
             if(mix!=null)mix.pcm.delete();
             if(temp!=null&&temp.length()==0)temp.delete();
-            complete(false,live!=null&&error==null?"Эфир завершён":error!=null?error:
-                    recorded?"Слишком короткая запись или сбой":"Запись отменена");
+            String reason=live!=null&&error==null?"Эфир завершён":error!=null?error:
+                    recorded?"Слишком короткая запись или сбой":"Запись отменена";
+            complete(false,reason);
             return;
         }
         handler.post(()->{
@@ -233,16 +235,15 @@ public class Capture extends Service {
             }catch(Exception|LinkageError failed){ /* Preserve original video on audio failure. */ }
             finally{mix.pcm.delete();next.delete();}
         }
-        boolean saved=mixed||temp.renameTo(result);
         if(!mixed){
             if(details!=null)details.setLength(0);
-            issue=saved?RecordingCheck.inspect(result,mic||internal,details):"";
+            issue=RecordingCheck.inspect(temp,mic||internal,details);
+            if(!RecordingCheck.verified(issue)){
+                complete(false,(error==null?"":error+" • ")+issue);
+                return;
+            }
         }
-        if(saved&&!RecordingCheck.verified(issue)){
-            File draft=new File(result.getParent(),"capture-"+System.currentTimeMillis()+".part");
-            complete(false,result.renameTo(draft)?"Кадры не подтверждены. Запись в черновиках":"Не удалось проверить запись");
-            return;
-        }
+        boolean saved=mixed||temp.renameTo(result);
         if(saved&&test){
             android.content.SharedPreferences config=getSharedPreferences("capture",0);
             final int[] measured={-1};
@@ -253,12 +254,18 @@ public class Capture extends Service {
                 trialDetails+=measured[0]>0?"\nДля следующей записи снижена нагрузка. Статичный экран может давать мало кадров. Повторите пробу в движении.":"\nОграничение по пробе снято.";
             }
         }
-        complete(saved,saveMessage(error,saved,mix==null||mixed)+(issue.isEmpty()?"":" • "+issue));
+        complete(saved,saveMessage(error,saved,mix==null||mixed)+(issue.isEmpty()?"":" • "+issue),error!=null);
     }
     private void complete(boolean saved,String message){
+        complete(saved,message,false);
+    }
+    private void complete(boolean saved,String message,boolean partial){
+        boolean draft=!saved&&temp!=null&&Main.draft(temp);
         handler.post(()->{
-            if(saved&&test)trial=result;
-            state=message;running=paused=false;changed();toast(state);
+            if(draft)interrupted=temp;
+            else if(saved&&partial)interrupted=result;
+            else if(saved&&test)trial=result;
+            state=message+(draft?" • Файл оставлен в черновиках":"");running=paused=false;changed();toast(state);
             stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
         });
     }

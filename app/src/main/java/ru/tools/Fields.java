@@ -162,7 +162,10 @@ public final class Fields {
             if(value.getVisibility()==GONE){setMeasuredDimension(0,0);return;}
             int width=MeasureSpec.getSize(widthSpec);
             float scale=getResources().getConfiguration().fontScale;
-            boolean stack=width<dp(getContext(),286)*scale;
+            int available=Math.round(width*.373f)-dp(getContext(),7);
+            boolean longLabel=false;
+            for(String word:name.getText().toString().split(" "))if(name.getPaint().measureText(word)>available){longLabel=true;break;}
+            boolean stack=width<dp(getContext(),286)*scale||longLabel;
             int dir=stack?VERTICAL:HORIZONTAL;
             if(getOrientation()!=dir)setOrientation(dir);
             int split=Math.round(width*.373f);

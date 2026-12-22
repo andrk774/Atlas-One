@@ -21,6 +21,7 @@ public class Main extends Desk {
             stops.put(new JSONArray().put(note).put(Double.toString(xy[0])).put(Double.toString(xy[1])).put(UUID.randomUUID().toString()));store();
         })));
         key(ru.atlas.one.R.drawable.one_star,"Мои остановки",this::list);
+        key(ru.atlas.one.R.drawable.drop_layers,"Комплект поездки • офлайн",()->TripBundle.menu(this));
         key(ru.atlas.one.R.drawable.drop_launch,"Навигация по точкам • GPS",()->startActivity(new Intent(this,Navigator.class)));
         key(ru.atlas.one.R.drawable.atlas_car,"Android Auto • показ остановок",()->{
             boolean active=prefs.getBoolean("share_route",false);
@@ -110,6 +111,8 @@ public class Main extends Desk {
     protected void onStop(){finishNote();releaseAudio();super.onStop();}
     protected void onActivityResult(int c,int r,Intent data){
         if(r!=RESULT_OK||data==null||data.getData()==null)return;
+        if(c==TripBundle.WITH_MAP){TripBundle.store(this,data.getData());return;}
+        if(c==TripBundle.EXPORT){TripBundle.export(this,data.getData());return;}
         if(c==27){
             String points=stops.toString();Uri uri=data.getData();
             work(()->{

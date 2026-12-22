@@ -40,6 +40,7 @@ public class Main extends Desk{
         return changes+(changes.isEmpty()?"":"\n")+"Недоступные проекты • "+failed;
     }
     void init(){
+        key(ru.atlas.one.R.drawable.drop_download,"Центр загрузок",()->startActivity(new android.content.Intent(this,ru.torrent.DownloadPage.class)));
         info.setText("GitHub, GitLab, F-Droid и IzzyOnDroid. Откройте проект, чтобы прочитать изменения и отметить версию просмотренной.");
         key(ru.atlas.one.R.drawable.bt_add,"Добавить проект",()->ask("Адрес проекта","https://github.com/",s->{
             s=s.replaceAll("/+$","");

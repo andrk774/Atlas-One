@@ -41,21 +41,10 @@ public class Schedule extends JobService {
         long now=System.currentTimeMillis();
         if(show.stop<=now){h.hint("Передача уже закончилась");return;}
         Guide.Show slot=window(show,now,padding);
-        if(record&&padding>0){
-            for(JobInfo job:h.getSystemService(JobScheduler.class).getAllPendingJobs()){
-                PersistableBundle b=job.getExtras();
-                if(job.getService().equals(new ComponentName(h,Schedule.class))&&b.getBoolean("rec")&&
-                    b.getLong("start")<slot.stop&&b.getLong("end")>slot.start){
-                    new ru.tools.FieldDialog(h).setTitle("Пересечение записей")
-                       .setMessage(timeline(slot.start,slot.stop)+"\n"+timeline(b.getLong("start"),b.getLong("end"))+"\nУбрать запас и повторно проверить?")
-                       .setPositiveButton("Без запаса",(d,n)->schedule(h,item,show,true,0))
-                       .setNegativeButton("Отмена",null).show();return;
-                }
-            }
-        }
-        if(record&&(!Playlist.valid(item.url)||Extras.conflict(h,slot)))return;
+        if(record&&(!Playlist.valid(item.url)||blocked(h,item,show,slot,now,padding)||Extras.conflict(h,slot)))return;
         PersistableBundle b=new PersistableBundle();
         b.putLong("start",slot.start);b.putLong("end",slot.stop);
+        b.putLong("airing",show.start);
         b.putString("name",item.title+" • "+Extras.line(h,slot));
         if(record)b.putString("url",item.url);
         b.putInt("profile",h.profile);b.putBoolean("rec",record);
@@ -68,11 +57,51 @@ public class Schedule extends JobService {
         catch(RuntimeException unavailable){h.hint("Планировщик недоступен или достигнут лимит заданий");return;}
         h.hint(r==1?"Добавлено. Android может отложить запуск или прервать запись":"Не удалось запланировать");
     }
+    static PersistableBundle overlap(List<PersistableBundle> jobs,Guide.Show slot){
+        for(PersistableBundle b:jobs)if(b.getLong("start")<slot.stop&&b.getLong("end")>slot.start)return b;
+        return null;
+    }
+    private static boolean blocked(Home h,Playlist.Item item,Guide.Show show,Guide.Show slot,long now,int padding){
+        List<PersistableBundle> jobs=new ArrayList<>();
+        ComponentName service=new ComponentName(h,Schedule.class);
+        for(JobInfo job:h.getSystemService(JobScheduler.class).getAllPendingJobs()){
+            PersistableBundle b=job.getExtras();
+            if(!service.equals(job.getService())||!b.getBoolean("rec"))continue;
+            if(item.url.equals(b.getString("url"))&&b.getLong("airing",b.getLong("start"))==show.start
+                &&b.getLong("end")>=show.stop){
+                h.hint("Запись этого эфира уже запланирована");return true;
+            }
+            jobs.add(b);
+        }
+        PersistableBundle busy=overlap(jobs,slot);
+        if(busy==null)return false;
+        int profile=h.profile;
+        String message=timeline(slot.start,slot.stop)+"\nЗанято\n"+timeline(busy.getLong("start"),busy.getLong("end"));
+        ru.tools.FieldDialog dialog=new ru.tools.FieldDialog(h).setTitle("Пересечение записей");
+        if(padding>0&&overlap(jobs,window(show,now,0))==null)
+            dialog.setNeutralButton("Без запаса",(d,n)->{if(profile==h.profile)schedule(h,item,show,true,0);});
+        for(Guide.Show repeat:h.guide.find(item)){
+            if(repeat.start<show.stop||repeat.start<=now||!show.sameProgramme(repeat))continue;
+            Guide.Show alternative=window(repeat,now,padding);
+            if(overlap(jobs,alternative)!=null)continue;
+            dialog.setMessage(message+"\nВозможный повтор на этом канале\n"+Extras.line(h,repeat)
+                +"\nЗаписать его с выбранным запасом времени? Другие задания сохранятся.")
+                .setPositiveButton("Записать повтор",(d,n)->{
+                    if(profile!=h.profile||!h.guide.find(item).contains(repeat)||System.currentTimeMillis()>=repeat.start){
+                        h.hint("Расписание изменилось. Проверьте программу ещё раз.");return;
+                    }
+                    schedule(h,item,repeat,true,padding);
+                }).setNegativeButton("Отмена",null).show();
+            return true;
+        }
+        dialog.setMessage(message+"\nСвободный повтор не найден. Задания сохранены.")
+            .setNegativeButton("Закрыть",null).show();
+        return true;
+    }
     static String timeline(long start,long end){
-        java.text.SimpleDateFormat stamp=new java.text.SimpleDateFormat("dd.MM  HH:mm",Locale.ROOT);
-        StringBuilder label=new StringBuilder(stamp.format(new Date(start))+" – "+stamp.format(new Date(end)));
-        if(end<=start)return label.toString();
         java.time.ZoneId zone=java.time.ZoneId.systemDefault();
+        StringBuilder label=new StringBuilder(Guide.localTime(start,zone,true)+" – "+Guide.localTime(end,zone,true));
+        if(end<=start)return label.toString();
         java.time.ZonedDateTime hour=java.time.Instant.ofEpochMilli(start).atZone(zone).truncatedTo(java.time.temporal.ChronoUnit.HOURS);
         java.time.LocalDate date=null;
         char[] line=new char[24];

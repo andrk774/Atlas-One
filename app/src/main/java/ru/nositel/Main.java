@@ -9,6 +9,7 @@ import java.util.*;
 public class Main extends Desk {
     String imageName="",hash="";long length;volatile int generation;
     void init(){
+        key(ru.atlas.one.R.drawable.drop_layers,"Снимки папок и сравнение",()->startActivity(new Intent(this,ru.atlas.one.FolderAudit.class)));
         info.setText("Проверка только для чтения. Образ и содержимое носителя не изменяются.");
         key(ru.atlas.one.R.drawable.drop_shield,"Несколько файлов • SHA-256",()->startActivity(new android.content.Intent(this,ru.atlas.one.DocumentsPage.class).putExtra("task","hash")));
         key(ru.atlas.one.R.drawable.atlas_disk,"Выбрать образ и вычислить SHA-256",()->pick("*/*",1));

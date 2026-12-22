@@ -12,16 +12,26 @@ import org.xml.sax.helpers.DefaultHandler;
 final class Guide extends DefaultHandler {
     static class Show {
         final long start,stop;
-        final String title;
-        Show(long a,long b,String t){start=a;stop=b;title=t;}
+        final String title,episode,subtitle;
+        Show(long a,long b,String t){this(a,b,t,"","");}
+        Show(long a,long b,String t,String e,String sub){start=a;stop=b;title=t;episode=e;subtitle=sub;}
+        boolean sameProgramme(Show other){
+            return stop-start==other.stop-other.start&&episode.equals(other.episode)&&subtitle.equals(other.subtitle)
+                &&normalized(title).equals(normalized(other.title));
+        }
         String line(){
             ZoneId zone=ZoneId.systemDefault();
-            return Instant.ofEpochMilli(start).atZone(zone).format(TIME)+"–"+
-                    Instant.ofEpochMilli(stop).atZone(zone).format(END)+"   "+title;
+            return localTime(start,zone,true)+"–"+localTime(stop,zone,false)+"   "+title;
         }
     }
-    private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("dd.MM  HH:mm");
-    private static final DateTimeFormatter END=DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("dd.MM  HH:mm",Locale.ROOT);
+    private static final DateTimeFormatter END=DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT);
+    private static final DateTimeFormatter OFFSET=DateTimeFormatter.ofPattern("' UTC'xxx",Locale.ROOT);
+    static String localTime(long epoch,ZoneId zone,boolean date){
+        ZonedDateTime time=Instant.ofEpochMilli(epoch).atZone(zone);
+        String label=time.format(date?TIME:END);
+        return zone.getRules().getValidOffsets(time.toLocalDateTime()).size()>1?label+time.format(OFFSET):label;
+    }
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("uuuuMMddHHmmss Z",Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
     static long stamp(String value){
         if(value==null)return 0;
@@ -44,7 +54,7 @@ final class Guide extends DefaultHandler {
         return SPACES.matcher(s).replaceAll(" ").trim().toLowerCase(Locale.ROOT);
     }
     final long now;
-    private String channel,station,field;
+    private String channel,station,field,title,subtitle,episode,system;
     private long start,stop;
     private int count;
     private final StringBuilder value=new StringBuilder();
@@ -82,13 +92,17 @@ final class Guide extends DefaultHandler {
     public void startElement(String uri,String name,String q,Attributes attrs){
         if("channel".equals(name))station=attrs.getValue("id");
         if("programme".equals(name)){
+            title=subtitle=episode="";
             channel=attrs.getValue("channel");start=stamp(attrs.getValue("start"));
             String end=attrs.getValue("stop");stop=end==null?-1:stamp(end);
         }
-        if("title".equals(name)||"display-name".equals(name)){field=name;value.setLength(0);}
+        if("episode-num".equals(name))system=attrs.getValue("system");
+        if("title".equals(name)||"display-name".equals(name)||"sub-title".equals(name)||"episode-num".equals(name)){
+            field=name;value.setLength(0);
+        }
     }
     public void characters(char[] c,int i,int n){if(field!=null&&value.length()<512)value.append(c,i,Math.min(512-value.length(),n));}
-    private void add(String key,long from,long until,String name)throws SAXException{
+    private void add(String key,long from,long until,String name,String number,String sub)throws SAXException{
         if(from<=0||until<=from||from>=now+7*86400000L||until<=now-7*86400000L)return;
         boolean ended=until<=now;
         if(ended&&count>=100000)return;
@@ -98,7 +112,7 @@ final class Guide extends DefaultHandler {
             title=name;
             if(titles.size()<8192&&name.length()<=128)titles.put(name,name);
         }
-        (ended?past:schedules).computeIfAbsent(key,k->new ArrayList<>()).add(new Show(from,until,title));
+        (ended?past:schedules).computeIfAbsent(key,k->new ArrayList<>()).add(new Show(from,until,title,number,sub));
     }
     public void endElement(String uri,String name,String q)throws SAXException{
         if(name.equals(field)){
@@ -107,20 +121,26 @@ final class Guide extends DefaultHandler {
                 if(ids.size()>=100000)throw new SAXException("Too many stations");
                 ids.merge(normalized(text),station,(a,b)->a.equals(b)?a:"");
             }
-            if("title".equals(name)&&channel!=null&&!channel.isEmpty()&&start>0&&!text.isEmpty()){
-                // XMLTV stop is optional. Infer only from the next entry of the same station.
-                Show prior=pending.remove(channel);
-                if(prior!=null&&start>prior.start&&start-prior.start<=12*3600000L)
-                    add(channel,prior.start,start,prior.title);
-                if(stop==-1){
-                    if(pending.size()>=20000)throw new SAXException("Too many pending shows");
-                    pending.put(channel,new Show(start,0,text));
-                }else add(channel,start,stop,text);
-                channel=null;
+            if(channel!=null){
+                if("title".equals(name)&&title.isEmpty())title=text;
+                if("sub-title".equals(name)&&subtitle.isEmpty())subtitle=normalized(text);
+                if("episode-num".equals(name)&&episode.isEmpty()&&!text.isEmpty())episode=system+"/"+normalized(text);
             }
             field=null;
         }
-        if("programme".equals(name))channel=null;
+        if("programme".equals(name)){
+            if(channel!=null&&!channel.isEmpty()&&start>0&&!title.isEmpty()){
+                // XMLTV stop is optional. Infer only from the next entry of the same station.
+                Show prior=pending.remove(channel);
+                if(prior!=null&&start>prior.start&&start-prior.start<=12*3600000L)
+                    add(channel,prior.start,start,prior.title,prior.episode,prior.subtitle);
+                if(stop==-1){
+                    if(pending.size()>=20000)throw new SAXException("Too many pending shows");
+                    pending.put(channel,new Show(start,0,title,episode,subtitle));
+                }else add(channel,start,stop,title,episode,subtitle);
+            }
+            channel=null;
+        }
         if("channel".equals(name))station=null;
     }
     List<Show> archive(Playlist.Item item,long time){

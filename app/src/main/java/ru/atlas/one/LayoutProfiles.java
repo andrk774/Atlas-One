@@ -16,18 +16,51 @@ final class LayoutProfiles {
         }catch(Exception ex){throw new IllegalStateException(ex);}
         return o.toString();
     }
+    static String key(int profile,boolean redo){return "layout.history."+profile+(redo?".redo":".undo");}
+    static void clear(SharedPreferences.Editor edit){
+        edit.remove("layout.undo");
+        for(int i=0;i<3;i++)edit.remove(key(i,false)).remove(key(i,true));
+    }
+    private static org.json.JSONArray stack(SharedPreferences p,int active,boolean redo){
+        org.json.JSONArray result=new org.json.JSONArray();
+        try{
+            String k=key(active,redo);
+            if(p.contains(k))return new org.json.JSONArray(p.getString(k,"[]"));
+            if(!redo&&p.contains("layout.undo"))result.put(p.getString("layout.undo","{}"));
+        }catch(Exception ignored){}
+        return result;
+    }
+    static void push(SharedPreferences p,SharedPreferences.Editor e,int active,boolean redo){
+        org.json.JSONArray a=stack(p,active,redo);
+        while(a.length()>=5)a.remove(0);
+        e.putString(key(active,redo),a.put(snapshot(p,false)).toString());
+    }
     static SharedPreferences.Editor before(SharedPreferences p){
-        return p.edit().putString("layout.undo",snapshot(p,false));
+        int active=p.getInt("layout.active",0);
+        SharedPreferences.Editor e=p.edit().remove("layout.undo").remove(key(active,true));
+        push(p,e,active,false);
+        return e;
     }
     static boolean restore(SharedPreferences p,int index){
-        boolean full=index>=0;
-        if(locked(p)||index==p.getInt("layout.active",0)||index>=3||(!full&&!p.contains("layout.undo")))return false;
+        int old=p.getInt("layout.active",0);
+        if(locked(p)||index==old||index>=3||index< -2)return false;
+        boolean full=index>=0,redo=index== -2;
         try{
-            int old=p.getInt("layout.active",0);
-            JSONObject o=new JSONObject(p.getString(full?"layout."+index:"layout.undo","{}"));
-            if(!SettingsTransfer.hasVisibleSection(o))return false;
             SharedPreferences.Editor edit=p.edit().remove("layout.undo");
-            if(full)edit.putInt("layout.active",index).putString("layout."+old,snapshot(p,true));
+            JSONObject o;
+            if(full){
+                o=new JSONObject(p.getString("layout."+index,"{}"));
+                if(p.contains("layout.undo"))edit.putString(key(old,false),stack(p,old,false).toString());
+                edit.putInt("layout.active",index).putString("layout."+old,snapshot(p,true));
+            }else{
+                org.json.JSONArray history=stack(p,old,redo);
+                if(history.length()==0)return false;
+                o=new JSONObject(history.getString(history.length()-1));
+                history.remove(history.length()-1);
+                edit.putString(key(old,redo),history.toString());
+                push(p,edit,old,!redo);
+            }
+            if(!SettingsTransfer.hasVisibleSection(o))return false;
             JSONObject current=new JSONObject(snapshot(p,full));
             for(Iterator<String> it=current.keys();it.hasNext();)edit.remove(it.next());
             for(Iterator<String> it=o.keys();it.hasNext();){

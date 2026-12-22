@@ -4,6 +4,7 @@ import android.app.job.*;
 import android.content.*;
 import android.os.*;
 import java.io.*;
+import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONObject;
@@ -12,6 +13,12 @@ public final class RuleJob extends JobService {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Map<Integer,Future<?>> pending=new HashMap<>();
     static boolean schedule(Context c,int slot,int code){
+        SharedPreferences.Editor edit=c.getSharedPreferences(SettingsTransfer.RULES,0).edit();
+        if(!schedule(c,slot,code,edit))return false;
+        edit.apply();return true;
+    }
+    // Save scheduling state and the rule in the same editor transaction.
+    static boolean schedule(Context c,int slot,int code,SharedPreferences.Editor edit){
         if(BackgroundPage.paused(c,0))return false;
         if(!RuleFile.validCode(code))return false;
         int period=code/10000%100;
@@ -20,9 +27,7 @@ public final class RuleJob extends JobService {
             JobInfo.Builder b=new JobInfo.Builder(RulesPage.BASE+slot,new ComponentName(c,RuleJob.class));
             b.setPersisted(true);
             b.setPeriodic(RulesPage.MINUTES[period]*60000L);
-            if(c.getSystemService(JobScheduler.class).schedule(b.build())!=JobScheduler.RESULT_SUCCESS)return false;
-            SharedPreferences prefs=c.getSharedPreferences("atlas.rules",0);
-            SharedPreferences.Editor edit=prefs.edit();
+            SharedPreferences prefs=c.getSharedPreferences(SettingsTransfer.RULES,0);
             clearState(edit,slot);
             long now=System.currentTimeMillis();
             edit.putLong("due"+slot,now+RulesPage.MINUTES[period]*60000L);
@@ -30,8 +35,7 @@ public final class RuleJob extends JobService {
                 RuleFile rule=new RuleFile(code,0);
                 record(rule,slot,prefs,edit,now,RuleSignal.read(c,rule.bluetooth()),true);
             }
-            edit.apply();
-            return true;
+            return c.getSystemService(JobScheduler.class).schedule(b.build())==JobScheduler.RESULT_SUCCESS;
         }catch(Exception ex){return false;}
     }
     static void clearState(SharedPreferences.Editor edit,int slot){
@@ -80,14 +84,15 @@ public final class RuleJob extends JobService {
         FutureTask<Void> f=new FutureTask<Void>(()->{
             SharedPreferences db=getSharedPreferences("atlas.rules",0);
             if(value!=scheduledCode(db,slot)||BackgroundPage.paused(this,0))return null;
-            RuleFile rule=new RuleFile(value,db.getInt("else"+slot,0));
+            RuleFile rule=RuleFile.load(db,slot);
+            if(value!=rule.code)return null;
             RuleSignal signal=RuleSignal.read(this,rule.bluetooth());
             long now=System.currentTimeMillis(),due=db.getLong("due"+slot,0);
             SharedPreferences.Editor edit=db.edit().putLong("due"+slot,now+RulesPage.MINUTES[rule.when]*60000L);
             boolean fire=record(rule,slot,db,edit,now,signal,false);
-            if(Thread.currentThread().isInterrupted()||value!=scheduledCode(db,slot)||BackgroundPage.paused(this,0))return null;
+            if(Thread.currentThread().isInterrupted()||value!=scheduledCode(db,slot)||!rule.same(RuleFile.load(db,slot))||BackgroundPage.paused(this,0))return null;
             edit.apply();
-            if(fire)evaluate(this,slot,rule.condition,rule.task,rule.alternate,signal,
+            if(fire)evaluate(this,slot,rule,signal,
                 rule.when>=RuleFile.CLOCK?RuleFile.trigger(rule.when,rule.parameter):
                 due==0?"Срок неизвестен":"Задержка относительно плана · "+Math.max(0,now-due)/1000+" с");
             else if(rule.when>RuleFile.CLOCK&&signal.active(rule)==null)
@@ -129,36 +134,48 @@ public final class RuleJob extends JobService {
             else if(v instanceof String)e.putString(key,(String)v);
         }
         if(!SettingsTransfer.hasVisibleSection(effective))throw new IOException("В копии скрыты все разделы");
-        e.remove("layout.undo").apply();
+        LayoutProfiles.clear(e);e.apply();
     }
+    // Retain the original single-operation entry points for local callers.
     static String perform(Context c,int condition,int task)throws Exception{
         return perform(c,condition,task,0);
     }
     static String perform(Context c,int condition,int task,int otherwise)throws Exception{
-        return perform(c,condition,task,otherwise,RuleSignal.read(c,condition>=5&&condition<=7));
+        RuleSignal signal=RuleSignal.read(c,condition>=5&&condition<=7);
+        Boolean match=signal.condition(condition);
+        if(match==null)return "Пропуск • нет данных";
+        if(!match&&otherwise==0)return "Пропуск • условие не выполнено";
+        return (match?"":"Иначе · ")+step(c,match?task:otherwise-1,0,signal).message;
     }
-    private static String perform(Context c,int condition,int task,int otherwise,RuleSignal signal)throws Exception{
-        int battery=signal.battery;boolean wifi=signal.wifi;
-        Boolean matches=signal.condition(condition);
-        if(matches==null)return condition==3?"Пропуск • уровень заряда неизвестен.":
-            "Пропуск • Bluetooth недоступен. Проверьте разрешение.";
-        if(!matches){
-            if(otherwise<1||otherwise>3)return "Пропуск • условие не выполнено";
-            return "Иначе · "+perform(c,0,otherwise-1,0,signal);
-        }
-        if(task==0)return "Заряд "+(battery<0?"—":battery+"%")+" · Wi-Fi "+(wifi?"да":"нет")+" · свободно "+c.getFilesDir().getUsableSpace()/1048576+" МиБ";
-        if(task==1){
-            File base=new File(c.getNoBackupFilesDir(),"snapshots");
-            File[] files=base.listFiles((d,n)->n.endsWith(".json"));int good=0,bad=0;
-            if(files!=null)for(File item:files){
-                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-                try(InputStream in=new FileInputStream(new File(base,item.getName().replace(".json","")))){
-                    String sha=new JSONObject(new String(java.nio.file.Files.readAllBytes(item.toPath()),"UTF-8")).getString("sha");
+    static RuleResult snapshots(File base){
+        int good=0,bad=0;
+        try(DirectoryStream<Path> files=Files.newDirectoryStream(base.toPath(),"*.json")){
+            for(Path item:files){
+                if(Thread.currentThread().isInterrupted())return RuleResult.cancelled();
+                String name=item.getFileName().toString();
+                try(InputStream in=new FileInputStream(new File(base,name.substring(0,name.length()-5)))){
+                    String sha=new JSONObject(new String(Files.readAllBytes(item),"UTF-8")).getString("sha");
                     if(sha.equals(DocumentsPage.digest(in,null)))good++;else bad++;
-                }catch(Exception e){bad++;}
+                }catch(InterruptedIOException cancelled){return RuleResult.cancelled();}
+                catch(Exception unreadable){bad++;}
             }
-            return "Снимков проверено "+(good+bad)+" · ошибок "+bad;
+        }catch(NoSuchFileException absent){
+            // The app creates the directory only when saving its first snapshot.
+            return RuleResult.skip("Снимков проверено 0 · снимков пока нет");
+        }catch(IOException|DirectoryIteratorException|SecurityException unavailable){
+            return RuleResult.error("Ошибка • не удалось прочитать папку снимков");
         }
+        if(good+bad==0)return RuleResult.skip("Снимков проверено 0 · папка пуста");
+        String text="Снимков проверено "+(good+bad)+" · ошибок "+bad;
+        return bad==0?RuleResult.success(text):RuleResult.error(text);
+    }
+    static boolean visible(Context c,Section target){
+        return !c.getSharedPreferences(SettingsTransfer.HOME,0).getBoolean("hide."+target.name(),false);
+    }
+    private static RuleResult step(Context c,int task,int section,RuleSignal signal)throws Exception{
+        if(task==0)return RuleResult.success("Заряд "+(signal.battery<0?"—":signal.battery+"%")+" · Wi-Fi "+
+            RuleSignal.label(signal.wifi)+" · свободно "+c.getFilesDir().getUsableSpace()/1048576+" МиБ");
+        if(task==1)return snapshots(new File(c.getNoBackupFilesDir(),"snapshots"));
         if(task==2){
             JSONObject out=new JSONObject();Map<String,?> settings=c.getSharedPreferences("atlas.one.launcher",0).getAll();
             for(String key:"theme accent font motion columns order".split(" "))out.put(key,JSONObject.NULL);
@@ -166,35 +183,60 @@ public final class RuleJob extends JobService {
                 out.put(prefix+s.name(),JSONObject.NULL);
             for(String key:settings.keySet())if(allowed(key))out.put(key,settings.get(key));
             if(!c.getSharedPreferences("atlas.rules",0).edit().putString("desktop",out.toString()).commit())throw new IOException();
-            return "Сохранены настройки рабочего стола";
+            return RuleResult.success("Сохранены настройки рабочего стола");
         }
-        return "Условие выполнено";
+        Section target=Section.values()[section];
+        if(!visible(c,target))return RuleResult.skip("Пропуск • раздел «"+target.label+"» скрыт на рабочем столе");
+        return new RuleResult(RuleResult.Status.SUCCESS,"Открыть раздел «"+target.label+"»",target);
     }
-    static synchronized String evaluate(Context c,int n,int cond,int op){
-        return evaluate(c,n,cond,op,c.getSharedPreferences("atlas.rules",0).getInt("else"+n,0));
-    }
-    static synchronized String evaluate(Context c,int n,int cond,int op,int otherwise){
-        return evaluate(c,n,cond,op,otherwise,RuleSignal.read(c,cond>=5&&cond<=7),"Вручную");
-    }
-    private static synchronized String evaluate(Context c,int n,int cond,int op,int otherwise,RuleSignal signal,String timing){
-        String result;
-        SharedPreferences db=c.getSharedPreferences("atlas.rules",0);
-        String tail=Boolean.TRUE.equals(signal.condition(cond))?db.getString("tail"+n,""):"";
-        boolean resume=db.getBoolean("resume"+n,false);
-        StringBuilder trace=new StringBuilder();
-        for(int i=0;i<=tail.length();i++){
-            if(Thread.currentThread().isInterrupted())break;
-            boolean failed=false;
+    static RuleResult execute(Context c,RuleFile rule,RuleSignal signal){
+        if(Thread.currentThread().isInterrupted())return RuleResult.cancelled();
+        Boolean test=rule.matches(signal);
+        if(test==null)return RuleResult.skip("Пропуск • нет данных для проверки\n"+signal.inputs());
+        if(!test&&rule.alternate==0)return RuleResult.skip("Пропуск • условие не выполнено");
+        String steps=test?rule.task+rule.tail:String.valueOf(rule.alternate-1);
+        StringBuilder trace=new StringBuilder(test?"":"Иначе · ");
+        RuleResult.Status status=RuleResult.Status.SUCCESS;
+        Section open=null;
+        for(int i=0;i<steps.length();i++){
+            RuleResult result;
             try{
-                result=i==0?perform(c,cond,op,otherwise,signal):perform(c,0,tail.charAt(i-1)-48,0,signal);
-                failed=result.matches(".*ошибок [1-9][0-9]*");
-            }catch(Exception ex){result="Ошибка • "+ex.getClass().getSimpleName();failed=true;}
-            if(!tail.isEmpty())trace.append(i+1).append(". ");
-            trace.append(result).append("\n");
-            if(failed&&!resume)break;
+                result=Thread.currentThread().isInterrupted()?RuleResult.cancelled():
+                    step(c,steps.charAt(i)-'0',rule.section,signal);
+            }catch(InterruptedIOException|InterruptedException cancelled){
+                result=RuleResult.cancelled();
+            }catch(Exception ex){result=RuleResult.error("Ошибка • "+ex.getClass().getSimpleName());}
+            if(steps.length()>1)trace.append(i+1).append(". ");
+            trace.append(result.message).append("\n");
+            if(result.open!=null)open=result.open;
+            if(result.status==RuleResult.Status.CANCELLED){
+                status=result.status;open=null;break;
+            }
+            if(result.status==RuleResult.Status.ERROR){
+                status=result.status;
+                if(!rule.resume)break;
+            }else if(result.status==RuleResult.Status.SKIPPED&&status==RuleResult.Status.SUCCESS)status=result.status;
         }
-        result=trace.toString().trim();
-        return log(c,n,timing,result);
+        return new RuleResult(status,trace.toString().trim(),open);
+    }
+    static String evaluate(Context c,int n,int cond,int op){
+        return evaluate(c,n,cond,op,c.getSharedPreferences(SettingsTransfer.RULES,0).getInt("else"+n,0));
+    }
+    static String evaluate(Context c,int n,int cond,int op,int otherwise){
+        try{
+            RuleFile saved=RuleFile.load(c.getSharedPreferences(SettingsTransfer.RULES,0),n);
+            RuleFile rule=new RuleFile(RuleFile.encode(0,0,cond,op,saved.section),otherwise,saved.name,
+                saved.tail,saved.resume,saved.extra,saved.any);
+            return evaluate(c,n,rule).message;
+        }catch(IOException invalid){return invalid.getMessage();}
+    }
+    static RuleResult evaluate(Context c,int n,RuleFile rule){
+        return evaluate(c,n,rule,RuleSignal.read(c,rule.bluetooth()),"Вручную");
+    }
+    private static synchronized RuleResult evaluate(Context c,int n,RuleFile rule,RuleSignal signal,String timing){
+        RuleResult result=execute(c,rule,signal);
+        log(c,n,timing,result.message);
+        return result;
     }
     private static synchronized String log(Context c,int n,String timing,String result){
         SharedPreferences db=c.getSharedPreferences("atlas.rules",0);

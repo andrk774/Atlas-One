@@ -5,6 +5,8 @@ import java.util.*;
 import org.json.*;
 public class Main extends Desk {
     Uri clip;
+    private String relink="";
+    private boolean relinkBook;
     private volatile int generation;
     private void completeLocally(Uri file){
         ask("Два слова или начало фразы","Как пройти",text->{
@@ -58,7 +60,22 @@ public class Main extends Desk {
             add(i.getStringExtra("phrase"),Math.max(0,i.getLongExtra("ms",0)),u,book==null?"":book,i.getIntExtra("paragraph",0),i.getIntExtra("chapter",0));
         }
     }
+    @Override protected void onSaveInstanceState(android.os.Bundle out){
+        out.putString("relink",relink);out.putBoolean("bookLink",relinkBook);super.onSaveInstanceState(out);
+    }
+    @Override protected void onRestoreInstanceState(android.os.Bundle saved){
+        super.onRestoreInstanceState(saved);relink=saved.getString("relink","");relinkBook=saved.getBoolean("bookLink");
+    }
     protected void onActivityResult(int c,int r,Intent i){
+        if(c==36){
+            String old=relink;boolean book=relinkBook;relink="";
+            if(!old.isEmpty()&&r==RESULT_OK&&i!=null&&i.getData()!=null){
+                Uri selected=i.getData();
+                say("Сверяем источник со связанными карточками…");
+                work(()->SourceLinks.prepare(this,old,book,selected),change->change.confirm(this,()->{}));
+            }
+            return;
+        }
         if(c==27&&r==RESULT_OK&&i!=null&&i.getData()!=null){completeLocally(i.getData());return;}
         if(c==3&&r==RESULT_OK&&i!=null&&i.getData()!=null){
             work(()->{
@@ -121,8 +138,14 @@ public class Main extends Desk {
                 try{return lookup(f);}catch(Exception e){return "";}
             },hint->{
                 Runnable create=()->ask("Перевод",hint,t->{
-                    if(!t.isEmpty())put("card"+System.currentTimeMillis()+"-"+UUID.randomUUID(),new JSONArray().put(f).put(t).put(ms).put(u==null?"":u.toString()).put(book).put(paragraph).put(chapter).toString());
-                    if(!t.isEmpty())say("Карточка сохранена");
+                    if(t.isEmpty())return;
+                    String id="card"+System.currentTimeMillis()+"-"+UUID.randomUUID();
+                    JSONArray row=new JSONArray().put(f).put(t).put(ms).put(u==null?"":u.toString()).put(book).put(paragraph).put(chapter);
+                    put(id,row.toString());
+                    Uri source=book.startsWith("content://")?Uri.parse(book):u;
+                    if(source==null){say("Карточка сохранена");return;}
+                    say("Карточка сохранена. Проверяем источник…");
+                    SourceLinks.fingerprint(this,id,source,row.toString());
                 });
                 if(similar.isEmpty()){create.run();return;}
                 labels.add("Создать новую карточку");
@@ -148,7 +171,14 @@ public class Main extends Desk {
     }
     void review(String k){
         JSONArray row;try{row=new JSONArray(get(k));}catch(Exception e){say("Эту карточку не удалось прочитать");return;}
-        menu(row.optString(0),new String[]{"Показать ответ",row.optString(4).startsWith("content://")?"Книга • "+(row.optInt(6)>0?"глава "+row.optInt(6)+" • ":"")+"абзац "+(row.optInt(5)+1):"Открыть фрагмент • "+row.optLong(2)/1000+" с","Удалить"},i->{
+        boolean book=row.optString(4).startsWith("content://");
+        String source=row.optString(book?4:3);
+        List<String> choices=new ArrayList<>(Arrays.asList("Показать ответ",book?"Книга • "+(row.optInt(6)>0?"глава "+row.optInt(6)+" • ":"")+"абзац "+(row.optInt(5)+1):"Открыть фрагмент • "+row.optLong(2)/1000+" с","Удалить"));
+        if(source.startsWith("content://"))choices.add(book?"Найти перемещённую книгу":"Найти перемещённое видео");
+        menu(row.optString(0),choices.toArray(new String[0]),i->{
+            if(i==3){
+                relink=source;relinkBook=book;pick(book?"*/*":"video/*",36);return;
+            }
             if(i==0)menu(row.optString(1),new String[]{"Ещё раз через 10 минут","Помню"},j->{
                 int level=j==0?0:Math.min(4,Math.max(0,prefs.getInt("lvl"+k,0)))+1;
                 prefs.edit().putInt("lvl"+k,level).putLong("at"+k,System.currentTimeMillis()+60000L*new int[]{10,1440,4320,10080,20160,43200}[level]).apply();cards(true);

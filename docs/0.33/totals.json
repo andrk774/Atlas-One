@@ -1,0 +1,20 @@
+{
+  "passed": 1047,
+  "failed": 0,
+  "skipped": 0,
+  "java_classes": 125,
+  "groups": {
+    "api26": 44,
+    "api28": 44,
+    "api30": 44,
+    "api32": 44,
+    "api34": 44,
+    "apps": 117,
+    "core": 348,
+    "lab": 150,
+    "media": 134,
+    "soak": 15,
+    "idle032": 51,
+    "device": 12
+  }
+}

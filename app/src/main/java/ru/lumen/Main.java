@@ -31,6 +31,8 @@ public class Main extends Activity{
         title.setOnClickListener(v->new ru.tools.FieldDialog(this).setTitle("Модель").setItems(models,(d,n)->{
             mode=n;title.setText(models[n]+"   ▾");scope.invalidate();
         }).show());
+        TextView batch=text("Распознать фотографии  •  офлайн",15,mint);batch.setFocusable(true);batch.setMinHeight(dp(48));
+        batch.setOnClickListener(v->startActivity(new android.content.Intent(this,ru.atlas.one.BatchVision.class)));root.addView(batch,-1,-2);
         scope=new Scope();root.addView(scope,new LinearLayout.LayoutParams(-1,0,1));
         status=text("Модель 01     •     Готово",15,white);root.addView(status,-1,dp(44));
         button=text("Запустить сканирование",17,bg);button.setTypeface(Typeface.DEFAULT_BOLD);button.setFocusable(true);

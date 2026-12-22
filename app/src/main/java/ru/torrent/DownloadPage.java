@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.*;
 import android.widget.*;
 import ru.tools.Downloads;
+import ru.tools.FieldDialog;
 import java.util.*;
 
 public final class DownloadPage extends ru.atlas.one.SheetPage {
@@ -16,27 +17,77 @@ public final class DownloadPage extends ru.atlas.one.SheetPage {
             Set<Object> seen=new HashSet<>();
             for(Downloads.Item item:Downloads.list()){
                 seen.add(item);
-                TextView row=rows.computeIfAbsent(item,k->action("",()->{
-                    if(item.active())confirm("Отменить загрузку?",item.destination,item::cancel);
-                    else startActivity(new Intent(DownloadPage.this,item.protocol.equals("HTTPS")?ru.reliz.Main.class:ru.atlas.FilesActivity.class));
-                }));
-                String label=item.label()+(item.active()?"\nОтменить…":"\nОткрыть раздел");
+                TextView row=rows.computeIfAbsent(item,k->action("",()->network(item)));
+                String controls=item.controllable()?(item.paused()?"Продолжить":"Пауза")+" · Отменить":
+                    item.active()?"":item.canRetry()?"Повторить…":"Открыть раздел";
+                String label=item.label()+"\n"+controls;
                 if(!label.contentEquals(row.getText()))row.setText(label);
             }
             for(Jobs.Item item:torrents.list()){
                 seen.add(item.id);
-                TextView row=rows.computeIfAbsent(item.id,k->action("",()->startActivity(new Intent(DownloadPage.this,Torrents.class))));
+                TextView row=rows.computeIfAbsent(item.id,k->action("",()->torrent(item.id)));
                 Transfer.Live live=Transfer.status(item.id);
+                long have=live==null?item.have:live.have,total=live==null?item.total:live.total;
                 String note=live!=null?live.info:policy.waiting(item.id)?"В расписании · "+item.note:item.note;
-                String label="BitTorrent · "+item.name+"\n"+(item.destination.isEmpty()?"Атлас / Torrents":item.destination)+"\n"+
-                    (live==null?"0":Long.toString(live.rate/1024))+" КиБ/с · "+note+"\nОткрыть управление";
+                String progress=total<=0?"Размер уточняется":Math.min(100,(int)(100.0*have/total))+"% · "+Torrents.size(have)+" из "+Torrents.size(total);
+                String source=item.fromFeed?"RSS":item.magnet?"magnet":".torrent";
+                String name=item.name.contains("://")||item.name.contains("?")||item.name.contains("@")?item.id.substring(0,12):item.name;
+                String label="BitTorrent · "+source+" · "+name+"\n"+progress+" · "+
+                    (live==null?"0":Long.toString(live.rate/1024))+" КиБ/с\n"+note+"\nУправление…";
                 if(!label.contentEquals(row.getText()))row.setText(label);
             }
             for(Object k:new ArrayList<>(rows.keySet()))if(!seen.contains(k))page.removeView(rows.remove(k));
-            status.setText(seen.isEmpty()?"Очередь пуста. Начните загрузку в нужном разделе.":"Всего "+seen.size()+" · для сетевых файлов показан текущий запуск приложения");
-            ui.postDelayed(this,1500);
+            String summary=seen.isEmpty()?"Очередь пуста. Начните загрузку в нужном разделе.":"Всего "+seen.size()+" · для сетевых файлов показан текущий запуск приложения";
+            if(!summary.contentEquals(status.getText()))status.setText(summary);
+            ui.postDelayed(this,1000);
         }
     };
+    private void network(Downloads.Item item){
+        if(item.controllable()){
+            boolean pause=!item.paused();
+            new FieldDialog(this).setTitle(item.destination)
+                .setMessage("Пауза приостанавливает чтение. При долгом ожидании сервер может закрыть соединение.")
+                .setPositiveButton(pause?"Пауза":"Продолжить",(d,i)->item.pause(pause))
+                .setNegativeButton("Закрыть",null)
+                .setNeutralButton("Отменить загрузку",(d,i)->confirm("Отменить загрузку?",item.destination,item::cancel)).show();
+        }else if(item.canRetry()){
+            confirm("Повторить загрузку?",item.label(),()->item.retry(this));
+        }else if(!item.active()){
+            startActivity(new Intent(this,item.protocol.equals("HTTPS")?ru.reliz.Main.class:ru.atlas.FilesActivity.class));
+        }
+    }
+    private void torrent(String id){
+        Jobs.Item item=torrents.get(id);
+        if(item==null)return;
+        boolean running=Transfer.owns(id)||policy.waiting(id);
+        android.app.AlertDialog.Builder menu=new FieldDialog(this).setTitle("BitTorrent")
+            .setMessage("При загрузке полученные части передаются другим участникам. Им виден IP-адрес.")
+            .setNegativeButton("К торрентам",(d,i)->startActivity(new Intent(this,Torrents.class)));
+        if(running)menu.setPositiveButton("Пауза",(d,i)->pause(id));
+        else if(item.eligible())menu.setPositiveButton(item.have>0?"Продолжить":"Повторить",(d,i)->{
+            try{
+                if(Transfer.owns(id))return;
+                startForegroundService(new Intent(this,Transfer.class).setAction(Transfer.START).putExtra("id",id));
+                policy.enqueue(id,true);
+            }catch(RuntimeException failure){Toast.makeText(this,"Android не разрешил запуск",Toast.LENGTH_LONG).show();}
+        });
+        if(!item.done)menu.setNeutralButton("Отменить",(d,i)->confirm("Отменить загрузку?",
+            "Удалим задание и незавершённые части. Готовые файлы останутся на месте.",()->{
+                pause(id);
+                work(()->{
+                    for(int n=0;n<100&&Transfer.owns(id);n++)Thread.sleep(100);
+                    torrents.forget(id);return true;
+                },ok->Toast.makeText(this,"Загрузка отменена",Toast.LENGTH_SHORT).show());
+            }));
+        menu.show();
+    }
+    private void pause(String id){
+        policy.enqueue(id,false);Transfer.pause(id);
+        if(!Transfer.owns(id)){
+            Jobs.Item item=torrents.get(id);
+            if(item!=null&&!item.done){item.note="Пауза";torrents.save(item);}
+        }
+    }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);showPage("Все загрузки","");torrents=new Jobs(this);policy=new Policy(this);
         action("HTTP(S) · Релизы",()->startActivity(new Intent(this,ru.reliz.Main.class)));

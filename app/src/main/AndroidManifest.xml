@@ -109,6 +109,8 @@
         <service android:name="ru.atlas.one.JavaSandbox" android:exported="false" android:isolatedProcess="true" android:process=":javabox" />
         <provider android:name="ru.atlas.one.JavaShare" android:authorities="ru.atlas.one.javashare" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name="ru.atlas.one.BackgroundPage" android:exported="false" />
+        <activity android:name="ru.atlas.one.FolderAudit" android:exported="false" />
+        <activity android:name="ru.atlas.one.BatchVision" android:exported="false" />
         <activity android:name="ru.atlas.one.SettingsTransfer" android:exported="false" />
         <activity android:name="ru.atlas.one.RulesPage" android:exported="false" />
         <activity android:name="ru.marshrut.Navigator" android:exported="false" />

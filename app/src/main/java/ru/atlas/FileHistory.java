@@ -89,6 +89,16 @@ final class FileHistory {
             return out+"Двоичные данные или другая кодировка";
         }
         if(x.indexOf(0)>=0||y.indexOf(0)>=0)return out+"Двоичные данные или другая кодировка";
+        out.append("До 150 изменений • поиск совпадений в пределах 256 строк\n\n");
+        // Protect matching whole-line tails before trying a bounded alignment.
+        int i=x.length(),j=y.length(),endX=i,endY=j;
+        while(i>0&&j>0&&x.charAt(i-1)==y.charAt(j-1)){
+            i--;j--;
+            if((i==0||x.charAt(i-1)=='\n')&&(j==0||y.charAt(j-1)=='\n')){
+                endX=i;endY=j;
+            }
+        }
+        x=x.substring(0,endX);y=y.substring(0,endY);
         try(BufferedReader one=new BufferedReader(new StringReader(x));BufferedReader two=new BufferedReader(new StringReader(y))){
             Deque<String> old=new ArrayDeque<>(),next=new ArrayDeque<>();
             int differences=0,left=1,right=1;
@@ -102,8 +112,8 @@ final class FileHistory {
                 }
                 if(++differences>150||out.length()>32000){out.append("… показано начало различий");break;}
                 // Bounded lookahead resynchronises short insertions and deletions.
-                fill(old,one,33);
-                fill(next,two,33);
+                fill(old,one,257);
+                fill(next,two,257);
                 int deleted=distance(old,next.peek()),inserted=distance(next,old.peek());
                 String l=inserted<deleted?null:old.poll();
                 String r=deleted<inserted?null:next.poll();

@@ -81,7 +81,15 @@ final class MaterialInfo {
             u=Scene.value(r);v=Scene.value(r);x=Scene.value(r);y=Scene.value(r);
         }
     }
+    static Sheet inspect(byte[] bytes,Catalog.Asset a){
+        Sheet s=new Sheet();
+        try{read(bytes,a.version,a,null,Collections.emptyMap(),s);}
+        catch(IOException|RuntimeException bad){s.incomplete=true;}
+        return s;
+    }
     static final class Sheet {
+        boolean incomplete=true;
+        final Set<Long> localTextures=new LinkedHashSet<>();
         String name,details,issue;
         final Map<String,Integer> colors=new LinkedHashMap<>();
         final List<Slot> slots=new ArrayList<>();
@@ -170,6 +178,7 @@ final class MaterialInfo {
                 int at=r.pos();
                 String ref=pointer(r,from,local);
                 long id=r.buf.getLong(at+4);
+                if(id!=0&&r.buf.getInt(at)==0)sheet.localTextures.add(id);
                 Catalog.Entry linked=id!=0&&r.buf.getInt(at)==0?texturesById.get(id):null;
                 Slot slot=new Slot(key,linked,r);
                 if(linked!=null)sheet.slots.add(slot);
@@ -195,6 +204,7 @@ final class MaterialInfo {
                 sheet.colors.put(key,argb);
                 if(body.length()<12000)body.append("\n").append(key).append(" · RGBA").append(rgba);
             }
+            sheet.incomplete=false;
             return result+"\nТекстурных свойств · "+textures+body;
         }catch(IOException|RuntimeException unsupported){
             sheet.colors.clear();sheet.slots.clear();

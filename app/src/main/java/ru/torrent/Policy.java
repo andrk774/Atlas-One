@@ -15,7 +15,14 @@ final class Policy {
     int down(){return Rules.bytes(Limits.DOWN.read(prefs));}
     int up(){return Rules.bytes(Limits.UP.read(prefs));}
     int battery(){return prefs.getInt("battery",15);}
-    boolean wifi(){return prefs.getBoolean("wifi",false);}
+    boolean wifi(){return prefs.getBoolean("wifi",false)||MobileBudget.exhausted(prefs);}
+    boolean mobile(){
+        ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
+        return caps!=null&&(caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)&&!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            &&!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED));
+    }
     String tree(){return prefs.getString("tree","");}
     boolean auto(){return !ru.atlas.one.BackgroundPage.paused(context,3)&&prefs.getBoolean("auto",false);}
     int from(){return prefs.getInt("startMinute",prefs.getInt("from",0)*60);}
@@ -63,6 +70,7 @@ final class Policy {
             NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
             onWifi=caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)&&!caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
         }
+        if(!onWifi&&MobileBudget.exhausted(prefs))return "Месячный бюджет исчерпан · подключитесь к Wi-Fi";
         BatteryManager b=context.getSystemService(BatteryManager.class);
         return Rules.block(wifi(),onWifi,battery(),b==null?-1:b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),b!=null&&b.isCharging());
     }

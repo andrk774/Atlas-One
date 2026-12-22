@@ -105,7 +105,8 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='36' versionName='0.32.1-preview'" in badging
+    assert "versionCode='37' versionName='0.33-preview'" in badging
+    assert {"ru.unity.BuildInventory","ru.torrent.MobileBudget","ru.torrent.QueueForecast","ru.atlas.one.RuleResult","ru.marshrut.TripBundle","ru.fraza.SourceLinks","ru.volna.LightBatch"} <= classes
     assert {'ru.atlas.one.JavaCenter','ru.atlas.one.JavaSandbox','ru.atlas.one.PocketVM','org.objectweb.asm.tree.ClassNode'} <= classes
     assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes
     assert {"ru.marshrut.Navigator","ru.fraza.Neighbors","ru.unity.BoneView","ru.unity.MaterialInfo"}<=classes
@@ -126,7 +127,7 @@ with zipfile.ZipFile(apk) as z:
     print("ZIP CRC OK. Native libraries",dict(libs))
 print("Distinct DEX classes",len(classes))
 manifest=run("aapt2","dump","xmltree",apk,"--file","AndroidManifest.xml")
-for c in sorted(entries|{launcher,"ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
+for c in sorted(entries|{launcher,"ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
     assert c in classes and '"'+c+'"' in manifest,c
     print("Manifest + DEX OK",c)
 for suffix in ("assets","files","video","limits","javashare"):

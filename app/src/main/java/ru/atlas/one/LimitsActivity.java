@@ -170,6 +170,19 @@ public final class LimitsActivity extends ru.tools.BackActivity {
         }else persist();
     }
     private void persist(){
+        if(edited(Limits.PARALLEL)||edited(Limits.DOWN)||edited(Limits.UP)||edited(Limits.SIZE)||edited(Limits.RSS_SIZE)){
+            String preview=ru.torrent.QueueForecast.preview(this,merged(Limits.PARALLEL),merged(Limits.SIZE),
+                merged(Limits.RSS_SIZE),merged(Limits.DOWN),merged(Limits.UP));
+            if(!preview.isEmpty()){
+                new ru.tools.FieldDialog(this).setTitle("Как изменится очередь").setMessage(preview)
+                    .setPositiveButton("Сохранить",(d,i)->commitChanges())
+                    .setNegativeButton("Вернуться",null).show();
+                return;
+            }
+        }
+        commitChanges();
+    }
+    private void commitChanges(){
         SharedPreferences.Editor writer=prefs.edit();
         for(Limits key:Limits.values())if(edited(key))writer.putInt(key.key,draft.get(key));
         writer.apply();setResult(RESULT_OK);

@@ -76,6 +76,21 @@ final class Engine implements AutoCloseable {
         s.connectionsLimit(48);s.listenInterfaces("0.0.0.0:0,[::]:0");
         return s;
     }
+    private final Policy policy;
+    private final MobileBudget.Counter traffic;
+    Engine(){this(null);}
+    Engine(Policy policy){
+        this.policy=policy;
+        traffic=policy==null?null:new MobileBudget.Counter(policy.prefs,policy.mobile());
+    }
+    TorrentStatus snapshot(){
+        TorrentStatus status=handle.status(true);
+        // Libtorrent posts session totals (including IP overhead) asynchronously.
+        // The handle may be ahead of that snapshot, particularly on a short transfer.
+        if(traffic!=null)traffic.sample(Math.max(status.totalDownload(),session.totalDownload()),
+            Math.max(status.totalUpload(),session.totalUpload()),policy.mobile());
+        return status;
+    }
     private final SessionManager session=new SessionManager(false);
     private File path;
     private boolean pending;
@@ -156,7 +171,7 @@ final class Engine implements AutoCloseable {
         }
     }
     Stats poll()throws IOException{
-        TorrentStatus s=handle.status(true);
+        TorrentStatus s=snapshot();
         if(s.errorCode().isError())throw new IOException("Ошибка раздачи или носителя. Код "+s.errorCode().getValue());
         boolean checking=s.state()==TorrentStatus.State.CHECKING_FILES||s.state()==TorrentStatus.State.CHECKING_RESUME_DATA;
         if(pending&&s.hasMetadata()){
@@ -178,5 +193,9 @@ final class Engine implements AutoCloseable {
         }
         return new Stats(s,checking||pending);
     }
-    @Override public synchronized void close(){closed=true;session.stop();}
+    @Override public synchronized void close(){
+        closed=true;
+        try{if(traffic!=null&&handle!=null&&handle.isValid())snapshot();}
+        finally{session.stop();}
+    }
 }

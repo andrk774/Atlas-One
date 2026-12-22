@@ -22,12 +22,25 @@ public final class CastService extends Service {
     static final class Grant {
         final String recipient;
         final long since=SystemClock.elapsedRealtime();
+        final boolean guest;
+        final long expires;
         volatile boolean sound,remote;
+        private volatile boolean ended;
         volatile String quality="";
-        Grant(String who,boolean audio,boolean controls){recipient=who;sound=audio;remote=controls;}
+        Grant(String who,boolean audio,boolean controls){this(who,audio,controls,false);}
+        Grant(String who,boolean audio,boolean controls,boolean guest){
+            this.guest=guest;recipient=who;sound=!guest&&audio;remote=!guest&&controls;
+            expires=since+(guest?600000L:1800000L);
+        }
+        boolean liveAt(long now){return !ended&&now>=since&&now<expires;}
+        boolean mayReconnect(long now){return !guest&&liveAt(now);}
+        void end(){ended=true;sound=false;remote=false;}
         void revoke(boolean audio){if(audio)sound=false;else remote=false;}
         String description(){
             long seconds=(SystemClock.elapsedRealtime()-since)/1000;
+            if(!liveAt(SystemClock.elapsedRealtime()))return "Сеанс завершён";
+            if(guest)return "Гость · "+recipient+"\nТолько экран · осталось "+Math.max(0,600-seconds)+" с"+quality+
+                "\nЗвук, пульт, буфер обмена, файлы и повторное подключение отключены.";
             return recipient+" · "+seconds/60+" мин "+seconds%60+" с\nЭкран · разрешён"+quality+"\nЗвук · "+(sound?"разрешён":"выключен или недоступен")+"\nПульт · "+(remote?"разрешён":"выключен");
         }
     }
@@ -42,20 +55,23 @@ public final class CastService extends Service {
     private volatile boolean stopped;
     public IBinder onBind(Intent i){return null;}
     private final MediaProjection.Callback end=new MediaProjection.Callback(){
-        public void onStop(){stopSelf();}
+        public void onStop(){terminate();}
     };
     public int onStartCommand(Intent i,int flags,int id){
-        if(i==null||"stop".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
+        if(i==null||"stop".equals(i.getAction())){terminate();return START_NOT_STICKY;}
         if(running){Peer.close(invited);invited=null;Peer.close(waiting);waiting=null;return START_NOT_STICKY;}
-        server=invited;invited=null;sound=i.getBooleanExtra("sound",false);
+        boolean guest=i.getBooleanExtra("guest",false);
+        server=invited;invited=null;
+        if(guest){Peer.close(server);server=null;}
+        sound=!guest&&i.getBooleanExtra("sound",false);
         peer=waiting;waiting=null;running=true;
         try{
             NotificationManager mgr=getSystemService(NotificationManager.class);
             mgr.createNotificationChannel(new NotificationChannel("peer","Показ экрана",NotificationManager.IMPORTANCE_LOW));
             PendingIntent cancel=PendingIntent.getService(this,710,new Intent(this,CastService.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-            boolean media=i.getBooleanExtra("media",false);
+            boolean media=!guest&&i.getBooleanExtra("media",false);
             startForeground(772,new Notification.Builder(this,"peer").setContentTitle("Атлас One • экран транслируется")
-                .setContentText((sound?"Запрошен звук приложений":"Без звука")+(media?" • пульт включён":"")+(server!=null?" • повтор 20 с":""))
+                .setContentText(guest?"Гость · только экран · 10 минут":(sound?"Запрошен звук приложений":"Без звука")+(media?" • пульт включён":"")+(server!=null?" • повтор 20 с":""))
                 .setSmallIcon(R.drawable.one_devices).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null,"Остановить",cancel).build()).build());
             if(peer==null)throw new IllegalStateException();
@@ -69,25 +85,28 @@ public final class CastService extends Service {
             int w=Math.max(2,(int)(dm.widthPixels*factor)),h=Math.max(2,(int)(dm.heightPixels*factor));
             reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
             display=projection.createVirtualDisplay("Atlas",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,null);
-            active=grant=new Grant(peer.getInetAddress().getHostAddress(),sound,media);
+            active=grant=new Grant(peer.getInetAddress().getHostAddress(),sound,media,guest);
+            until=grant.expires;
+            timer.postDelayed(this::terminate,Math.max(0,until-SystemClock.elapsedRealtime()));
             thread=new Thread(()->send(w,h,m,media),"Atlas cast");thread.start();
         }catch(Exception e){stopSelf();}
         return START_NOT_STICKY;
     }
     private boolean reconnect(String ticket){
-        if(server==null||ticket.isEmpty()||stopped)return false;
+        if(server==null||ticket.isEmpty()||!live()||!grant.mayReconnect(SystemClock.elapsedRealtime()))return false;
         long deadline=Math.min(until,SystemClock.elapsedRealtime()+20000);
         java.net.InetAddress previous=peer.getInetAddress();
         Peer.close(peer);
-        while(!stopped && SystemClock.elapsedRealtime()<deadline){
+        while(live() && SystemClock.elapsedRealtime()<deadline){
             SSLSocket next=null;
             try{
                 server.setSoTimeout((int)Math.max(1,deadline-SystemClock.elapsedRealtime()));
                 next=(SSLSocket)server.accept();
                 next.setSoTimeout(3000);
                 if(previous.equals(next.getInetAddress())&&ticket.equals(new DataInputStream(next.getInputStream()).readUTF())
-                    && !stopped && SystemClock.elapsedRealtime()<deadline){
-                    peer=next;return true;
+                    && live() && SystemClock.elapsedRealtime()<deadline){
+                    peer=next;
+                    if(live())return true;
                 }
             }catch(IOException e){if(server.isClosed())return false;}
             Peer.close(next);
@@ -95,15 +114,13 @@ public final class CastService extends Service {
         return false;
     }
     private void send(int w,int h,int mode,boolean controls){
-        until=SystemClock.elapsedRealtime()+1800000;
-        timer.postDelayed(this::stopSelf,1800000);
         try{
             do{
                 byte[] token=new byte[24];new java.security.SecureRandom().nextBytes(token);
                 String ticket=server==null?"":Peer.hex(token);
                 try{stream(w,h,mode,controls,ticket);return;}
                 catch(IOException e){if(!reconnect(ticket))return;}
-            }while(!stopped);
+            }while(live());
         }catch(Exception ignored){/* Permission or projection ended. */}
         finally{stopSelf();}
     }
@@ -164,7 +181,7 @@ public final class CastService extends Service {
             int reportedEdge=0;
             ByteArrayOutputStream buf=new ByteArrayOutputStream(65536);
 
-            while(!stopped&&SystemClock.elapsedRealtime()<until){
+            while(live()){
                 long then=SystemClock.elapsedRealtime();
                 Bitmap bitmap=null;
                 try(Image frame=reader.acquireLatestImage()){
@@ -189,11 +206,13 @@ public final class CastService extends Service {
                         count=0;
                         if(audio!=null){audio.release();audio=null;}
                     }
+                    if(!live())break;
                     out.writeShort(count);out.write(pcm,0,count);
                 }
+                if(!live())break;
                 out.writeInt(buf.size());buf.writeTo(out);out.flush();
                 int cmd=in.readUnsignedByte();
-                if(controls&&grant.remote&&cmd!=0){
+                if(live()&&controls&&grant.remote&&cmd!=0){
                     AudioManager am=getSystemService(AudioManager.class);
                     if(cmd==1)for(int a:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})am.dispatchMediaKeyEvent(new KeyEvent(a,KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
                     else if(cmd==2||cmd==3)am.adjustStreamVolume(AudioManager.STREAM_MUSIC,cmd==2?1:-1,0);
@@ -204,9 +223,20 @@ public final class CastService extends Service {
             }
         }finally{if(audio!=null)audio.release();}
     }
+    private boolean live(){return !stopped&&grant.liveAt(SystemClock.elapsedRealtime());}
+    private void terminate(){
+        revoke();
+        stopSelf();
+    }
+    private void revoke(){
+        stopped=true;
+        if(grant!=null)grant.end();
+        Peer.close(server);Peer.close(peer);
+        if(thread!=null)thread.interrupt();
+    }
     public void onDestroy(){
         if(active==grant)active=null;
-        stopped=true;timer.removeCallbacksAndMessages(null);Peer.close(server);Peer.close(peer);if(thread!=null)thread.interrupt();
+        revoke();timer.removeCallbacksAndMessages(null);
         if(display!=null)display.release();
         if(reader!=null)reader.close();
         if(projection!=null){projection.unregisterCallback(end);projection.stop();}

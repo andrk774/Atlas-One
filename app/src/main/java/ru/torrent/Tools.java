@@ -65,9 +65,18 @@ final class Tools {
         try{return DocumentsContract.getTreeDocumentId(Uri.parse(uri));}
         catch(Exception ex){return "Выберите папку ещё раз";}
     }
+    void budget(){
+        LinearLayout g=form();
+        note(g,MobileBudget.summary(p));
+        EditText limit=number(g,"За месяц, МиБ · 0 без лимита",MobileBudget.LIMIT,0);
+        EditText day=number(g,"День сброса · от 1 до 31",MobileBudget.DAY,1);
+        note(g,"Считаем приём и отдачу торрентов, включая раздачи и описание magnet. Данные берём у клиента, поэтому они могут отличаться от счёта оператора. При смене сети учитываем весь переходный интервал.");
+        note(g,"После достижения лимита передача продолжится только по Wi-Fi. Возможен расход до следующего замера. В коротком месяце сбросим счётчик в последний день. Изменение даты сохраняет текущий расход.");
+        saveForm("Мобильный трафик",g,()->MobileBudget.configure(p,num(limit,0,MobileBudget.MAX_MIB),num(day,1,31)));
+    }
     void settings(){
         LinearLayout g=form();
-        Switch wifi=check("Только по Wi-Fi",a.policy.wifi());g.addView(wifi);
+        Switch wifi=check("Только по Wi-Fi",p.getBoolean("wifi",false));g.addView(wifi);
         EditText bat=number(g,"Пауза при заряде до, % • 0 выключает","battery",15);
         note(g,"Порог действует при работе от батареи.");
         g.addView(a.button("Лимиты передачи и доступа",false,a::limits));

@@ -114,6 +114,7 @@ public final class DocumentsPage extends SheetPage {
     void list(){
         work(()->{
             File[] items=versions.listFiles((d,n)->n.endsWith(".json"));
+            if(items==null&&!java.nio.file.Files.notExists(versions.toPath()))throw new IOException("Не удалось прочитать папку снимков");
             TreeMap<String,String> result=new TreeMap<>(Collections.reverseOrder());
             if(items!=null)for(File f:items){
                 String id=f.getName().replace(".json","");

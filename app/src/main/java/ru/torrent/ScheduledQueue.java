@@ -64,6 +64,7 @@ final class ScheduledQueue {
             synchronized(Transfer.active){
                 if(Transfer.owns(id))continue;
                 Transfer.Live live=new Transfer.Live(item);live.scheduled=true;
+                if(QueueForecast.oversized(live,policy.maxBytes(),policy.rssCap()))continue;
                 if(!Transfer.reserve(live,policy.parallel()))return null;
                 if(Transfer.active.putIfAbsent(id,live)!=null)continue;
                 started++;policy.prefs.edit().putString("cursor",id).remove("wait."+id).apply();

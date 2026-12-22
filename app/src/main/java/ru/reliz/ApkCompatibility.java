@@ -28,8 +28,8 @@ final class ApkCompatibility {
         String reason="Установленная версия отсутствует или скрыта Android";
         try{
             PackageInfo installed=pm.getPackageInfo(info.packageName,flags);
-            if(ru.paket.Main.version(installed)>ru.paket.Main.version(info))throw new IOException("Уже установлена более новая версия");
-            if(!signed.equals(ru.paket.Main.signers(installed)))throw new IOException("Сертификат отличается. Проверьте смену ключа у разработчика перед обновлением.");
+            if(ru.paket.Main.version(installed)>ru.paket.Main.version(info))throw new IOException("Понижение версии запрещено. Установлен код "+ru.paket.Main.version(installed)+", выбран "+ru.paket.Main.version(info));
+            if(!signed.equals(ru.paket.Main.signers(installed)))throw new IOException("Обновление заблокировано из-за несовпадения сертификата. Сверьте источник приложения.");
             reason="Сертификат совпадает с установленной версией";
         }catch(PackageManager.NameNotFoundException absent){/* Android may restrict package visibility. */}
         return info.packageName+"\nAndroid API "+Build.VERSION.SDK_INT+" • требуется "+info.applicationInfo.minSdkVersion+
@@ -37,7 +37,7 @@ final class ApkCompatibility {
             "\n"+reason+"\nSHA-256 сертификата • "+signed;
     }
     static void compatible(Set<String> apk,List<String> device,int min,int sdk)throws IOException{
-        if(min>sdk)throw new IOException("Требуется Android API "+min);
-        if(!apk.isEmpty()&&Collections.disjoint(apk,device))throw new IOException("В APK нет библиотек для этого процессора · "+apk);
+        if(min>sdk)throw new IOException("Требуется Android API "+min+", на устройстве API "+sdk);
+        if(!apk.isEmpty()&&Collections.disjoint(apk,device))throw new IOException("Несовместимый процессор. В APK • "+apk+"\nУстройство поддерживает • "+device);
     }
 }

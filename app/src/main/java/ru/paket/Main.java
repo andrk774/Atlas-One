@@ -239,9 +239,39 @@ public class Main extends Base {
             "<title>Атлас One · Сравнение APK</title><style>body{font:16px system-ui;background:#f5f8fc;color:#192947;margin:6%}h1{color:#00695e;font-size:23px}pre{font:inherit;background:white;padding:20px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}</style>"+
             "<h1>Сравнение APK</h1><pre>"+android.text.TextUtils.htmlEncode(filtered)+"</pre></html>";
     }
+    static String permissionNotes(String[] before,String[] after){
+        StringBuilder out=new StringBuilder();
+        for(String value:only(after,before)){
+            if(!value.startsWith("android.permission."))continue;
+            String label;
+            switch(value.substring(19)){
+                case "CAMERA":label="съёмка камерой";break;
+                case "RECORD_AUDIO":label="запись с микрофона";break;
+                case "READ_CONTACTS":case "WRITE_CONTACTS":label="доступ к контактам";break;
+                case "ACCESS_FINE_LOCATION":case "ACCESS_COARSE_LOCATION":case "ACCESS_BACKGROUND_LOCATION":label="местоположение";break;
+                case "READ_SMS":case "RECEIVE_SMS":case "SEND_SMS":label="работа с СМС";break;
+                case "MANAGE_EXTERNAL_STORAGE":label="широкий доступ к файлам";break;
+                case "SYSTEM_ALERT_WINDOW":label="окна поверх других приложений";break;
+                case "READ_MEDIA_IMAGES":case "READ_MEDIA_VIDEO":label="доступ к фото или видео";break;
+                case "REQUEST_INSTALL_PACKAGES":label="запрос установки приложений";break;
+                default:continue;
+            }
+            out.append("• ").append(value.substring(19)).append(" — ").append(label).append("\n");
+        }
+        return out.length()==0?"": "\n\nНовые чувствительные разрешения • выборка\n"+out+"Запрос в манифесте не означает выдачу доступа.";
+    }
     void report(String title,String content){
         TextView text=label(content,15,white);text.setTextIsSelectable(true);text.setPadding(dp(22),dp(14),dp(22),dp(12));ScrollView scroll=new ScrollView(this);scroll.addView(text);
         AlertDialog.Builder dialog=new ru.tools.FieldDialog(this).setTitle(title).setView(scroll).setPositiveButton("Готово",null);
+        String marker="\n\nОбщие разрешения\n";
+        int common=content.lastIndexOf(marker);
+        if("Сравнение APK".equals(title)&&common>=0){
+            LinearLayout view=new LinearLayout(this);view.setOrientation(LinearLayout.VERTICAL);
+            CheckBox filter=new CheckBox(this);filter.setText("Только изменения разрешений");filter.setTextColor(white);
+            filter.setOnCheckedChangeListener((v,on)->{text.setText(on?content.substring(0,common):content);scroll.scrollTo(0,0);});
+            view.addView(filter);view.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            dialog.setView(view);
+        }
         if("Сравнение APK".equals(title))dialog.setNeutralButton("Экспорт HTML",(d,n)->{
             pendingHtml=html(content);
             try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/html").putExtra(Intent.EXTRA_TITLE,"Atlas-APK.html"),76);}
@@ -296,12 +326,15 @@ public class Main extends Base {
         ArchiveMetrics firstRes=new ArchiveMetrics(),secondRes=new ArchiveMetrics();
         PackageInfo a=archive(first,firstRes),b=archive(second,secondRes);
         Set<String> left=signers(a),right=signers(b);
+        Set<String> shared=only(a.requestedPermissions,null);
+        shared.retainAll(only(b.requestedPermissions,null));
         String cert=left.isEmpty()||right.isEmpty()?"Недостаточно данных":left.equals(right)?"Совпадают":"Отличаются";
         return (a.packageName.equals(b.packageName)?"":"Разные пакеты • обновление невозможно.\n\n")+"1  "+a.packageName+" • "+a.versionName+" ("+version(a)+")"+
             "\n2  "+b.packageName+" • "+b.versionName+" ("+version(b)+")"+
             "\n\nСертификаты • "+cert+"\n1  "+left+"\n2  "+right+
+            permissionNotes(a.requestedPermissions,b.requestedPermissions)+
             "\n\nРазрешения только в первом\n"+only(a.requestedPermissions,b.requestedPermissions)+
-            "\n\nРазрешения только во втором\n"+only(b.requestedPermissions,a.requestedPermissions)+firstRes.changes(secondRes);
+            "\n\nРазрешения только во втором\n"+only(b.requestedPermissions,a.requestedPermissions)+firstRes.changes(secondRes)+"\n\nОбщие разрешения\n"+shared;
     }
     static String compare(PackageManager pm,File temp)throws Exception{
             PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags());

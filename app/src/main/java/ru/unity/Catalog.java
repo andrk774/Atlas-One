@@ -334,6 +334,11 @@ final class Catalog implements Closeable {
             return data;
         }
     }
+    byte[] streamed(Entry entry)throws IOException{
+        Texture t=entry.tex;
+        need(t.size>0&&t.size<=MAX_BLOCK&&t.offset>=0&&t.offset<(1L<<36),"Проверьте размер внешней текстуры");
+        return entry.side==null?open(entry.src).read(t.offset,(int)t.size):readSide(entry.side,t.offset,(int)t.size);
+    }
     int[] decode(Entry entry)throws IOException{
         check();Texture t=entry.tex;
         if(t.issue!=null)throw new IOException(t.issue);

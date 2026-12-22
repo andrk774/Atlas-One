@@ -15,14 +15,20 @@ public final class Transfer extends Service {
     static final String CH="torrent.transfer";
     static final int NOTIFY=6137;
     static final class Live {
-        final String id;
+        private static final java.util.concurrent.atomic.AtomicLong serial=new java.util.concurrent.atomic.AtomicLong();
+        final long order=serial.incrementAndGet();
+        final String id,name;
+        final boolean fromFeed,needsCopy;
+        final long cap;
         volatile String info="В очереди",trackers="Трекеры ещё не опрошены";
         volatile long have,total,rate,up,average;
         volatile int peers,seeds,parts;
         volatile boolean running,manual,hold,seeding,copying,scheduled,verified;
         volatile Engine engine;
         volatile File path;
-        Live(Jobs.Item job){id=job.id;have=job.have;total=job.total;seeding=job.done&&!job.needsCopy();}
+        Live(Jobs.Item job){
+            name=job.name;fromFeed=job.fromFeed;cap=job.cap;needsCopy=job.needsCopy();
+            id=job.id;have=job.have;total=job.total;seeding=job.done&&!job.needsCopy();}
         boolean stop(){return manual||hold||Thread.currentThread().isInterrupted();}
     }
     static final ConcurrentMap<String,Live> active=new ConcurrentHashMap<>();
@@ -98,7 +104,12 @@ public final class Transfer extends Service {
         main.removeCallbacks(tick);if(destroyed)return;
         String why;
         try{why=policy.blocked();}catch(RuntimeException e){why="Не удалось проверить сеть";}
-        int slots=0,seeds=0;for(Live other:active.values())if(other.scheduled)slots++;
+        Map<String,String> plan=QueueForecast.current(policy,why);
+        int slots=0,seeds=0;
+        for(Live other:active.values())if(other.scheduled){
+            slots++;
+            if(!plan.getOrDefault(other.id,"").isEmpty()&&!other.copying)other.hold=true;
+        }
         for(Iterator<Live> it=queue.iterator();it.hasNext();){
             Live l=it.next();
             if(!l.running&&!why.isEmpty()&&policy.waiting(l.id)&&!l.manual&&!l.seeding){
@@ -112,15 +123,15 @@ public final class Transfer extends Service {
                 continue;
             }
             if(l.running){
-                if(!why.isEmpty()&&!l.copying)l.hold=true;
-                if(l.seeding)seeds++;
-                else if(++slots>policy.parallel()&&!l.copying)l.hold=true;
+                if(!plan.getOrDefault(l.id,"").isEmpty()&&!l.copying)l.hold=true;
+                if(l.seeding)seeds++;else slots++;
             }
         }
         if(queue.isEmpty()){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return;}
         for(Live l:queue){
             if(l.running||l.manual)continue;
-            if(!why.isEmpty()){l.info=why;continue;}
+            String reason=plan.getOrDefault(l.id,why);
+            if(!reason.isEmpty()){l.info=reason;continue;}
             if(l.seeding?seeds>=2:!Rules.slot(slots,policy.parallel())){l.info=l.seeding?"Заняты 2 раздачи • до освобождения места":"Занято "+slots+" из "+policy.parallel()+" • до завершения или паузы";continue;}
             if(!l.seeding&&!reserve(l,policy.parallel())){l.info="Ожидание свободного места в очереди • лимит "+policy.parallel();continue;}
             if(l.seeding)seeds++;else slots++;
@@ -156,23 +167,29 @@ public final class Transfer extends Service {
             if(seed&&!path.isDirectory())throw new IOException("Нет папки с файлами");
             if(!seed&&Jobs.child(jobs.downloads,job.id).exists())throw new IOException("Проверьте готовые файлы в Torrents");
             Engine.Meta meta=jobs.open(job);Selection files=null;
-            try(Engine engine=new Engine()){
+            try(Engine engine=new Engine(policy)){
                 if(live.stop()||live.scheduled&&!policy.waiting(job.id))return;
                 engine.cap=seed?0:policy.capFor(job);
+                boolean wifi=policy.wifi();
                 engine.start(meta,path,policy.config(),job.mask,job.sequential,seed);
                 live.engine=engine;long saved=0,start=SystemClock.elapsedRealtime(),lastInfo=0;
-                boolean wifi=policy.wifi();
                 int down=-1,up=-1;
                 while(!live.stop()){
                     if(live.scheduled&&!policy.waiting(live.id)){live.manual=true;break;}
                     if(wifi!=policy.wifi()||!policy.blocked().isEmpty()){live.hold=true;break;}
+                    if(live.scheduled||engine.cap!=(seed?0:policy.capFor(job))){
+                        String reason=QueueForecast.current(policy,"").getOrDefault(live.id,"");
+                        if(!reason.isEmpty()){live.hold=true;live.info=reason;break;}
+                    }
                     int newDown=policy.down(),newUp=policy.up();
                     if(down!=newDown||up!=newUp)engine.limits(down=newDown,up=newUp);
                     long cap=seed?0:policy.capFor(job);
                     if(engine.cap!=cap){
                         engine.cap=cap;if(engine.layout!=null)engine.checkSize();
                     }
-                    Engine.Stats s=engine.poll();long now=SystemClock.elapsedRealtime();
+                    Engine.Stats s=engine.poll();
+                    if(wifi!=policy.wifi()||!policy.blocked().isEmpty()){live.hold=true;break;}
+                    long now=SystemClock.elapsedRealtime();
                     live.info=seed&&s.done?"Раздача":s.caption;
                     live.peers=s.peers;live.seeds=s.seeds;live.parts=s.parts;live.rate=s.rate;live.up=s.up;
                     live.average=Rules.average(live.average,s.rate);

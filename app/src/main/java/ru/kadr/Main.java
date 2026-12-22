@@ -38,6 +38,13 @@ public class Main extends Base {
             if(!visible)return;
             tick.removeCallbacks(updateClock);
             boolean active=Capture.running;
+            if(!active&&Capture.interrupted!=null){
+                File f=Capture.interrupted;Capture.interrupted=null;
+                if(draft(f))inspectDraft(f,Capture.state);
+                else if(f.isFile())new ru.tools.FieldDialog(Main.this).setTitle("Запись прервана")
+                    .setMessage(Capture.state).setPositiveButton("Смотреть",(d,n)->open(f,0))
+                    .setNegativeButton("Закрыть",null).show();
+            }
             if(!active&&Capture.trial!=null){
                 File f=Capture.trial;Capture.trial=null;
                 if(f.exists())new ru.tools.FieldDialog(Main.this).setTitle("Пробная запись").setMessage(Capture.trialDetails+"\n"+Capture.state).setPositiveButton("Смотреть",(d,n)->open(f,0)).setNegativeButton("Закрыть",null).show();
@@ -192,20 +199,21 @@ public class Main extends Base {
         },files->{
             if(files.length==0){toast("Нет незавершённых записей");return;}
             String[] labels=Arrays.stream(files).map(f->android.text.format.DateFormat.format("dd.MM.yyyy HH:mm:ss",f.lastModified())+" · "+f.length()/1024+" КиБ").toArray(String[]::new);
-            menu("Черновики",labels,i->{
-                File f=files[i];
-                job(()->RecordingCheck.inspect(f,false),issue->{
-                    ru.tools.FieldDialog dialog=new ru.tools.FieldDialog(this).setTitle("Проверка фрагмента");
-                    dialog.setMessage(labels[i]+"\n"+(issue.isEmpty()?"Проверены начальный и конечный кадры. Оригинал останется в черновиках.":issue));
-                    if(RecordingCheck.verified(issue))dialog.setPositiveButton("Восстановить MP4",(d,k)->{
-                        exporting=f;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
-                            .putExtra(Intent.EXTRA_TITLE,"Восстановлено-"+f.lastModified()+".mp4"),9);
-                    });
-                    dialog.setNeutralButton("Удалить…",(d,k)->new ru.tools.FieldDialog(this).setTitle("Удалить черновик?")
-                        .setMessage(labels[i]).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,n)->toast(f.delete()?"Удалён":"Не удалён")).show());
-                    dialog.setNegativeButton("Закрыть",null).show();
-                });
+            menu("Черновики",labels,i->inspectDraft(files[i],labels[i]));
+        });
+    }
+    void inspectDraft(File f,String description){
+        job(()->RecordingCheck.inspect(f,false),issue->{
+            if(!draft(f)||Capture.running)return;
+            ru.tools.FieldDialog dialog=new ru.tools.FieldDialog(this).setTitle("Проверка фрагмента");
+            dialog.setMessage(description+"\n"+(issue.isEmpty()?"Кадры проверены. Оригинал останется в черновиках.":issue));
+            if(RecordingCheck.verified(issue))dialog.setPositiveButton("Восстановить MP4",(d,k)->{
+                exporting=f;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
+                    .putExtra(Intent.EXTRA_TITLE,"Восстановлено-"+f.lastModified()+".mp4"),9);
             });
+            dialog.setNeutralButton("Удалить…",(d,k)->new ru.tools.FieldDialog(this).setTitle("Удалить черновик?")
+                .setMessage(description).setNegativeButton("Отмена",null).setPositiveButton("Удалить",(x,n)->toast(f.delete()?"Удалён":"Не удалён")).show());
+            dialog.setNegativeButton("Закрыть",null).show();
         });
     }
     void refresh(){

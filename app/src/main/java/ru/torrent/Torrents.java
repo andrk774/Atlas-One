@@ -78,6 +78,7 @@ public final class Torrents extends Activity {
         shortcut.setPadding(dp(16),dp(8),dp(16),dp(8));heading.addView(shortcut);
         root.addView(heading,FULL,FIT);
         gap(root,5);caption=text(summary(),13,DIM);root.addView(caption);gap(root,12);
+        root.addView(button("Месячный бюджет мобильной сети",false,tools::budget),FULL,FIT);gap(root,12);
         list=col();root.addView(list,FULL,FIT);
         gap(root,10);root.addView(text("Участникам раздачи виден ваш IP-адрес. При загрузке части файла также передаются другим участникам.",13,DIM));
         setContentView(sc);
@@ -182,12 +183,12 @@ public final class Torrents extends Activity {
         busy=true;io.execute(()->{
             Selection parsed=null;String why="Не удалось получить описание. Проверьте сеть и наличие участников.";
             File dir=null;
-            try(Engine e=new Engine()){
+            try(Engine e=new Engine(policy)){
                 dir=java.nio.file.Files.createTempDirectory(getCacheDir().toPath(),"bt-meta-").toFile();
                 e.start(m,dir,policy.config());
                 for(int i=0;i<300&&!cancelMeta;i++){
                     policy.allow();
-                    if(e.handle.status(true).hasMetadata()){
+                    if(e.snapshot().hasMetadata()){
                         parsed=new Selection(e.handle.torrentFile());break;
                     }
                     Thread.sleep(300);
@@ -265,7 +266,8 @@ public final class Torrents extends Activity {
     }
     String summary(){
         return "Одновременно до "+policy.parallel()+"   •   "+(policy.wifi()?"Только Wi-Fi":"Любая сеть")+
-            (policy.tree().isEmpty()?"":"   •   Копия на носитель");
+            (policy.tree().isEmpty()?"":"   •   Копия на носитель")+
+            (MobileBudget.limit(policy.prefs)>0?"\n"+MobileBudget.summary(policy.prefs):"");
     }
     void refresh(){rendered="";showJobs();}
     void showJobs(){

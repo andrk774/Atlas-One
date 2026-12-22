@@ -236,9 +236,11 @@ public class FilesActivity extends ru.tools.BackActivity {
         storage.setContentDescription("Состояние памяти. Открыть умную очистку");
         storage.setFocusable(true);
         storage.setOnClickListener(v->clean());
-        LinearLayout info=box(true),labels=box(false);
+        android.content.res.Configuration cfg=getResources().getConfiguration();
+        boolean compact=cfg.screenWidthDp<365||cfg.fontScale>=1.35f;
+        LinearLayout info=box(!compact),labels=box(false);
         location=text("",17,WHITE);location.setTypeface(Typeface.DEFAULT_BOLD);labels.addView(location);
-        amount=text("",13,0xffc1d5df);labels.addView(amount);flex(info,labels);
+        amount=text("",13,0xffc1d5df);labels.addView(amount);if(compact)info.addView(labels,FULL,AUTO);else flex(info,labels);
         storageAction=button("Сменить",true,this::places);info.addView(storageAction);storage.addView(info,FULL,AUTO);
         used=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         used.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));storage.addView(used,FULL,dp(12));

@@ -197,6 +197,7 @@ public class DriveService extends MediaBrowserService {
             if(command!=request||destroyed)return;
             int n=pick.get();
             if(!access()||n<0||n>=tracks.size()){fail("Запись не найдена. Проверьте коллекцию.");return;}
+            if(current!=null&&current.id.equals(tracks.get(n).id)){resume();return;}
             open(tracks.get(n));
         };
         if(loaded)play.run();else waiting.add(play);
@@ -206,7 +207,7 @@ public class DriveService extends MediaBrowserService {
         if(current==null||state==STATE_ERROR){
             select(()->Math.max(0,last()));return;
         }
-        if(state==STATE_PLAYING||state==STATE_BUFFERING)return;
+        if(resumeOnGain||state==STATE_PLAYING||state==STATE_BUFFERING)return;
         if(!ready){Track t=current;open(t);return;}
         if(begin())start();
     }

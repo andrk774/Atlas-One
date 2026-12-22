@@ -35,7 +35,11 @@ public final class Assets extends ContentProvider {
             &&(h.equals("github.com")||h.equals("gitlab.com")||h.endsWith(".githubusercontent.com"));
     }
     static Uri download(Context c,String url,String sha,long size,String name)throws Exception{
-        return ru.tools.Downloads.run("HTTPS","Кэш релизов / "+name,()->fetch(c,url,sha,size,name));
+        URL endpoint=new URL(url);
+        // Never retain a signed redirect or a URL carrying login parameters for history.
+        ru.tools.Downloads.Retry retry=allowed(endpoint)&&endpoint.getQuery()==null&&endpoint.getRef()==null?
+            host->ru.tools.Downloads.repeat(host,()->download(host.getApplicationContext(),url,sha,size,name)):null;
+        return ru.tools.Downloads.run("HTTPS","Кэш релизов / "+name,url,size,retry,()->fetch(c,url,sha,size,name));
     }
     private static Uri fetch(Context c,String url,String sha,long size,String name)throws Exception{
         File dir=c.getCacheDir();File[] stale=dir.listFiles();
@@ -53,6 +57,7 @@ public final class Assets extends ContentProvider {
                 long total=0,len=h.getContentLengthLong(),max=Math.min(1L<<30,dir.getUsableSpace()/2-16777216L);
                 if(len>max||size>max)throw new IOException("Мало места или APK больше 1 ГиБ");
                 if(len<0&&size<0&&sha.isEmpty())throw new IOException("Неизвестны размер и сумма файла");
+                ru.tools.Downloads.progress(0,len>=0?len:size);
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");
                 try(InputStream in=ru.tools.Downloads.track(h.getInputStream());OutputStream out=new FileOutputStream(part)){
                     byte[] buf=new byte[65536];int n;
@@ -64,6 +69,7 @@ public final class Assets extends ContentProvider {
                 if(total==0||(size>=0&&size!=total)||(len>=0&&len!=total))throw new IOException("Неполная загрузка");
                 StringBuilder actual=new StringBuilder();for(byte b:digest.digest())actual.append(String.format(Locale.ROOT,"%02x",b&255));
                 if(!sha.isEmpty()&&!sha.equalsIgnoreCase(actual.toString()))throw new IOException("SHA-256 не совпадает");
+                ru.tools.Downloads.commitFile();
                 if(!part.renameTo(target))throw new IOException("Ошибка записи");
                 try{ApkCompatibility.validate(target,c);}catch(Exception ex){target.delete();throw ex;}
                 return Uri.parse("content://ru.atlas.one.assets").buildUpon().appendPath(id).appendPath(name).build();

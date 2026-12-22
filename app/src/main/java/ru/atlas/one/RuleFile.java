@@ -1,13 +1,19 @@
 package ru.atlas.one;
 
 import android.content.SharedPreferences;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Map;
+import org.json.JSONTokener;
 import org.json.JSONObject;
 
 /** A rule contains only whitelisted local operations. No addresses, permissions or runtime state. */
 final class RuleFile {
     static final int CLOCK=4, LOW=5, HIGH=6, JOIN=7, LEAVE=8, BT_ON=9, BT_OFF=10, AUDIO=11, AUDIO_OFF=12;
+    static final int LIMIT=4096;
+    final String name,tail,extra;
+    final boolean resume,any;
     private static final int EXTENDED=1_000_000;
     final int code,alternate,when,condition,task,section,parameter;
 
@@ -34,26 +40,98 @@ final class RuleFile {
         return parameter==0;
     }
     RuleFile(int code,int alternate)throws IOException{
-        if(!validCode(code)||alternate<0||alternate>=RulesPage.ELSE.length)
-            throw new IOException("Недопустимое условие или действие");
+        this(code,alternate,"Сценарий","",false,"",false);
+    }
+    RuleFile(int code,int alternate,String name,String tail,boolean resume,String extra,boolean any)throws IOException{
+        if(!validCode(code)||alternate<0||alternate>=RulesPage.ELSE.length||
+                !Sequences.valid("name0",name)||!Sequences.valid("tail0",tail)||
+                !validGroup(code,extra,any))throw new IOException("Недопустимое условие или действие");
         this.code=code;this.alternate=alternate;
+        this.name=name;this.tail=tail;this.resume=resume;this.extra=extra;this.any=any;
         when=code/10000%100;condition=code/1000%10;task=code/100%10;section=code%100;
         parameter=Math.max(0,code/EXTENDED-1);
     }
-    static RuleFile read(String data)throws Exception{
-        if(data.length()>512)throw new IOException("Слишком большой сценарий");
-        JSONObject j=new JSONObject(data);
-        if(j.length()!=3||!(j.get("code") instanceof Integer)||!(j.get("else") instanceof Integer))
-            throw new IOException("Нужен один сценарий");
-        RuleFile rule=new RuleFile(j.getInt("code"),j.getInt("else"));
-        if(!rule.format().equals(j.get("format")))throw new IOException("Неизвестный формат");
-        return rule;
+    static boolean validGroup(int code,String extra,boolean any){
+        if(!Sequences.valid("extra0",extra))return false;
+        if(extra.isEmpty())return !any;
+        String tests=(code/1000%10)+extra;
+        return tests.charAt(0)!='0'&&tests.chars().distinct().count()==tests.length();
     }
-    private String format(){return code>=EXTENDED?"AtlasRule2":"AtlasRule1";}
-    String json()throws Exception{
-        return new JSONObject().put("format",format()).put("code",code).put("else",alternate).toString();
+    String tests(){return condition+extra;}
+    Boolean matches(RuleSignal signal){
+        boolean missing=false;
+        for(char id:tests().toCharArray()){
+            Boolean value=signal.condition(id-'0');
+            if(value==null)missing=true;
+            else if(value==any)return any;
+        }
+        return missing?null:!any;
     }
-    boolean bluetooth(){return when>=BT_ON||condition>=5&&condition<=7;}
+    static RuleFile blank(int n){
+        try{return new RuleFile(0,0,"Сценарий "+(n+1),"",false,"",false);}
+        catch(IOException impossible){throw new IllegalStateException(impossible);}
+    }
+    static RuleFile load(SharedPreferences db,int n)throws IOException{
+        // Read a single immutable snapshot, even when a save races a job.
+        Map<String,?> slot=db.getAll();
+        Integer code=(Integer)slot.get(slot.containsKey("draft"+n)?"draft"+n:"rule"+n);
+        Integer alternate=(Integer)slot.get("else"+n);
+        return new RuleFile(code==null?0:code,alternate==null?0:alternate,
+            slot.containsKey("name"+n)?(String)slot.get("name"+n):"Сценарий "+(n+1),
+            slot.containsKey("tail"+n)?(String)slot.get("tail"+n):"",Boolean.TRUE.equals(slot.get("resume"+n)),
+            slot.containsKey("extra"+n)?(String)slot.get("extra"+n):"",Boolean.TRUE.equals(slot.get("any"+n)));
+    }
+    SharedPreferences.Editor write(SharedPreferences.Editor e,int n,boolean draft){
+        return e.remove((draft?"rule":"draft")+n).putInt((draft?"draft":"rule")+n,code)
+            .putInt("else"+n,alternate).putString("name"+n,name).putString("tail"+n,tail)
+            .putBoolean("resume"+n,resume).putString("extra"+n,extra).putBoolean("any"+n,any);
+    }
+    boolean same(RuleFile r){
+        return r!=null&&code==r.code&&alternate==r.alternate&&tail.equals(r.tail)&&name.equals(r.name)
+            &&resume==r.resume&&extra.equals(r.extra)&&any==r.any;
+    }
+    static RuleFile read(InputStream in)throws IOException{
+        ByteArrayOutputStream data=new ByteArrayOutputStream();
+        byte[] chunk=new byte[512];int n;
+        while((n=in.read(chunk))!=-1){
+            if(n+data.size()>LIMIT)throw new IOException("Слишком большой сценарий");
+            data.write(chunk,0,n);
+        }
+        return read(new String(data.toByteArray(),StandardCharsets.UTF_8));
+    }
+    static RuleFile read(String data)throws IOException{
+        if(data.length()>LIMIT)throw new IOException("Слишком большой сценарий");
+        try{
+            JSONTokener tokens=new JSONTokener(data);
+            JSONObject j=new JSONObject(tokens);
+            if(tokens.nextClean()!=0||!(j.opt("code") instanceof Integer)||!(j.opt("else") instanceof Integer))
+                throw new IOException("Нужен один сценарий");
+            int code=j.getInt("code"),alternate=j.getInt("else");
+            if(j.length()==3&&(code>=EXTENDED?"AtlasRule2":"AtlasRule1").equals(j.opt("format")))
+                return new RuleFile(code,alternate);
+            if(j.length()!=8||!"AtlasRule3".equals(j.opt("format"))||!(j.opt("name") instanceof String)||
+                !(j.opt("tail") instanceof String)||!(j.opt("extra") instanceof String)||
+                !(j.opt("any") instanceof Boolean)||!(j.opt("resume") instanceof Boolean))
+                throw new IOException("Неизвестный формат");
+            return new RuleFile(code,alternate,j.getString("name"),j.getString("tail"),j.getBoolean("resume"),
+                    j.getString("extra"),j.getBoolean("any"));
+        }catch(org.json.JSONException bad){throw new IOException("Повреждённый сценарий",bad);}
+    }
+    String json(){
+        try{
+            return new JSONObject().put("format","AtlasRule3").put("code",code).put("else",alternate)
+                .put("name",name).put("tail",tail).put("resume",resume).put("extra",extra).put("any",any).toString();
+        }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
+    }
+    boolean bluetooth(){return when>=BT_ON||tests().matches(".*[567].*");}
+    String conditionLabel(){
+        if(extra.isEmpty())return RulesPage.IF[condition];
+        StringBuilder text=new StringBuilder(any?"Любое":"Все");
+        for(char id:tests().toCharArray())text.append("\n• ").append(RulesPage.IF[id-'0']);
+        return text.toString();
+    }
+    String first(){return task==3?"Открыть раздел «"+Section.values()[section].label+"»":RulesPage.THEN[task];}
+    String policy(){return "При ошибке • "+(resume?"продолжать":"остановиться");}
     static String trigger(int when,int parameter){
         String title=RulesPage.WHEN[when];
         if(when==CLOCK)return "Ежедневно в "+String.format(Locale.ROOT,"%02d:%02d",parameter/60,parameter%60);
@@ -61,8 +139,8 @@ final class RuleFile {
         return title;
     }
     String description(){
-        return "Когда · "+trigger(when,parameter)+"\nЕсли · "+RulesPage.IF[condition]+"\nТогда · "+
-            (task==3?Section.values()[section].label:RulesPage.THEN[task])+"\nИначе · "+RulesPage.ELSE[alternate]+
+        return name+"\nКогда · "+trigger(when,parameter)+"\nЕсли · "+conditionLabel()+"\nТогда\n1. "+
+            first()+Sequences.describe(tail)+"\n"+policy()+"\nИначе · "+RulesPage.ELSE[alternate]+
             (condition==0?" (не используется)":"")+
             (when>=CLOCK?"\n\nAndroid проверяет условия примерно раз в 15 минут. Короткие изменения можно пропустить.":"")+
             (bluetooth()?"\n\nДля Bluetooth в Android 12 и новее нужен доступ к устройствам поблизости.":"");
@@ -70,10 +148,13 @@ final class RuleFile {
     String preview(){
         return description()+"\n\nИспользуются состояние сети и батареи, локальные данные приложения. Новый сценарий будет выключен до сохранения.";
     }
-    int add(SharedPreferences db)throws IOException{
-        int n=0;while(n<Sequences.MAX&&(db.contains("rule"+n)||db.contains("draft"+n)||db.contains("name"+n)||db.contains("tail"+n)))n++;
+    int add(SharedPreferences db)throws IOException{return add(db,java.util.Collections.emptySet());}
+    int add(SharedPreferences db,java.util.Set<Integer> editing)throws IOException{
+        int n=0;while(n<Sequences.MAX&&(editing.contains(n)||db.contains("rule"+n)||db.contains("draft"+n)||db.contains("name"+n)||db.contains("tail"+n)))n++;
         if(n==Sequences.MAX)throw new IOException("Все 48 мест заняты. Освободите одно.");
-        if(!db.edit().remove("resume"+n).putInt("draft"+n,code).putInt("else"+n,alternate).commit())throw new IOException("Не удалось записать сценарий");
+        SharedPreferences.Editor edit=db.edit();
+        RuleJob.clearState(edit,n);
+        if(!write(edit,n,true).commit())throw new IOException("Не удалось записать сценарий");
         return n;
     }
 }

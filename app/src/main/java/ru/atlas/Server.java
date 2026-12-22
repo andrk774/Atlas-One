@@ -1,6 +1,8 @@
 package ru.atlas;
 
 import android.app.AlertDialog;
+import android.content.Context;
+import ru.tools.Downloads;
 import android.view.*;
 import android.widget.*;
 import java.io.*;
@@ -63,16 +65,56 @@ final class Server {
                 }
                 String name=new ArrayList<>(entries.keySet()).get(i-(upload==null?1:2));
                 if(entries.get(name)){show(h,dir+name+"/",upload);return;}
-                h.confirm("Скачать "+name+"?",h.dir.getPath(),"Скачать",()->h.task("Загрузка",()->{
-                    File out=Ops.child(h.dir,name);
-                    return ru.tools.Downloads.run(kind.equals("https")?"WebDAV":kind.toUpperCase(java.util.Locale.ROOT),out.getPath(),()->{
-                    if(kind.equals("https")){resume(h,dir,name,out);return true;}
-                    File tmp=File.createTempFile(".server",".part",h.dir);
-                    try{transfer(dir,name,null,tmp);Ops.move(tmp,out);}finally{tmp.delete();}
-                    return true;});
-                },ok->h.go(h.dir)));
+                File folder=h.dir;
+                Runnable start=()->h.task("Загрузка",()->{
+                    downloadTo(h,dir,name,Ops.child(folder,name));
+                    return true;
+                },ok->h.go(folder));
+                new ru.tools.FieldDialog(h).setTitle("Скачать "+name+"?").setMessage(folder.getPath())
+                    .setPositiveButton("Скачать",(d,n)->start.run())
+                    .setNeutralButton("Скачать и открыть очередь",(d,n)->{
+                        start.run();h.startActivity(new android.content.Intent(h,ru.torrent.DownloadPage.class));
+                    }).setNegativeButton("Отмена",null).show();
             });
         });
+    }
+    private void downloadTo(Context c,String dir,String name,File out)throws Exception{
+        String protocol=kind.equals("https")?"HTTPS · WebDAV":kind.toUpperCase(Locale.ROOT);
+        Downloads.Retry retry=(kind.equals("https")||kind.equals("sftp")&&key==null)?
+            retryPrompt(base,dir,name,pin,out):null;
+        Downloads.run(protocol,name,base.toASCIIString(),-1,retry,()->{
+            if(out.exists()||java.nio.file.Files.isSymbolicLink(out.toPath()))throw new IOException("Имя занято");
+            if(kind.equals("https")){resume(c,dir,name,out);return null;}
+            File tmp=File.createTempFile(".server",".part",out.getParentFile());
+            try{transfer(dir,name,null,tmp);Downloads.commitFile();Ops.move(tmp,out);}
+            finally{tmp.delete();}
+            return null;
+        });
+    }
+    // Deliberately static: history must not retain the old Server, password or Activity.
+    private static Downloads.Retry retryPrompt(URI address,String dir,String name,String pin,File out){
+        return host->{
+            LinearLayout form=ru.tools.Fields.body(host);
+            form.addView(ru.tools.Fields.note(host,"Повторная загрузка с "+address.getHost()+". Введите данные заново."));
+            EditText login=new EditText(host),password=new EditText(host);
+            for(EditText field:new EditText[]{login,password}){
+                field.setSingleLine(true);field.setSaveEnabled(false);
+                field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);form.addView(field);
+            }
+            password.setInputType(129);
+            login.setHint("Логин");password.setHint("Пароль");
+            AlertDialog prompt=new ru.tools.FieldDialog(host).setTitle("Повторить загрузку?").setView(form)
+                .setNegativeButton("Отмена",null).setPositiveButton("Загрузить",(d,i)->{
+                    String user=login.getText().toString(),pass=password.getText().toString();
+                    Downloads.repeat(host,()->{
+                        new Server(address.toASCIIString(),user,pass,pin).downloadTo(host.getApplicationContext(),dir,name,out);
+                        return null;
+                    });
+                }).create();
+            prompt.setOnDismissListener(d->{login.setText("");password.setText("");});
+            prompt.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            prompt.show();
+        };
     }
     static void entry(Map<String,Boolean> map,String name,boolean folder)throws IOException{
         if(name.equals(".")||name.equals("..")||name.isEmpty())return;
@@ -180,14 +222,21 @@ final class Server {
             }else if(send!=null){
                 try{c.lstat(safe);throw new IOException("Имя занято");}catch(SftpException e){if(e.id!=ChannelSftp.SSH_FX_NO_SUCH_FILE)throw e;}
                 upload(send,c.put(safe));
-            }else download(c.get(safe),get);
+            }else{
+                SftpATTRS attrs=c.lstat(safe);
+                if(attrs.isLink()||attrs.isDir())throw new IOException("Нужен обычный файл");
+                Downloads.progress(0,attrs.getSize());
+                download(c.get(safe),get);
+                if(get.length()!=attrs.getSize())throw new IOException("Размер изменился. Повторите загрузку");
+            }
         }finally{session.disconnect();}
     }
-    void resume(FilesActivity h,String dir,String name,File dest)throws Exception{
+    void resume(Context h,String dir,String name,File dest)throws Exception{
+        android.content.SharedPreferences settings=h.getSharedPreferences("settings",Context.MODE_PRIVATE);
         URI endpoint=new URI(kind,null,base.getHost(),base.getPort(),base.getPath()+dir+name,null,null);
         String key="webdav-"+UUID.nameUUIDFromBytes((endpoint.toASCIIString()+"\n"+user).getBytes("UTF-8"));
         File part=new File(h.getCacheDir(),key+".part");
-        String etag=h.settings.getString(key,"");long start=etag.isEmpty()?0:part.length();
+        String etag=settings.getString(key,"");long start=etag.isEmpty()?0:part.length();
         OkHttpClient client=new OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build();
         Request.Builder req=new Request.Builder().url(endpoint.toASCIIString()).header("Accept-Encoding","identity");
         if(!user.isEmpty())req.header("Authorization",Credentials.basic(user,pass,java.nio.charset.StandardCharsets.UTF_8));
@@ -195,20 +244,22 @@ final class Server {
         synchronized(Server.class){
             try(Response r=client.newCall(req.build()).execute()){
                 String tag=r.header("ETag","");boolean append=r.code()==206;
-                if(r.code()==416){part.delete();h.settings.edit().remove(key).apply();throw new IOException("Размер изменился. Повторите загрузку");}
+                if(r.code()==416){part.delete();settings.edit().remove(key).apply();throw new IOException("Размер изменился. Повторите загрузку");}
                 if(!append&&r.code()!=200)throw new IOException("WebDAV HTTP "+r.code());
                 String range=r.header("Content-Range","");
                 if(append&&(start==0||!tag.equals(etag)||!range.startsWith("bytes "+start+"-")||part.length()!=start))throw new IOException("Сервер не подтвердил смещение");
                 if(!append)start=0;
+                Downloads.progress(start,r.body().contentLength()<0?-1:start+r.body().contentLength());
                 try(InputStream in=ru.tools.Downloads.track(r.body().byteStream());OutputStream out=new FileOutputStream(part,append)){
-                    h.settings.edit().putString(key,tag.startsWith("\"")?tag:"").apply();
+                    settings.edit().putString(key,tag.startsWith("\"")?tag:"").apply();
                     long got=Ops.pipe(in,out,Math.max(0,part.getUsableSpace()-(16L<<20)));
                     if(r.body().contentLength()>=0&&got!=r.body().contentLength()||append&&!range.endsWith("/"+(start+got)))throw new IOException("Загрузка прервана. Повторно выберите файл");
                 }
             }
+            Downloads.commitFile();
             File tmp=Ops.child(dest.getParentFile(),".dav-"+UUID.randomUUID());
-            try{Ops.copy(part,tmp,h::progress,0);Ops.move(tmp,dest);}finally{Ops.discard(tmp);}
-            part.delete();h.settings.edit().remove(key).apply();
+            try{Ops.copy(part,tmp,text->{if(h instanceof FilesActivity)((FilesActivity)h).progress(text);},0);Ops.move(tmp,dest);}finally{Ops.discard(tmp);}
+            part.delete();settings.edit().remove(key).apply();
         }
     }
     void dav(URI endpoint,String name,File send,File get,Map<String,Boolean> items)throws Exception{

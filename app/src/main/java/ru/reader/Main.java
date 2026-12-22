@@ -10,6 +10,11 @@ public class Main extends Desk {
     void init(){
         info.setText("TXT, Markdown и EPUB без защиты. До 4 МБ текста. Позиция сохраняется.");
         key(ru.atlas.one.R.drawable.bt_folder,"Открыть TXT, Markdown или EPUB",()->pick("*/*",1));
+        key(ru.atlas.one.R.drawable.atlas_phrase,"Найти перемещённую книгу для карточек",()->{
+            relink=get("doc");
+            if(relink.isEmpty()){say("Выберите книгу через связанную карточку во «Фразе».");return;}
+            stop();pick("*/*",36);
+        });
         key(ru.atlas.one.R.drawable.bt_play,"Воспроизведение / пауза",()->{if(playing)stop();else speak();});
         key(ru.atlas.one.R.drawable.bt_paper,"Абзацы",()->paragraphs(pos));
         key(ru.atlas.one.R.drawable.one_search,"Найти в книге",()->ask("Поиск со следующего абзаца","",value->{
@@ -108,42 +113,45 @@ public class Main extends Desk {
             });
         });
     }
+    public static String[] paragraphs(Context context,Uri u,Map<Integer,Integer> sections)throws Exception{
+        NavigableMap<Integer,Integer> starts=new TreeMap<>();
+        String s=Epub.read(context.getCacheDir(),context.getContentResolver().openInputStream(u),starts);
+        if(s.startsWith("\uFEFF"))s=s.substring(1);
+        ArrayList<String> parts=new ArrayList<>();
+        for(int i=0;i<s.length();){
+            char ch=s.charAt(i);
+            if(ch=='\r'||ch=='\n'){i++;continue;}
+            int from=i;
+            while(i<s.length()&&i-from<3000&&s.charAt(i)!='\n'&&s.charAt(i)!='\r')i++;
+            if(i<s.length()&&Character.isHighSurrogate(s.charAt(i-1))&&Character.isLowSurrogate(s.charAt(i)))i--;
+            if(parts.size()>=100000)throw new java.io.IOException("Больше 100 000 абзацев. Разделите текст");
+            String part=s.substring(from,i);
+            if(!part.trim().isEmpty()){
+                Map.Entry<Integer,Integer> chapter=starts.floorEntry(from);
+                if(chapter!=null)sections.put(parts.size(),chapter.getValue());
+                parts.add(part);
+            }
+        }
+        return parts.toArray(new String[0]);
+    }
+    String loaded="",relink="";
     int request;
     void load(Uri u){load(u,-1);}
     void load(Uri u,int target){
         stop();int id=++request;Map<Integer,Integer> sections=new HashMap<>();
-        work(()->{
-            NavigableMap<Integer,Integer> starts=new TreeMap<>();
-            String s=Epub.read(getCacheDir(),getContentResolver().openInputStream(u),starts);
-            if(s.startsWith("\uFEFF"))s=s.substring(1);
-            ArrayList<String> parts=new ArrayList<>();
-            for(int i=0;i<s.length();){
-                char ch=s.charAt(i);
-                if(ch=='\r'||ch=='\n'){i++;continue;}
-                int from=i;
-                while(i<s.length()&&i-from<3000&&s.charAt(i)!='\n'&&s.charAt(i)!='\r')i++;
-                if(i<s.length()&&Character.isHighSurrogate(s.charAt(i-1))&&Character.isLowSurrogate(s.charAt(i)))i--;
-                if(parts.size()>=100000)throw new java.io.IOException("Больше 100 000 абзацев. Разделите текст");
-                String part=s.substring(from,i);
-                if(!part.trim().isEmpty()){
-                    Map.Entry<Integer,Integer> chapter=starts.floorEntry(from);
-                    if(chapter!=null)sections.put(parts.size(),chapter.getValue());
-                    parts.add(part);
-                }
-            }
-            return parts.toArray(new String[0]);
-        },next->{
+        work(()->paragraphs(this,u,sections),next->{
             if(id!=request)return;
             if(next.length==0){say("Документ пуст");return;}
-            stop();chapters=sections;put("doc",u.toString());rows=next;pos=Math.max(0,Math.min(rows.length-1,target>=0?target:prefs.getInt(get("doc"),0)));render();
+            stop();chapters=sections;loaded=u.toString();put("doc",loaded);rows=next;pos=Math.max(0,Math.min(rows.length-1,target>=0?target:prefs.getInt(get("doc"),0)));render();
         });
     }
-    void render(){if(rows.length==0)return;prefs.edit().putInt(get("doc"),pos).apply();info.setText((chapters.containsKey(pos)?"Глава "+chapters.get(pos)+" · ":"")+(playing?"Читаю":"Абзац")+" • "+(pos+1)+" из "+rows.length);content.setText(rows[pos]);}
+    void render(){if(rows.length==0)return;prefs.edit().putInt(loaded,pos).apply();info.setText((chapters.containsKey(pos)?"Глава "+chapters.get(pos)+" · ":"")+(playing?"Читаю":"Абзац")+" • "+(pos+1)+" из "+rows.length);content.setText(rows[pos]);}
     void stop(){epoch++;playing=false;if(voice!=null)voice.stop();render();}
     protected void onResume(){
         super.onResume();
         if(!playing&&rows.length>0){
-            pos=Math.max(0,Math.min(rows.length-1,prefs.getInt(get("doc"),pos)));render();
+            if(!loaded.equals(get("doc"))&&!get("doc").isEmpty()){load(Uri.parse(get("doc")));return;}
+            pos=Math.max(0,Math.min(rows.length-1,prefs.getInt(loaded,pos)));render();
         }
     }
     void speak(){
@@ -152,7 +160,22 @@ public class Main extends Desk {
         voice.setSpeechRate(prefs.getFloat("rate",1));playing=true;render();
         if(voice.speak(rows[pos],TextToSpeech.QUEUE_FLUSH,null,""+(++epoch))<0)stop();
     }
-    protected void onActivityResult(int c,int r,Intent i){if(c==1&&r==RESULT_OK&&i!=null&&i.getData()!=null){persist(i.getData());load(i.getData());}}
+    @Override protected void onSaveInstanceState(android.os.Bundle out){
+        out.putString("relink",relink);super.onSaveInstanceState(out);
+    }
+    @Override protected void onRestoreInstanceState(android.os.Bundle saved){
+        super.onRestoreInstanceState(saved);relink=saved.getString("relink","");
+    }
+    protected void onActivityResult(int c,int r,Intent i){
+        if(r!=RESULT_OK||i==null||i.getData()==null)return;
+        Uri selected=i.getData();
+        if(c==1){persist(selected);load(selected);}
+        if(c==36&&!relink.isEmpty()){
+            String from=relink;relink="";
+            say("Проверяем книгу и связанные карточки…");
+            work(()->ru.fraza.SourceLinks.prepare(this,from,true,selected),change->change.confirm(this,()->load(selected)));
+        }
+    }
     protected void onDestroy(){request++;ready=false;if(voice!=null){if(playing)stop();voice.shutdown();}super.onDestroy();}
     void copyExcerpt(String s){getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Фрагмент",s));}
 }

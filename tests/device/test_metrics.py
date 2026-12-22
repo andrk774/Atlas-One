@@ -21,11 +21,17 @@ class ActiveMetricsTest(unittest.TestCase):
     def test_page_size(self):
         import hardware
         for page,sha in [('4096','aa'),('16384','bb')]:
-            with self.assertRaises(ValueError):hardware.check(page,'arm64-v8a','0.32.1-preview',[sha],'aa')
-        self.assertEqual(16384,hardware.check('16384','arm64-v8a','0.32.1-preview',['aa'],'aa')['page_bytes'])
+            with self.assertRaises(ValueError):hardware.check(page,'arm64-v8a','0.33-preview',[sha],'aa')
+        self.assertEqual(16384,hardware.check('16384','arm64-v8a','0.33-preview',['aa'],'aa')['page_bytes'])
     def test_frame_gaps(self):
         from frame_compare import describe
         r=describe([0,.04,.08,.16,.2],25)
         self.assertEqual(r['estimated_missing'],1)
         self.assertEqual(r['long_gaps'],1)
         with self.assertRaises(ValueError):describe([0,.04,.06,.04,.06],25)
+    def test_markers_100ms(self):
+        from av_markers import on_target
+        self.assertTrue(on_target([-.1,.1]))
+        self.assertFalse(on_target([0,-.101]))
+        self.assertFalse(on_target([.101,0]))
+        self.assertFalse(on_target([0]))

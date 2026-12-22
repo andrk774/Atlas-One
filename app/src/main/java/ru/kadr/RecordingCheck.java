@@ -28,7 +28,7 @@ final class RecordingCheck {
         if(Math.abs(shift)>100000)
             return "Звук начинается на "+Math.abs(shift)/1000+" мс "+(shift>0?"позже":"раньше")+" видео";
         long end=audio-video+shift;
-        if(Math.abs(end)>300000)return "Конец звука отличается на "+Math.abs(end)/1000+" мс";
+        if(Math.abs(end)>100000)return "Конец звука отличается на "+Math.abs(end)/1000+" мс";
         return warning(video,audio,requested,frames);
     }
     static int delayMs(long elapsedUs,int samples){

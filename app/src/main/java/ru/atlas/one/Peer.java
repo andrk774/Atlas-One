@@ -34,6 +34,8 @@ public final class Peer extends Activity {
     private LinearLayout root;
     private Spinner rate;
     private CheckBox media,sound,resume;
+    private boolean guestInvite,allowSound,allowMedia,allowResume;
+    private int consentEpoch=-1;
     private final ArrayBlockingQueue<Integer> commands=new ArrayBlockingQueue<>(4);
     private int dp(int d){return (int)(d*getResources().getDisplayMetrics().density);}
     void button(String name,Runnable click){
@@ -71,10 +73,12 @@ public final class Peer extends Activity {
             new String[]{"480 px · 5 кадров/с","720 px · 10 кадров/с","960 px · 15 кадров/с"}));rate.setSelection(1);
         root.addView(ru.tools.Fields.choice("Максимум качества",rate),-1,-2);
         root.addView(ru.tools.Fields.note(this,"При задержках разрешение и частота кадров снизятся автоматически. Текущие параметры видны в разрешениях сеанса."));
-        button("Показать мой экран",this::host);
+        button("Показать мой экран",()->host(false));
+        button("Гостевой просмотр · 10 минут",()->host(true));
+        root.addView(ru.tools.Fields.note(this,"Гость видит только экран. Звук, управление, буфер обмена, файлы и восстановление связи закрыты независимо от флажков выше."));
         button("Сканировать QR телефона",this::scan);
         button("Действующие разрешения сеанса",this::permissionsPanel);
-        button("Завершить сеанс",()->{cancel();stopService(new Intent(this,CastService.class));state.setText("Сеанс завершён");});
+        button("Завершить сеанс",()->{cancel();endSession();});
         state=ru.tools.Fields.note(this,"QR действует две минуты. Показывайте его только второму устройству.");root.addView(state);
         picture=new ImageView(this);picture.setAdjustViewBounds(true);picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(picture,-1,-2);
@@ -84,13 +88,22 @@ public final class Peer extends Activity {
         button("Воспроизведение / пауза",()->control(1));
         button("Громче",()->control(2));button("Тише",()->control(3));root=form;
     }
+    private void endSession(){
+        CastService.Grant current=CastService.active;
+        if(current!=null)current.end();
+        close(CastService.waiting);CastService.waiting=null;
+        close(CastService.invited);CastService.invited=null;
+        stopService(new Intent(this,CastService.class));
+        state.setText("Сеанс завершён. Для нового показа нужен новый QR и согласие владельца.");
+    }
     private void permissionsPanel(){
         CastService.Grant current=CastService.active;
         if(current==null){state.setText("Нет активной передачи экрана");return;}
-        new ru.tools.FieldDialog(this).setTitle("Разрешения сеанса").setMessage(current.description()+"\n\nОтключение экрана завершит сеанс. Вернуть разрешения можно только при новом подключении.")
-            .setNegativeButton("Завершить",(d,n)->{if(current==CastService.active)stopService(new Intent(this,CastService.class));})
-            .setNeutralButton("Без звука",(d,n)->{current.revoke(true);state.setText(current.description());})
-            .setPositiveButton("Без пульта",(d,n)->{current.revoke(false);state.setText(current.description());}).show();
+        AlertDialog.Builder panel=new ru.tools.FieldDialog(this).setTitle("Разрешения сеанса").setMessage(current.description()+"\n\nОтключение экрана завершит сеанс. Вернуть разрешения можно только при новом подключении.")
+            .setNegativeButton("Завершить",(d,n)->{if(current==CastService.active)endSession();});
+        if(!current.guest)panel.setNeutralButton("Без звука",(d,n)->{current.revoke(true);state.setText(current.description());})
+            .setPositiveButton("Без пульта",(d,n)->{current.revoke(false);state.setText(current.description());});
+        panel.show();
     }
     private void control(int c){if(!showing||!commands.offer(c))state.setText("Пульт доступен во время просмотра");}
     static String hex(byte[] raw){
@@ -136,12 +149,13 @@ public final class Peer extends Activity {
         CheckBox b=new CheckBox(ru.tools.Fields.light(this));b.setMinHeight(dp(48));
         b.setText(label);b.setTextColor(0xff214465);root.addView(b);return b;
     }
-    private void host(){
+    private void host(boolean guest){
         cancel();
-        if(CastService.running){state.setText("Сначала завершите текущую трансляцию");return;}
-        if(sound.isChecked()&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){
+        if(CastService.running||CastService.waiting!=null){state.setText("Сначала завершите текущую трансляцию");return;}
+        if(!guest&&sound.isChecked()&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){
             requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},62);return;
         }
+        guestInvite=guest;allowMedia=!guest&&media.isChecked();allowSound=!guest&&sound.isChecked();allowResume=!guest&&resume.isChecked();
         final int id=epoch;state.setText("Создаём разовое приглашение…");
         worker.execute(()->{
             try{
@@ -175,16 +189,19 @@ public final class Peer extends Activity {
                     listener=ss;
                     if(id!=epoch){close(ss);return;}ss.setSoTimeout(120000);
                     Bitmap bitmap=qr("ATLAS24|"+ip.getHostAddress()+"|"+ss.getLocalPort()+"|"+fingerprint((X509Certificate)ks.getCertificate(alias))+"|"+token);
-                    runOnUiThread(()->{if(id==epoch){picture.setImageBitmap(bitmap);state.setText("Ожидаем второй телефон • 2 минуты");}});
+                    runOnUiThread(()->{if(id==epoch){picture.setImageBitmap(bitmap);state.setText((guest?"Гостевой QR • ":"")+"Ожидаем второй телефон • 2 минуты");}});
                     SSLSocket peer=(SSLSocket)ss.accept();socket=peer;peer.setSoTimeout(10000);
                     if(id!=epoch){peer.close();close(ss);return;}
                     String reply=new DataInputStream(peer.getInputStream()).readUTF();
                     if(!token.equals(reply))throw new IOException();
+                    if(guest)close(ss);
                     runOnUiThread(()->{if(id!=epoch)return;
                         picture.setImageDrawable(null);
                         state.setText("Подключение ожидает вашего согласия");
-                        new ru.tools.FieldDialog(this).setTitle("Показать экран?").setMessage("Второй телефон "+peer.getInetAddress().getHostAddress()+" увидит экран. Закройте приложения с личными данными. Звук приложений "+(sound.isChecked()?"включён. ":"выключен. ")+(resume.isChecked()?"Повторное подключение до 20 с. ":"")+"Пульт музыки "+(media.isChecked()?"разрешён.":"отключён."))
-                            .setPositiveButton("Продолжить",(dlg,k)->{if(id==epoch)startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(),59);})
+                        new ru.tools.FieldDialog(this).setTitle(guest?"Гость на 10 минут?":"Показать экран?").setMessage(guest?
+                            "Телефон "+peer.getInetAddress().getHostAddress()+" увидит только экран в течение 10 минут. Закройте личные данные. После отключения потребуется новый QR и ваше согласие.":
+                            "Второй телефон "+peer.getInetAddress().getHostAddress()+" увидит экран. Закройте приложения с личными данными. Звук приложений "+(allowSound?"включён. ":"выключен. ")+(allowResume?"Повторное подключение до 20 с. ":"")+"Пульт музыки "+(allowMedia?"разрешён.":"отключён."))
+                            .setPositiveButton("Продолжить",(dlg,k)->{if(id==epoch){consentEpoch=id;startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(),59);}})
                             .setNegativeButton("Отмена",(dlg,k)->cancel()).setOnCancelListener(dlg->cancel()).show();
                     });
                 }
@@ -193,14 +210,18 @@ public final class Peer extends Activity {
     }
     protected void onActivityResult(int r,int result,Intent data){
         super.onActivityResult(r,result,data);
-        if(r!=59)return;
+        if(r!=59||consentEpoch!=epoch)return;
+        consentEpoch=-1;
         if(result!=RESULT_OK||data==null||socket==null){cancel();state.setText("Показ отменён");return;}
-        if(resume.isChecked())CastService.invited=listener;
+        if(CastService.running||CastService.waiting!=null){
+            cancel();state.setText("Другая трансляция уже запущена");return;
+        }
+        if(allowResume)CastService.invited=listener;
         else close(listener);
         listener=null;
         CastService.waiting=socket;socket=null;
-        try{startForegroundService(new Intent(this,CastService.class).putExtra("grant",data).putExtra("sound",sound.isChecked()).putExtra("mode",rate.getSelectedItemPosition()).putExtra("media",media.isChecked()));
-            state.setText("Для показа откройте другой экран. Остановить можно через уведомление или здесь.");}
+        try{startForegroundService(new Intent(this,CastService.class).putExtra("grant",data).putExtra("guest",guestInvite).putExtra("sound",allowSound).putExtra("mode",rate.getSelectedItemPosition()).putExtra("media",allowMedia));
+            state.setText((guestInvite?"Только просмотр · 10 минут. ":"")+"Для показа откройте другой экран. Остановить можно через уведомление или здесь.");}
         catch(RuntimeException ex){close(CastService.invited);CastService.invited=null;close(CastService.waiting);CastService.waiting=null;state.setText("Система не разрешила показ");}
     }
     private void scan(){
@@ -209,7 +230,7 @@ public final class Peer extends Activity {
         scanner=new WifiScanner(this,"QR второго телефона",this::receive);scanner.show();
     }
     public void onRequestPermissionsResult(int r,String[] a,int[] b){super.onRequestPermissionsResult(r,a,b);if(r==61&&b.length>0&&b[0]==0)scan();
-        if(r==62){if(b.length>0&&b[0]==0)host();else{sound.setChecked(false);state.setText("Разрешение не получено. Можно показать экран без звука.");}}}
+        if(r==62){if(b.length>0&&b[0]==0)host(false);else{sound.setChecked(false);state.setText("Разрешение не получено. Можно показать экран без звука.");}}}
     static String[] invite(String raw)throws Exception{
         String[] x=raw.split("[|]",-1);
         if(x.length!=5||(!x[0].equals("ATLAS15")&&!x[0].equals("ATLAS24"))||!x[1].matches("[0-9]{1,3}([.][0-9]{1,3}){3}")||
@@ -297,7 +318,11 @@ public final class Peer extends Activity {
                 }
                 Integer cmd=commands.poll();out.writeByte(cmd==null||!controls?0:cmd);out.flush();
             }
-        }finally{showing=false;if(audio!=null)audio.release();}
+        }finally{
+            showing=false;
+            if(audio!=null){try{audio.pause();audio.flush();}finally{audio.release();}}
+            runOnUiThread(()->{if(id==epoch){picture.setImageDrawable(null);remote.setVisibility(View.GONE);}});
+        }
     }
     static void close(Closeable c){try{if(c!=null)c.close();}catch(IOException ignored){}}
     void cancel(){if(remote!=null)remote.setVisibility(View.GONE);epoch++;showing=false;commands.clear();close(listener);close(socket);listener=null;socket=null;picture.setImageDrawable(null);}
