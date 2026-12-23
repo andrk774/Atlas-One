@@ -97,6 +97,10 @@
         <activity android:name="ru.volna.LightActivity" android:exported="false" android:label="Свет" />
         <activity android:name="ru.atlas.one.Peer" android:exported="false" />
         <service android:name="ru.atlas.one.CastService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
+        <activity android:name="ru.atlas.one.MathActivity" android:exported="false" android:label="Математика" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="ru.atlas.one.math.camera" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/math_camera"/>
+        </provider>
         <activity android:name="ru.atlas.one.Hub" android:exported="false" />
         <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.one.DeviceCenter" android:exported="false" android:label="Центр устройств" android:windowSoftInputMode="adjustResize" />
         <service android:name="ru.volna.LightJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />

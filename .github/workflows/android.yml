@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main, preview-0.32, preview-0.32.1, preview-0.33, preview-0.34]
+    branches: [main, preview-0.32, preview-0.32.1, preview-0.33, preview-0.34, preview-0.35, preview-0.35.1]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -26,6 +26,8 @@ jobs:
         run: |
           python3 tests/release_guard.py
           python3 tests/test_release_guard.py
+          node tests/math/engine.test.js
+          node tests/math/linear.test.js
       - name: Check Android SDK 37.2
         run: |
           set -euo pipefail
@@ -39,7 +41,7 @@ jobs:
           (cd tests/idle032 && python3 -B -m unittest discover)
           (cd tests/device && python3 -B -m unittest discover)
           ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest \
-            --tests 'ru.*34Test' --tests 'ru.*33Test' --tests ru.atlas.one.GuestSessionTest --tests ru.torrent.MobileBudgetTest \
+            --tests 'ru.*35Test' --tests 'ru.*34Test' --tests 'ru.*33Test' --tests ru.atlas.one.GuestSessionTest --tests ru.torrent.MobileBudgetTest \
             --tests ru.most.ResumeRangeTest --tests ru.torrent.QueueForecastTest --tests ru.torrent.DownloadControlsTest \
             --tests ru.volna.RepeatedHourTest --tests ru.volna.LightConfirmationTest \
             --tests ru.atlas.one.Repair321Test --tests ru.volna.Timeline321Test --tests ru.atlas.FileManager30Test \

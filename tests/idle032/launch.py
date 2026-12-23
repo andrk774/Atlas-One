@@ -18,8 +18,8 @@ SDK=Path(os.environ.get('ATLAS_SDK','/tmp/sdk'))
 ADB=[str(SDK/'platform-tools/adb'),'-P','5092']
 PHONE=ADB+['-s',SERIAL]
 SCRATCH=Path(os.environ.get("ATLAS_SCRATCH","/dev/shm"))
-VERSION="0.34-preview"
-VERSION_CODE=38
+VERSION="0.35.1-preview"
+VERSION_CODE=40
 def ref_hash():
     with APK.open('rb') as stream:
         actual=hashlib.file_digest(stream,'sha256').hexdigest()

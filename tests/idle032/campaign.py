@@ -60,7 +60,7 @@ def quoted(value):
     return '"'+s.replace('\\','\\\\').replace('"','\\"').replace('%','%%')+'"'
 
 def unit():
-    return '\n'.join(['[Unit]','Description=Atlas One 0.34 idle observation','After=local-fs.target',
+    return '\n'.join(['[Unit]','Description=Atlas One 0.35 idle observation','After=local-fs.target',
         '[Service]','Type=exec','UMask=0077','Restart=no','TimeoutStopSec=120','KillMode=mixed',
         'Environment='+quoted('ATLAS_DIST='+str(launch.ROOT)),
         'Environment='+quoted('ATLAS_SDK='+str(launch.SDK)),

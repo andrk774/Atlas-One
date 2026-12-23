@@ -44,7 +44,7 @@ public class Plan34Test {
         String trap="token_34 https://example.org?a=secret /sdcard/sensitive/ DemoSerial";
         HashMap<String,Object> data=new HashMap<>();
         data.put("Android API",35);data.put("PSS, КиБ",trap);data.put("err",trap);data.put(trap,1);
-        assertEquals("Атлас One · 0.34-preview\n\nAndroid API · 35",PrivateReport.summarize(data));
+        assertEquals("Атлас One · 0.35.1-preview\n\nAndroid API · 35",PrivateReport.summarize(data));
     }
     @Test public void dstUsesOneDay(){
         java.time.ZoneId zone=java.time.ZoneId.of("Europe/Berlin");

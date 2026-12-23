@@ -94,7 +94,7 @@ final class ApkReview {
         StringBuilder digest=new StringBuilder();
         for(byte b:ApkPart.digest(file))digest.append(String.format(Locale.ROOT,"%02x",b&255));
         return "Входной APK • SHA-256\n"+digest+"\n\nСреда Android API "+android.os.Build.VERSION.SDK_INT+
-                "\nПриложение «Атлас One» 0.34-preview\nРежим • локальная сборка копии\n"+
+                "\nПриложение «Атлас One» 0.35.1-preview\nРежим • локальная сборка копии\n"+
                 "Janino 3.1.12 • Java 8 • dx 14.0.0_r21, DEX minSdk 23\n"+
                 "smali 2.5.2 • JADX 1.4.7 • apksig 8.7.3\n"+
                 "ZIP • сжатие 4, выравнивание библиотек 16384 Б\nПодпись копии • v2 и v3, minSdk 26\n\n"+LocalSigner.details();

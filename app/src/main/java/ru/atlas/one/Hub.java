@@ -58,6 +58,7 @@ public final class Hub extends Activity {
         row(R.drawable.bt_server,"Умный дом","Home Assistant, Matter, Aqara и MQTT",home::connect);
         row(R.drawable.atlas_light,"Освещение","WLED, комнаты, музыка и эффекты",()->open(ru.volna.LightActivity.class));
         title("Локальные инструменты");
+        row(R.drawable.math_symbol,"Математика","Задача по фото, решение по шагам и графики",()->open(MathActivity.class));
         row(R.drawable.drop_code,"Java-центр","Игры J2ME, JAR, CLASS и редактор Java",()->open(JavaCenter.class));
         row(R.drawable.drop_download,"Все загрузки","Релизы, серверы и торренты",()->open(ru.torrent.DownloadPage.class));
         row(R.drawable.atlas_scan,"Объекты на фото","Камера или файл • распознавание без сети",this::vision);
@@ -83,6 +84,7 @@ public final class Hub extends Activity {
                     case PAIR:startActivity(new Intent(this,ru.paket.Main.class).putExtra("pair",true));finish();break;
                     case RECORD:open(ru.kadr.Main.class);finish();break;
                     case ROOMS:new RoomPanel(home).show();break;
+                    case MATH:open(MathActivity.class);finish();break;
                     case JAVA:open(JavaCenter.class);finish();break;
                     case RULES:open(RulesPage.class);finish();break;
                     case VERSIONS:case HASH:case SYNC:

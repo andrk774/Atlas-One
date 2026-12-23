@@ -1,0 +1,9 @@
+Atlas One — локальное распознавание отдельных знаков
+Классификатор обучен на синтетических образцах и на части набора Optical Recognition of Handwritten Digits.
+Alpaydin, E. and Kaynak, C. (1998). Optical Recognition of Handwritten Digits.
+UCI Machine Learning Repository. https://doi.org/10.24432/C50P49
+https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Использованы изображения цифр из sklearn.datasets.load_digits. Изменения включают масштабирование, поворот,
+бинаризацию и обучение компактного классификатора. В приложении хранятся веса, исходных изображений нет.
+Символьные вычисления — Nerdamer 1.1.13, MIT, см. nerdamer.txt.

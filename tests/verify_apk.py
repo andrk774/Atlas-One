@@ -57,6 +57,9 @@ with zipfile.ZipFile(apk) as z:
         if path.startswith("lib/") and path.endswith(".so"):
             libs[path.split("/")[1]]+=1
             with z.open(path) as f: assert f.read(4)==b"\x7fELF"
+    assert "ru.atlas.one.MathActivity" in classes
+    for asset in pathlib.Path("app/src/main/assets/math").iterdir():
+        assert z.read("assets/math/"+asset.name)==asset.read_bytes()
     assert z.read("assets/vision/detect.tflite")==pathlib.Path("app/src/main/assets/vision/detect.tflite").read_bytes()
     assert all("lib/"+abi+"/libtensorflowlite_jni.so" in z.namelist() for abi in libs)
     assert {"ru.atlas.one.Peer","ru.atlas.one.CastService","ru.atlas.one.Hub","ru.atlas.one.Vault","ru.atlas.one.Workbench","ru.atlas.one.Vision","ru.atlas.one.HomeLink","ru.atlas.one.TileWidget","org.tensorflow.lite.Interpreter"}<=classes
@@ -107,7 +110,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='38' versionName='0.34-preview'" in badging
+    assert "versionCode='40' versionName='0.35.1-preview'" in badging
     assert {"ru.unity.BuildInventory","ru.torrent.MobileBudget","ru.torrent.QueueForecast","ru.atlas.one.RuleResult","ru.marshrut.TripBundle","ru.fraza.SourceLinks","ru.volna.LightBatch"} <= classes
     assert {'ru.atlas.one.JavaCenter','ru.atlas.one.JavaSandbox','ru.atlas.one.PocketVM','org.objectweb.asm.tree.ClassNode'} <= classes
     assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes
@@ -129,9 +132,9 @@ with zipfile.ZipFile(apk) as z:
     print("ZIP CRC OK. Native libraries",dict(libs))
 print("Distinct DEX classes",len(classes))
 manifest=run("aapt2","dump","xmltree",apk,"--file","AndroidManifest.xml")
-for c in sorted(entries|{launcher,"ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
+for c in sorted(entries|{launcher,"ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.MathActivity","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
     assert c in classes and '"'+c+'"' in manifest,c
     print("Manifest + DEX OK",c)
-for suffix in ("assets","files","video","limits","javashare"):
+for suffix in ("assets","files","video","limits","javashare","math.camera"):
     assert "ru.atlas.one."+suffix in manifest
-print("17 entry points, 5 private content authorities, automotive services OK")
+print("17 entry points, 6 private content authorities, automotive services OK")
