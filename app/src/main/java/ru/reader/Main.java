@@ -104,6 +104,10 @@ public class Main extends Desk {
             getIntent().removeExtra("book");load(Uri.parse(source),getIntent().getIntExtra("paragraph",0));
         }else if(!get("doc").isEmpty())load(Uri.parse(get("doc")));
     }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        if(content!=null)formatText();
+    }
     boolean untilChapter;
     static String markKey(String uri){return "marks."+uri+".";}
     void advance(){
@@ -232,19 +236,25 @@ public class Main extends Desk {
         }
         return parts.toArray(new String[0]);
     }
-    String loaded="",relink="";
+    String loaded="",relink="",bookKey="";
     int request;
     void load(Uri u){load(u,-1);}
     void load(Uri u,int target){
         stop();untilChapter=false;int id=++request;Map<Integer,Integer> sections=new HashMap<>();
         Epub.Notes pending=new Epub.Notes();
-        work(()->paragraphs(this,u,sections,pending),next->{
+        java.util.concurrent.atomic.AtomicReference<String> key=new java.util.concurrent.atomic.AtomicReference<>();
+        work(()->{
+            String[] paragraphs=paragraphs(this,u,sections,pending);
+            key.set(BookPosition.key(paragraphs));
+            return paragraphs;
+        },next->{
             if(id!=request)return;
             if(next.length==0){say("Документ пуст");return;}
-            returnSearch=null;stop();notes=pending;tools.clearParallel();chapters=sections;loaded=u.toString();put("doc",loaded);rows=next;pos=Math.max(0,Math.min(rows.length-1,target>=0?target:prefs.getInt(get("doc"),0)));render();tools.readParallel(get(tools.pairKey()));
+            returnSearch=null;stop();notes=pending;tools.clearParallel();chapters=sections;loaded=u.toString();put("doc",loaded);rows=next;
+            bookKey=key.get();pos=BookPosition.read(prefs,loaded,bookKey,target,rows.length);render();tools.readParallel(get(tools.pairKey()));
         });
     }
-    void render(){if(rows.length==0)return;prefs.edit().putInt(loaded,pos).apply();info.setText((chapters.containsKey(pos)?"Глава "+chapters.get(pos)+" · ":"")+(playing?"Читаю":"Абзац")+" • "+(pos+1)+" из "+rows.length+tools.estimate(chapters));content.setText(rows[pos]);tools.showPair();}
+    void render(){if(rows.length==0)return;BookPosition.save(prefs,loaded,bookKey,pos);info.setText((chapters.containsKey(pos)?"Глава "+chapters.get(pos)+" · ":"")+(playing?"Читаю":"Абзац")+" • "+(pos+1)+" из "+rows.length+tools.estimate(chapters));content.setText(rows[pos]);tools.showPair();}
     void stop(){epoch++;playing=false;if(voice!=null)voice.stop();render();}
     @Override protected void onPause(){tools.resumed=false;tools.saveTime();super.onPause();}
     protected void onResume(){

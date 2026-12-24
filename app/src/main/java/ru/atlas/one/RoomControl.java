@@ -35,46 +35,14 @@ final class RoomControl {
             if(!token.matches("[A-Za-z0-9._~+/-]{8,8192}={0,2}"))throw new IOException("Проверьте токен Home Assistant");
             this.token=token;
         }
-        private volatile okhttp3.WebSocket monitor;
-        void close(){token=null;if(monitor!=null)monitor.cancel();monitor=null;}
+        private Runnable monitor;
+        void close(){token=null;if(monitor!=null)monitor.run();monitor=null;}
         Runnable listen(String topic,java.util.function.Consumer<String> display){
             if(!active()||!RoomDevice.topic(topic))throw new IllegalArgumentException();
-            if(monitor!=null)monitor.cancel();
-            okhttp3.OkHttpClient client=new okhttp3.OkHttpClient.Builder()
-                .followRedirects(false).followSslRedirects(false).proxy(Proxy.NO_PROXY).build();
-            okhttp3.Request request=new okhttp3.Request.Builder().url(origin+"/api/websocket").build();
-            okhttp3.WebSocket socket=client.newWebSocket(request,new okhttp3.WebSocketListener(){
-                @Override public void onMessage(okhttp3.WebSocket ws,String text){
-                    if(!active()||text.length()>262144){ws.cancel();return;}
-                    try{
-                        JSONObject msg=new JSONObject(text);
-                        switch(msg.getString("type")){
-                            case "auth_required":
-                                ws.send(new JSONObject().put("type","auth").put("access_token",token).toString());break;
-                            case "auth_ok":
-                                ws.send(new JSONObject().put("id",1).put("type","mqtt/subscribe").put("topic",topic).toString());break;
-                            case "auth_invalid":display.accept("Проверьте доступ Home Assistant");ws.close(1000,null);break;
-                            case "result":
-                                if(!msg.optBoolean("success")){display.accept("Подписка недоступна. Проверьте MQTT и права в Home Assistant.");ws.close(1000,null);}
-                                break;
-                            case "event":
-                                JSONObject evt=msg.getJSONObject("event");
-                                if(!topic.equals(evt.optString("topic")))return;
-                                String payload=evt.optString("payload");
-                                JSONObject data;
-                                try{data=new JSONObject(payload);}catch(Exception raw){data=new JSONObject();}
-                                display.accept((evt.optBoolean("retain")?"Сохранённое сообщение • ":"")+
-                                    age(data,System.currentTimeMillis())+"\n"+payload.substring(0,Math.min(payload.length(),2048)));
-                                break;
-                        }
-                    }catch(Exception invalid){display.accept("Не удалось прочитать сообщение");}
-                }
-                @Override public void onFailure(okhttp3.WebSocket ws,Throwable cause,okhttp3.Response response){
-                    if(active())display.accept("Нет подключения к Home Assistant");
-                }
-            });
-            monitor=socket;
-            return ()->{if(monitor==socket)monitor=null;socket.cancel();};
+            if(monitor!=null)monitor.run();
+            StatusWatch watch=new StatusWatch(origin,topic,()->token,display,StatusWatch.factory());
+            monitor=watch;watch.connect();
+            return ()->{if(monitor==watch)monitor=null;watch.run();};
         }
         boolean active(){return token!=null;}
         String request(String path,JSONObject payload)throws Exception{
@@ -120,7 +88,24 @@ final class RoomControl {
             }
         }finally{c.disconnect();}
     }
+    static String capabilities(JSONObject reply){
+        JSONObject attrs=reply.optJSONObject("attributes");
+        org.json.JSONArray modes=attrs==null?null:attrs.optJSONArray("supported_color_modes");
+        if(modes==null)return "";
+        boolean color=false,temp=false,dim=false;
+        for(int i=0;i<modes.length();i++){
+            String m=modes.optString(i);
+            color|=m.equals("hs")||m.equals("xy")||m.equals("rgb")||m.equals("rgbw")||m.equals("rgbww");
+            temp|=m.equals("color_temp");
+            dim|=m.equals("brightness")||m.equals("white");
+        }
+        return (dim||color||temp?" • яркость":" • вкл/выкл")+(color?" • цвет":"")+(temp?" • температура света":"");
+    }
     static String apply(RoomDevice d,Boolean power,Transport transport)throws Exception{
+        return apply(d,power,transport,false);
+    }
+    static String apply(RoomDevice d,Boolean power,Transport transport,boolean detail)throws Exception{
+        String features="";
         boolean on;
         if(d.link==RoomDevice.Link.MQTT){
             if(power==null)return "Состояние по теме команд недоступно";
@@ -133,7 +118,9 @@ final class RoomControl {
                 String domain=d.address.substring(0,d.address.indexOf('.'));
                 transport.call(d,"services/"+domain+(power?"/turn_on":"/turn_off"),new JSONObject().put("entity_id",d.address));
             }
-            String value=transport.call(d,"states/"+d.address,null).optString("state");
+            JSONObject reply=transport.call(d,"states/"+d.address,null);
+            if(detail)features=capabilities(reply);
+            String value=reply.optString("state");
             if(!value.equals("on")&&!value.equals("off"))return "Состояние недоступно";
             on=value.equals("on");
         }else{
@@ -143,7 +130,7 @@ final class RoomControl {
             on=state.getBoolean("on");
         }
         if(power!=null&&power!=on)return "Состояние отличается или ещё не обновлено";
-        return on?"Включено":"Выключено";
+        return (on?"Включено":"Выключено")+features;
     }
     static String group(List<RoomDevice> list,Boolean power,Transport transport)throws InterruptedIOException{
         StringBuilder report=new StringBuilder();

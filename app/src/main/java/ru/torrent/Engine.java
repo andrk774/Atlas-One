@@ -166,6 +166,13 @@ final class Engine implements AutoCloseable {
         if(err.value()!=0||!handle.isValid())throw new IOException("Не удалось запустить раздачу");
         session.resume();handle.resume();
     }
+    static String reason(boolean metadata,boolean checking,int peers,int seeds,long rate){
+        if(!metadata)return "Поиск описания • проверьте magnet и трекеры";
+        if(checking)return "Проверка частей • дождитесь сверки с диском";
+        if(peers==0)return "Поиск участников • проверьте сеть и трекеры";
+        if(seeds==0&&rate==0)return "Нет подключённых сидов • ожидаем доступные части";
+        return rate==0?"Участники подключены • ожидаем данные":"Загрузка";
+    }
     static final class Stats {
         final boolean done;
         final String name,caption;
@@ -175,8 +182,7 @@ final class Engine implements AutoCloseable {
             have=s.totalWantedDone();total=s.totalWanted();rate=s.downloadPayloadRate();
             seeds=s.numSeeds();parts=s.numPieces();up=s.uploadPayloadRate();peers=s.numPeers();name=s.name();
             done=s.hasMetadata()&&!checking&&total>0&&have>=total&&(s.isSeeding()||s.isFinished());
-            caption=done?"Готово":!s.hasMetadata()?"Поиск описания":checking?"Проверка частей":
-                peers==0?"Поиск участников":"Загрузка";
+            caption=done?"Готово":reason(s.hasMetadata(),checking,peers,seeds,rate);
         }
     }
     Stats poll()throws IOException{

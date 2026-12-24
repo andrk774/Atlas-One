@@ -14,6 +14,19 @@ final class History {
     static String date(long value){
         return value<=0?"ещё нет":java.text.DateFormat.getDateTimeInstance().format(new Date(value));
     }
+    static String freshness(long updated,long now){
+        if(updated<=0)return "проверок пока нет";
+        if(updated>now)return "проверьте часы устройства";
+        long m=(now-updated)/60000;
+        return m<1?"меньше минуты назад":m<60?m+" мин назад":m<1440?m/60+" ч назад":m/1440+" дн. назад";
+    }
+    static String offline(SharedPreferences p,String url){
+        JSONArray saved=archive(p,url).optJSONArray(0);
+        if(saved==null)return "На устройстве ещё нет описания версии";
+        long updated=p.getLong("time"+url,0);
+        return saved.optString(0)+" · "+freshness(updated,System.currentTimeMillis())+"\n"+
+            date(updated)+"\n\n"+saved.optString(1);
+    }
     static long retry(String value,long now){
         try{
             long seconds=Long.parseLong(value);

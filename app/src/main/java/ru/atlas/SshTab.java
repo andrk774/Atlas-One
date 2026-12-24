@@ -33,6 +33,8 @@ final class SshTab {
         desk=d;h=d.h;id=key;name=title;
         status=h.text("Подключение…",13,h.ACCENT);
         web=new WebView(h);web.setBackgroundColor(h.BG);
+        web.setSaveEnabled(false);web.setSaveFromParentEnabled(false);
+        web.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings s=web.getSettings();
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -71,6 +73,25 @@ final class SshTab {
     void enqueue(Runnable r){
         if(closed||writes.isShutdown())return;
         try{writes.execute(r);}catch(RejectedExecutionException e){post(()->status.setText("Очередь ввода заполнена"));}
+    }
+    static String clipboardLine(String value){
+        if(value==null||value.length()>4096)return "";
+        return value.replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]"," ");
+    }
+    private boolean pasting;
+    @JavascriptInterface public void paste(String text){
+        String line=clipboardLine(text);
+        post(()->{
+            if(pasting||desk.current!=this||h.isFinishing()||desk.dialog==null||!desk.dialog.isShowing())return;
+            if(line.trim().isEmpty()){h.toast("Нужен текст до 4096 символов");return;}
+            android.app.AlertDialog prompt=new ru.tools.FieldDialog(h).setTitle("Вставить без Enter")
+                .setMessage(line).setNegativeButton("Отмена",null)
+                .setPositiveButton("Вставить",(d,n)->{
+                    if(!closed&&desk.current==this&&desk.dialog!=null&&desk.dialog.isShowing())send(line);
+                }).create();
+            prompt.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            prompt.setOnDismissListener(v->pasting=false);pasting=true;prompt.show();
+        });
     }
     @JavascriptInterface public void send(String value){
         if(value==null||value.length()>65536)return;

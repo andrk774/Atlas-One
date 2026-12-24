@@ -46,7 +46,10 @@ final class FrontPreview {
         }
         return best;
     }
+    private final Runnable openTimeout=()->failed("Камера не ответила вовремя");
     void start(){
+        if(closed)return;
+        ui.postDelayed(openTimeout,12000);
         CameraManager manager=owner.getSystemService(CameraManager.class);
         int side=Math.max(view.getWidth(),view.getHeight());
         opener.execute(()->{
@@ -68,6 +71,8 @@ final class FrontPreview {
                     }
                     return;
                 }
+            }catch(SecurityException denied){
+                ui.post(()->failed("Нет разрешения на камеру"));return;
             }catch(CameraAccessException|RuntimeException unavailable){/* report on UI thread */}
             ui.post(this::failed);
         });
@@ -112,8 +117,8 @@ final class FrontPreview {
                 }else configureOreo(cam);
             }catch(CameraAccessException|RuntimeException unavailable){failed();}
         }
-        @Override public void onDisconnected(CameraDevice cam){if(cam!=device)cam.close();failed();}
-        @Override public void onError(CameraDevice cam,int error){if(cam!=device)cam.close();failed();}
+        @Override public void onDisconnected(CameraDevice cam){if(cam!=device)cam.close();failed("Связь с камерой потеряна");}
+        @Override public void onError(CameraDevice cam,int error){if(cam!=device)cam.close();failed(reason(error));}
     };
     private final CameraCaptureSession.StateCallback configured=new CameraCaptureSession.StateCallback(){
         @Override public void onConfigured(CameraCaptureSession next){
@@ -122,19 +127,28 @@ final class FrontPreview {
             try{
                 CaptureRequest.Builder builder=device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
                 builder.addTarget(surface);
-                next.setRepeatingRequest(builder.build(),null,ui);
+                next.setRepeatingRequest(builder.build(),null,ui);ui.removeCallbacks(openTimeout);
             }catch(CameraAccessException|RuntimeException unavailable){failed();}
         }
         @Override public void onConfigureFailed(CameraCaptureSession next){next.close();failed();}
     };
-    private void failed(){
+    static String reason(int error){
+        if(error==CameraDevice.StateCallback.ERROR_CAMERA_IN_USE||error==CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE)
+            return "Камера занята";
+        if(error==CameraDevice.StateCallback.ERROR_CAMERA_DISABLED)return "Доступ к камере отключён";
+        return "Фронтальная камера недоступна";
+    }
+    private void failed(){failed("Фронтальная камера недоступна");}
+    private void failed(String message){
         if(closed)return;
         close();
-        owner.toast("Фронтальная камера недоступна");
+        view.setVisibility(View.GONE);
+        if(owner.layers!=null&&owner.layers.camera==this)owner.layers.removePreview();
+        owner.toast(message+" · окно камеры закрыто");
     }
     void close(){
         if(closed)return;
-        closed=true;
+        closed=true;ui.removeCallbacks(openTimeout);
         opener.shutdown();
         if(session!=null)try{session.close();}catch(RuntimeException ignored){}
         if(device!=null)try{device.close();}catch(RuntimeException ignored){}

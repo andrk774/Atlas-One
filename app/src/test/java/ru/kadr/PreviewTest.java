@@ -29,4 +29,13 @@ public class PreviewTest {
         assertNull(l.preview);
         assertNull(l.ink);
     }
+    @Test public void cameraUnavailableHasSpecificReason(){
+        assertEquals("Камера занята",FrontPreview.reason(android.hardware.camera2.CameraDevice.StateCallback.ERROR_CAMERA_IN_USE));
+        assertEquals("Доступ к камере отключён",FrontPreview.reason(android.hardware.camera2.CameraDevice.StateCallback.ERROR_CAMERA_DISABLED));
+    }
+    @Test public void cameraFailureLeavesDrawingLayerAlone(){
+        Capture service=Robolectric.buildService(Capture.class).get();
+        Layers layers=new Layers(service);layers.preview=new TextureView(service);layers.ink=new View(service);
+        layers.removePreview();layers.removePreview();assertNull(layers.preview);assertNotNull(layers.ink);layers.close();
+    }
 }

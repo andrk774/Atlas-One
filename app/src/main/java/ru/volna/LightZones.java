@@ -11,6 +11,10 @@ final class LightZones {
     final SortedMap<Integer,String> names=new TreeMap<>();
     final SortedMap<Integer,LightScene> staged=new TreeMap<>();
     LightZones(LightActivity screen){this.screen=screen;host=screen.selected;}
+    static String label(JSONObject s){
+        int id=s.optInt("id",-1),start=s.optInt("start",-1),end=s.optInt("stop",-1);
+        return "Зона "+id+"  "+s.optString("n","")+(start>=0&&end>start?" • LED "+start+"–"+(end-1):"");
+    }
     static JSONObject segment(JSONObject state,int id)throws JSONException {
         JSONArray seg=state.getJSONArray("seg");
         for(int i=0;i<seg.length();i++){
@@ -51,7 +55,7 @@ final class LightZones {
                 if(s==null)continue;
                 int id=s.optInt("id",-1);
                 if(id>=0&&id<=255&&s.optInt("stop",1)>s.optInt("start",0))
-                    names.put(id,"Зона "+id+"  "+s.optString("n",""));
+                    names.put(id,label(s));
             }
             return "Зон WLED · "+names.size();
         },msg->{
@@ -90,7 +94,12 @@ final class LightZones {
             if(!screen.selected.equals(host)||!screen.devices.single())return;
             screen.stopMusic();
             screen.run("Проверяем зоны…",()->{
-                JSONObject sent=command(staged,Lights.exchange(host,null));
+                JSONObject current=Lights.exchange(host,null);
+                for(int id:staged.keySet()){
+                    if(!label(segment(current,id)).equals(names.get(id)))
+                        return "Зона "+id+" изменилась. Заново откройте список зон.";
+                }
+                JSONObject sent=command(staged,current);
                 JSONObject reply=Lights.exchange(host,sent);
                 return matches(staged,reply)?"Зоны подтверждены · "+staged.size()+(reply.optBoolean("on")?"":" · общий свет выключен"):"Не все зоны совпали с заданными";
             },screen::hint);

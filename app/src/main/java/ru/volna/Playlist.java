@@ -75,7 +75,14 @@ final class Playlist {
         }
         return valid(url)&&url.matches("(?i)https?://.*")?url:"";
     }
-    static List<Item> parse(String data, URL base, String origin) {
+    static final class Audit {
+        int duplicate,unnamed,invalid,epg;
+        String summary(int added){
+            return "Каналов "+added+" • повторы "+duplicate+" • без названия "+unnamed+" • без tvg-id "+(added-epg)+" • отклонено "+invalid;
+        }
+    }
+    static List<Item> parse(String data, URL base, String origin) {return parse(data,base,origin,new Audit());}
+    static List<Item> parse(String data, URL base, String origin,Audit audit) {
         Map<String,Item> items=new LinkedHashMap<>();
         String title="",group="",id="",meta="";
         for(int offset=0;offset<data.length();){
@@ -107,12 +114,14 @@ final class Playlist {
                         group.isEmpty()?"IPTV":group,id);
                     item.logo=attr(meta,"tvg-logo");item.country=attr(meta,"tvg-country");item.catchup=attr(meta,"catchup-source");
                     item.guideName=attr(meta,"tvg-name");
-                    items.put(s,item);
-                }
+                    if(items.put(s,item)!=null)audit.duplicate++;
+                    if(title.isEmpty())audit.unnamed++;
+                }else audit.invalid++;
                 meta="";
                 title=group=id="";
             }
         }
+        for(Item item:items.values())if(!item.id.isEmpty())audit.epg++;
         return new ArrayList<>(items.values());
     }
 }

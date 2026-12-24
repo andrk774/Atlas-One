@@ -180,6 +180,7 @@ class Reliability(unittest.TestCase):
             service.main([])
         self.assertIn('DRY RUN',output.getvalue())
         self.assertIn('--property=Restart=no', service.command())
+        self.assertIn('--what=sleep:idle',service.command())
 
     def test_recomputed_gaps_match_csv(self):
         advances=iter([.0006,.0032])

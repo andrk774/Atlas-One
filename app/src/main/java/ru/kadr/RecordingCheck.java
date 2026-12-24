@@ -31,6 +31,33 @@ final class RecordingCheck {
         if(Math.abs(end)>100000)return "Конец звука отличается на "+Math.abs(end)/1000+" мс";
         return warning(video,audio,requested,frames);
     }
+    static final class Pts {
+        long start=-1,last=-1,back,duplicates,count;
+        void add(long us){
+            if(us<0)return;
+            if(count==0)start=us;
+            else if(us<last)back++;
+            else if(us==last)duplicates++;
+            last=us;count++;
+        }
+        String describe(String label){
+            return label+" • "+count+" меток, первая и последняя "+start+" / "+last+" мкс, назад "+back+", повторы "+duplicates+"\n";
+        }
+    }
+    static void timeline(MediaExtractor e,int track,String label,StringBuilder details)throws IOException{
+        e.selectTrack(track);
+        try{
+            e.seekTo(0,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            Pts pts=new Pts();
+            while(e.getSampleTime()>=0){
+                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Проверка прервана");
+                pts.add(e.getSampleTime());
+                if(!e.advance())break;
+            }
+            details.append(pts.describe(label));
+            if(pts.back>0)details.append("Есть перестановки PTS. Для видео возможна переупорядоченная выдача B-кадров.\n");
+        }finally{e.unselectTrack(track);}
+    }
     static int delayMs(long elapsedUs,int samples){
         if(elapsedUs<=0||samples<=0)return 0;
         long delta=elapsedUs-samples*1000000L/44100;
@@ -168,8 +195,8 @@ final class RecordingCheck {
                 for(int i=0;i<e.getTrackCount();i++){
                     MediaFormat f=e.getTrackFormat(i);
                     String type=f.getString(MediaFormat.KEY_MIME);
-                    if(type.startsWith("video/")){video=duration(f);v0=first(e,i);}
-                    if(type.startsWith("audio/")){audio=duration(f);a0=first(e,i);}
+                    if(type.startsWith("video/")){video=duration(f);v0=first(e,i);if(details!=null)timeline(e,i,"Видео",details);}
+                    if(type.startsWith("audio/")){audio=duration(f);a0=first(e,i);if(details!=null)timeline(e,i,"Аудио",details);}
                 }
             }finally{e.release();}
             if(video<=0)return warning(video,audio,sound,false);

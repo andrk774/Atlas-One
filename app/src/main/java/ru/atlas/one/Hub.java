@@ -30,6 +30,7 @@ public final class Hub extends Activity {
     private TextView note;
     private HomeLink home;
     private String selected;
+    private UsbConsole console;
     private final Vault vault=new Vault(this);
     private Workbench workbench;
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -51,6 +52,8 @@ public final class Hub extends Activity {
         list.addView(text("Инструменты",28,fg,true));
         note=text("Выберите действие",14,mid,false);note.setPadding(0,dp(4),0,dp(4));list.addView(note);
         title("Устройства и дом");
+        console=new UsbConsole(this);
+        row(R.drawable.bt_server,"USB-терминал","Arduino и ESP • CDC ACM, 8N1",console::open);
         row(R.drawable.bt_clock,"Сценарии","Если → Тогда → Иначе",()->open(RulesPage.class));
         row(R.drawable.drop_layers,"Фоновая работа","Управление заданиями модулей",()->open(BackgroundPage.class));
         row(R.drawable.atlas_transfer,"Перенос настроек","Копия с паролем · оформление и сценарии",()->open(SettingsTransfer.class));
@@ -245,7 +248,7 @@ public final class Hub extends Activity {
         if(r==92||r==94)run(()->Vision.analyze(this,r==94?androidx.core.content.IntentCompat.getParcelableExtra(data,"data",Bitmap.class):null,data.getData()),v->Vision.show(this,v));
         else if(data.getData()!=null)workbench.result(r,data.getData());
     }
-    protected void onStop(){vault.hide();super.onStop();}
+    protected void onStop(){if(console!=null)console.stop();vault.hide();super.onStop();}
     protected void onDestroy(){pool.shutdownNow();main.removeCallbacksAndMessages(null);if(workbench!=null)workbench.close();super.onDestroy();}
 
     // querySummary(int, ...) still requires these ConnectivityManager identifiers.

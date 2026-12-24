@@ -19,6 +19,9 @@ public final class RuleJob extends JobService {
     }
     // Save scheduling state and the rule in the same editor transaction.
     static boolean schedule(Context c,int slot,int code,SharedPreferences.Editor edit){
+        try{return schedule(c,slot,code,edit,RuleFile.load(c.getSharedPreferences(SettingsTransfer.RULES,0),slot));}catch(IOException bad){return false;}
+    }
+    static boolean schedule(Context c,int slot,int code,SharedPreferences.Editor edit,RuleFile saved){
         if(BackgroundPage.paused(c,0))return false;
         if(!RuleFile.validCode(code))return false;
         int period=code/10000%100;
@@ -26,6 +29,12 @@ public final class RuleJob extends JobService {
         try{
             JobInfo.Builder b=new JobInfo.Builder(RulesPage.BASE+slot,new ComponentName(c,RuleJob.class));
             b.setPersisted(true);
+            // A fallback or an alternative condition may need to run without power or Wi-Fi.
+            if(saved.code==code&&!saved.any&&saved.alternate==0&&period<RuleFile.CLOCK){
+                int condition=code/1000%10;
+                if(condition==2||condition==4)b.setRequiresCharging(true);
+                if(condition==1||condition==4)b.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+            }
             b.setPeriodic(RulesPage.MINUTES[period]*60000L);
             SharedPreferences prefs=c.getSharedPreferences(SettingsTransfer.RULES,0);
             clearState(edit,slot);
@@ -111,13 +120,18 @@ public final class RuleJob extends JobService {
                 if(pending.remove(slot,this)&&!isCancelled())jobFinished(params,false);
             });}
         };
-        pending.put(slot,f);worker.execute(f);return true;
+        Future<?> previous=pending.put(slot,f);
+        if(previous!=null)previous.cancel(true);
+        worker.execute(f);return true;
     }
     private Executor getMainExecutorCompat(){return cmd->new Handler(Looper.getMainLooper()).post(cmd);}
     @Override public boolean onStopJob(JobParameters p){
         Future<?> f=pending.remove(p.getJobId()-RulesPage.BASE);if(f!=null)f.cancel(true);return false;
     }
-    @Override public void onDestroy(){worker.shutdownNow();super.onDestroy();}
+    @Override public void onDestroy(){
+        for(Future<?> f:pending.values())f.cancel(true);
+        pending.clear();worker.shutdownNow();super.onDestroy();
+    }
     static boolean allowed(String key){
         if(key.matches("theme|accent|accentSeed|font|motion|columns|order"))return true;
         if(!key.matches("(?:pin|hide|folder|color)\\.[A-Z_]+"))return false;

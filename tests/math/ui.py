@@ -6,7 +6,7 @@ import standalone
 m=standalone.assets
 F=Path(sys.argv[1] if len(sys.argv)>1 else 'build/math')
 F.mkdir(parents=True,exist_ok=True)
-(F/'Atlas-Math-036.html').write_text(standalone.standalone(),encoding='utf-8')
+(F/'Atlas-Math-037.html').write_text(standalone.standalone(),encoding='utf-8')
 errors=[]
 screens=F/'screens'
 screens.mkdir(exist_ok=True)
@@ -132,7 +132,7 @@ with sync_playwright() as pw:
   for k in ['library','practice','history','desk']:
    tab(k);assert_view()
  page.set_viewport_size({'width':390,'height':844})
- page.route('https://standalone.invalid/',lambda r:r.fulfill(path=F/'Atlas-Math-036.html',content_type='text/html'));page.goto('https://standalone.invalid/');page.wait_for_timeout(400)
+ page.route('https://standalone.invalid/',lambda r:r.fulfill(path=F/'Atlas-Math-037.html',content_type='text/html'));page.goto('https://standalone.invalid/');page.wait_for_timeout(400)
  assert 'x₂ = 4' in page.locator('#answer').inner_text()
  page.locator('#expr').fill('sin(x)/x')
  click('mode');page.locator('#choices').get_by_text('Предел',exact=True).click();click('solve')

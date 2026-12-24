@@ -185,6 +185,17 @@ final class AudioCenter extends Dialog {
     void sound(){
         tuning=new AudioTuning(s.prefs(),Extras.output(s));
         LinearLayout box=card(null);
+        TextView mixer=action("Профессиональный микшер   ›",v->{
+            if(s.kids()||p!=null&&p.hidden)return;
+            Intent open=new Intent(s,ProMixer.class);
+            if(p!=null&&p.uri!=null&&"content".equals(p.uri.getScheme())&&!p.live)
+                open.setData(p.uri);
+            s.startActivity(open);
+        });
+        mixer.setTag("mixer");mixer.setTextSize(16);
+        box.addView(mixer,MATCH_PARENT,WRAP_CONTENT);
+        note(box,"7 дорожек  •  Эффекты  •  Сцены  •  Экспорт WAV");
+        s.gap(box,14);
         boolean automatic=s.prefs().getString("fixedRoute","").isEmpty();
         String label=tuning.route;
         if(label.startsWith("Bluetooth · ")){
@@ -339,6 +350,10 @@ final class AudioCenter extends Dialog {
         issue.setText(msg);issue.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
     }
     void outputs(){
+        LinearLayout speakers=card("Акустика JBL");
+        TextView desk=action("Открыть пульт колонок   ›",v->s.startActivity(new Intent(s,SpeakerDesk.class)));
+        desk.setTag("jbl-desk");speakers.addView(desk,MATCH_PARENT,WRAP_CONTENT);
+        note(speakers,"Поиск Bluetooth • DSP • Группы • Прошивка");
         AudioDeviceInfo[] list;
         try{list=manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);}
         catch(RuntimeException ex){list=new AudioDeviceInfo[0];}

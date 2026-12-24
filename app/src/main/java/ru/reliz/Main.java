@@ -166,15 +166,18 @@ public class Main extends Desk{
             if(!Sources.known(url)){options.add("Файлы и проверка APK");options.add("Изменения с просмотренной версии");}
             boolean preview=prefs.getBoolean("preview"+url,false);
             if(url.startsWith("https://github.com/")&&!Sources.known(url))options.add(preview?"Только стабильные версии":"Учитывать предварительные версии");
+            int cached=options.size();
+            options.add("Последнее описание без сети");
             int rules=options.size();
             if(!Sources.known(url))options.add("Правила выбора APK");
             menu(url,options.toArray(new String[0]),k->{
+                if(k==cached){show("Сохранённая версия",History.offline(prefs,url));return;}
                 if(k==rules){rules(url,()->list());return;}
                 if(k==0)work(()->History.refresh(prefs,url),r->{if(markRead(prefs,url,r[0]))show(r[0],r[1]);});
                 if(k==1)open(new Intent(Intent.ACTION_VIEW,Uri.parse(Sources.known(url)?url:url+(url.startsWith("https://gitlab.")?"/-/releases":"/releases"))));
                 if(k==2)confirm("Отписаться от "+url+"?",()->{synchronized(Main.class){
                     SharedPreferences.Editor edit=prefs.edit();
-                    for(String key:new String[]{"","new","alert","silent","skip","notes","time","error","etag","pending","preview","apk.rule."})edit.remove(key+url);
+                    for(String key:new String[]{"","new","alert","silent","skip","notes","time","error","etag","pending","preview","apk.rule.","apk.pin.","apk.floor."})edit.remove(key+url);
                     edit.apply();
                 }});
                 if(k==3){prefs.edit().putBoolean("silent"+url,!silent).apply();list();}
@@ -194,6 +197,13 @@ public class Main extends Desk{
     void rules(String source,Runnable refresh){
         int rule=prefs.getInt("apk.rule."+source,0);
         new ru.tools.FieldDialog(this).setTitle("Правило для "+Uri.parse(source).getPath())
+            .setNeutralButton("Привязка APK",(dialog,which)->{
+                String pin=prefs.getString("apk.pin."+source,"");
+                if(pin.isEmpty()){say("Привязка появится после подтверждения первого APK");return;}
+                confirm("Проверенный пакет и сертификат\n"+pin+"\nСбросить привязку для этого источника?",()->{
+                    prefs.edit().remove("apk.pin."+source).remove("apk.floor."+source).apply();refresh.run();
+                });
+            })
             .setAdapter(new ru.tools.ChoiceList(FILTERS).selected(rule),(d,n)->{
                 prefs.edit().putInt("apk.rule."+source,n).apply();refresh.run();
             }).show();
@@ -250,11 +260,16 @@ public class Main extends Desk{
                 work(()->{
                     String expected=sha.isEmpty()&&checksum>=0?Assets.manifest(urls.get(checksum),name):sha;
                     Uri downloaded=Assets.download(this,link,expected,sizes.get(i),name);
-                    offline.remember(downloaded,name,link,release.optString("tag_name"));
-                    String reason=ApkCompatibility.validate(new java.io.File(getCacheDir(),downloaded.getPathSegments().get(0)+".apk"),this);
-                    return new android.util.Pair<>(downloaded,reason);
-                },verified->confirm(verified.second+"\n\nОткрыть в «Пакете»?",()->{
+                    ApkCompatibility.Checked apk=ApkCompatibility.inspect(new File(getCacheDir(),downloaded.getPathSegments().get(0)+".apk"),this);
+                    apk.verify(prefs.getString("apk.pin."+source,""),prefs.getLong("apk.floor."+source,0));
+                    return new android.util.Pair<>(downloaded,apk);
+                },verified->confirm(verified.second.report+(prefs.contains("apk.pin."+source)?"\nПривязка совпадает.":"\nПервая привязка. Сверьте пакет и отпечаток с издателем.")+"\n\nПодтвердить для этого источника и открыть в «Пакете»?",()->{
                     Uri uri=verified.first;
+                    try{
+                        verified.second.verify(prefs.getString("apk.pin."+source,""),prefs.getLong("apk.floor."+source,0));
+                        offline.remember(uri,name,link,release.optString("tag_name"));
+                        prefs.edit().putString("apk.pin."+source,verified.second.identity).putLong("apk.floor."+source,verified.second.version).apply();
+                    }catch(Exception failure){say(failure.getMessage());return;}
                     try{startActivity(new Intent("ru.paket.CHECK").setClassName("ru.atlas.one","ru.paket.Main").setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}
                     catch(Exception e){say("Нужен Пакет 0.10 или новее");}
                 }));

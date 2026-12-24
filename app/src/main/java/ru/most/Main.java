@@ -18,6 +18,7 @@ public class Main extends Desk {
     volatile SSLServerSocket server;
     volatile int transferId;
     private final Handler timer=new Handler(Looper.getMainLooper());
+    private long invitationEnds;
     private final Runnable expire=()->close();
     static final class Approval {
         final int job;
@@ -436,7 +437,7 @@ public class Main extends Desk {
             if(job!=transferId||isDestroyed()){listener.close();return "";}
             server=listener;sending=true;
             address=ip.getHostAddress()+":"+listener.getLocalPort()+" "+fp+" "+pin;
-            timer.postDelayed(expire,900000);
+            invitationEnds=android.os.SystemClock.elapsedRealtime()+900000;timer.postDelayed(expire,900000);
         }
         new Thread(()->{
             int failed=0;
@@ -457,7 +458,7 @@ public class Main extends Desk {
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing()||server!=listener||job!=transferId){wait.revoke();return;}
                     decision=wait;
-                    pending=new ru.tools.FieldDialog(this).setMessage((probe?"Передать тестовый блок 2 МиБ без файлов устройству ":"Разрешить получение архива устройством ")+sock.getInetAddress()+"?")
+                    pending=new ru.tools.FieldDialog(this).setMessage((probe?"Передать тестовый блок 2 МиБ без файлов устройству ":"Разрешить получение архива устройством ")+sock.getInetAddress()+"?\nДо истечения приглашения • "+Math.max(0,(invitationEnds-android.os.SystemClock.elapsedRealtime())/1000)+" с")
                         .setPositiveButton("Разрешить",(d,n)->{if(decision==wait&&server==listener)wait.approve(transferId);})
                         .setNegativeButton("Отклонить",(d,n)->wait.revoke())
                         .setOnCancelListener(d->wait.revoke()).show();
@@ -482,12 +483,13 @@ public class Main extends Desk {
                 long count=pack.length()-off;
                 String range=off==0?"":"Content-Range: "+Transfer.range(off,count)+"\r\n";
                 String response="HTTP/1.1 "+(off==0?"200 OK":"206 Partial Content")+"\r\nContent-Length: "+count+"\r\n"+range+"ETag: "+hash+"\r\nConnection: close\r\n\r\n";
+                response=response.replace("Connection: close","Atlas-Version: 1\r\nAtlas-Features: preview,range,sha256\r\nConnection: close");
                 byte[] listing=preview?Nearby.summary(pack):null;
                 if(preview)response=response.replace("Connection: close","Atlas-Preview: "+listing.length+"\r\nConnection: close");
                 out.write(response.getBytes("US-ASCII"));
                 if(preview){
                     out.write(listing);out.flush();sock.setSoTimeout(60000);
-                    if(!"ACCEPT".equals(line(in)))continue;
+                    if(!"ACCEPT".equals(line(in))){status(job,"Получатель отклонил архив");continue;}
                 }
                 try(FileInputStream src=new FileInputStream(pack)){src.getChannel().position(off);Transfer.copy(src,out,count,off,()->job!=transferId,meter(job,"Отправка"));}out.flush();
                 if(job==transferId)receipt(pack,hash,"Отправлено");
@@ -544,15 +546,16 @@ public class Main extends Desk {
                     synchronized(this){if(job!=transferId)return false;active=s;}
                     s.connect(new InetSocketAddress(host[0],Integer.parseInt(host[1])),9000);s.setSoTimeout(60000);s.startHandshake();
                     long start=replace||probe?0:pendingZip.length();
-                    String req="GET /"+args[2]+(probe?"/probe":"")+" HTTP/1.1\r\nHost: "+args[0]+"\r\nRange: bytes="+start+"-\r\nIf-Range: "+pendingTag+"\r\nAtlas-Preview: 1\r\n\r\n";
+                    String req="GET /"+args[2]+(probe?"/probe":"")+" HTTP/1.1\r\nHost: "+args[0]+"\r\nRange: bytes="+start+"-\r\nIf-Range: "+pendingTag+"\r\nAtlas-Preview: 1\r\nAtlas-Version: 1\r\nAtlas-Features: preview,range,sha256\r\n\r\n";
                     s.getOutputStream().write(req.getBytes("US-ASCII"));InputStream in=s.getInputStream();
-                    String status=line(in),tag="",range=null;long count=-1,archiveSize=-1;int previewSize=0;
+                    String status=line(in),tag="",range=null;long count=-1,archiveSize=-1;int previewSize=0;String protocol="Базовый";
                     if(status.startsWith("HTTP/1.1 403 "))throw new IOException("Владелец отклонил запрос. Попросите разрешение на повтор.");
                     if(status.startsWith("HTTP/1.1 408 "))throw new IOException("Время подтверждения истекло. Повторите запрос.");
                     if(status.startsWith("HTTP/1.1 401 "))throw new IOException("Приглашение недействительно. Запросите новое.");
                     for(int k=0;k<20;k++){String l=line(in);if(l.isEmpty())break;
                         if(l.startsWith("Content-Length: "))count=Long.parseLong(l.substring(16));
                         if(l.startsWith("Atlas-Preview: "))previewSize=Integer.parseInt(l.substring(15));
+                        if(l.equals("Atlas-Version: 1"))protocol="Атлас 1";
                         if(l.startsWith("Atlas-Size: "))archiveSize=Long.parseLong(l.substring(12));
                         if(l.startsWith("ETag: "))tag=l.substring(6);
                         if(l.startsWith("Content-Range: "))range=l.substring(15);
@@ -577,7 +580,7 @@ public class Main extends Desk {
                         if(previewSize<1||previewSize>65536)throw new IOException("Повреждённое описание");
                         byte[] preview=new byte[previewSize];new DataInputStream(in).readFully(preview);
                         String offer=new String(preview,"UTF-8").replaceAll("[\\p{Cf}]","");
-                        boolean ok=approveOffer(job,args[0],offer);
+                        boolean ok=approveOffer(job,args[0],protocol+" • ZIP целиком\nОсталось получить "+count+" Б • свободно "+getFilesDir().getUsableSpace()+" Б\nРешение в течение 45 с\n\n"+offer);
                         s.getOutputStream().write((ok?"ACCEPT\r\n":"CANCEL\r\n").getBytes("US-ASCII"));
                         s.getOutputStream().flush();
                         if(!ok){status(job,"Приём отменён");throw new IOException("Приём отменён или время ожидания истекло");}

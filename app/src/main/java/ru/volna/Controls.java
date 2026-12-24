@@ -248,7 +248,7 @@ final class Controls {
         }
         if(marks.isEmpty()){p.hint("Закладок пока нет");return;}
         String[] values=marks.toArray(new String[0]);
-        p.choose("Закладки",marks.stream().map(x->p.clock(Long.parseLong(x))).toArray(String[]::new),i->p.player.setTime(Long.parseLong(values[i])));
+        p.choose("Закладки",marks.stream().map(x->p.clock(Long.parseLong(x))).toArray(String[]::new),i->p.silence.seekBookmark(Long.parseLong(values[i])));
     }
     void voice(){
         wasPlaying=p.player.isPlaying();

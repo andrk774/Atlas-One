@@ -141,7 +141,8 @@ class Installer {
                 if(!MessageDigest.isEqual(p.hash,md.digest()))throw new IOException("Файл изменился");
             }
             PendingIntent callback=PendingIntent.getBroadcast(h,id,new Intent(h,InstallResult.class),PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));
-            session.commit(callback.getIntentSender());done=true;InstallResult.log(h,"Передано Android • "+chosen.size()+" APK");
+            InstallResult.log(h,InstallResult.tag(id)+"Записано и проверено • "+chosen.size()+" APK");
+            session.commit(callback.getIntentSender());done=true;InstallResult.log(h,InstallResult.tag(id)+"Передано Android • "+chosen.size()+" APK");
         }finally{if(!done)installer.abandonSession(id);}
     }
 }

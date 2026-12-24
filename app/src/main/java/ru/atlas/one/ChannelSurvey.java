@@ -20,13 +20,17 @@ final class ChannelSurvey {
     }
     static String report(List<ScanResult> scans,int mhz,long now){
         List<ScanResult> recent=new ArrayList<>();
-        long age=0;
+        long age=0,nearest=Long.MAX_VALUE;
+        TreeSet<Integer> widths=new TreeSet<>();
         for(ScanResult r:scans){
             long delta=now-r.timestamp/1000;
-            if(r.timestamp<=0||delta<0||delta>120000||r.frequency<2400||r.frequency>7125)continue;
+            if(r.timestamp<=0||delta<0||r.frequency<2400||r.frequency>7125)continue;
+            nearest=Math.min(nearest,delta);
+            if(delta>120000)continue;
+            widths.add(width(r.channelWidth));
             recent.add(r);age=Math.max(age,delta);
         }
-        if(recent.isEmpty())return "Нет свежих данных. Откройте системный список Wi-Fi и повторите замер.";
+        if(recent.isEmpty())return "Нет свежих данных. "+(nearest==Long.MAX_VALUE?"":"Последний замер • "+nearest/1000+" с назад. ")+"Откройте системный список Wi-Fi и повторите замер.";
         TreeMap<Integer,Integer> bins=new TreeMap<>();
         int count=0;
         for(ScanResult r:recent){
@@ -37,6 +41,7 @@ final class ChannelSurvey {
         StringBuilder out=new StringBuilder("Перекрытие полосы 20 МГц у ").append(mhz).append(" МГц · ").append(count)
             .append(" из ").append(recent.size()).append(" точек, включая свою, если она видна. Данные до ").append((age+999)/1000)
             .append(" с назад. Это оценка по частотам, без измерения времени занятости эфира.");
+        out.append("\nШирина полос • ").append(widths).append(" МГц");
         for(Map.Entry<Integer,Integer> entry:bins.entrySet())out.append("\n").append(entry.getKey()).append(" МГц  ·  ").append(entry.getValue());
         return out.toString();
     }

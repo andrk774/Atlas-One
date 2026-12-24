@@ -312,7 +312,12 @@ public class DriveService extends MediaBrowserService {
     void save(){
         if(current==null||!access())return;
         if(current.paragraph>=0&&shared(this,"reader")&&current.source.equals(appData.getString("doc","")))
-            appData.edit().putInt(current.source,current.paragraph).apply();
+            {
+                String key=appData.getString("book.key."+current.source,"");
+                android.content.SharedPreferences.Editor progress=appData.edit().putInt(current.source,current.paragraph);
+                if(key.startsWith("book.position."))progress.putInt(key,current.paragraph);
+                progress.apply();
+            }
         if(ready&&!current.live()&&!current.speech())prefs.edit().putLong(positionKey(current),at()).apply();
     }
     void seek(long ms){

@@ -17,6 +17,20 @@ public final class Downloads {
     public interface Retry {void request(Activity host);}
     public static final class Item {
         public final String protocol,destination,source;
+        // Only equal HTTPS release URLs and destinations identify the same task.
+        // Do not collapse two server files with the same leaf name but different paths.
+        private final Object progressKey;
+        public Object progressKey(){return progressKey;}
+        public long expected(){return total;}
+        public long received(){return Math.max(0,offset+bytes);}
+        private static Object identity(String protocol,String name,String endpoint){
+            if(!"HTTPS".equals(protocol)||!endpoint.startsWith("https://"))return new Object();
+            try{
+                byte[] bytes=(endpoint+"\n"+name).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                return java.util.Base64.getEncoder().encodeToString(
+                    java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+            }catch(java.security.NoSuchAlgorithmException impossible){return new Object();}
+        }
         private final long started=SystemClock.elapsedRealtime();
         public volatile String status="Загрузка";
         private volatile long bytes,total,finished,offset;
@@ -30,6 +44,7 @@ public final class Downloads {
         private volatile Retry retry;
         Item(String protocol,String destination,String endpoint,long total){
             this.protocol=protocol;
+            this.progressKey=identity(protocol,destination,endpoint);
             this.destination=clean(destination);this.total=total;
             String host=null;
             try{host=URI.create(endpoint).getHost();}catch(IllegalArgumentException ignored){}

@@ -217,7 +217,8 @@ public final class CastService extends Service {
             out.writeBoolean(controls&&grant.remote);out.writeBoolean(audio!=null);out.writeUTF(ticket);out.flush();
             byte[] pcm=new byte[PlaybackPipe.MAX];
             PlaybackPipe.Adaptive rate=new PlaybackPipe.Adaptive(mode);
-            int reportedEdge=0;
+            long windowStart=SystemClock.elapsedRealtime(),windowBytes=transferred;
+            int sentFrames=0,late=0,lastWidth=0,lastHeight=0;
             final int ceiling=rate.fps();
             boolean extended=false,hidden=false;
             ByteArrayOutputStream buf=new ByteArrayOutputStream(65536);
@@ -245,10 +246,7 @@ public final class CastService extends Service {
                 }
                 if(bitmap!=null){
                     bitmap.compress(Bitmap.CompressFormat.JPEG,rate.jpeg,buf);
-                    if(reportedEdge!=rate.edge()){
-                        reportedEdge=rate.edge();
-                        grant.quality="\nАвто · "+bitmap.getWidth()+" × "+bitmap.getHeight()+" · до "+rate.fps()+" кадров/с";
-                    }
+                    lastWidth=bitmap.getWidth();lastHeight=bitmap.getHeight();sentFrames++;
                 }
                 if(audioChannel){
                     int count=0;
@@ -287,7 +285,17 @@ public final class CastService extends Service {
                     else if(cmd==2||cmd==3)am.adjustStreamVolume(AudioManager.STREAM_MUSIC,cmd==2?1:-1,0);
                 }
                 long elapsed=SystemClock.elapsedRealtime()-then;
-                if(bitmap!=null)rate.sample(elapsed);
+                if(bitmap!=null){
+                    if(elapsed>1000/rate.fps())late++;
+                    rate.sample(elapsed);
+                }
+                long now=SystemClock.elapsedRealtime(),window=now-windowStart;
+                if(window>=2000){
+                    grant.quality=paused?"\nТрансляция приостановлена":"\nАвто · "+lastWidth+" × "+lastHeight+
+                        " · "+sentFrames*1000/window+" из "+rate.fps()+" кадров/с · "+(transferred-windowBytes)*8/window+
+                        " кбит/с · медленных отправок "+late+(late>0?" • попробуйте снизить качество":"");
+                    windowStart=now;windowBytes=transferred;sentFrames=late=0;
+                }
                 Thread.sleep(Math.max(1,1000/rate.fps()-elapsed));
             }
         }finally{if(audio!=null)audio.release();}

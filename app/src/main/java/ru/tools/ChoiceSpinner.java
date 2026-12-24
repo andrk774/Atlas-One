@@ -55,7 +55,8 @@ final class ChoiceSpinner extends Spinner {
             popup.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog=popup;setActivated(true);point(true);
         popup.setOnDismissListener(d->{
-            if(dialog==popup){dialog=null;setActivated(false);point(false);}
+            if(dialog==popup){dialog=null;setActivated(false);point(false);
+                if(isAttachedToWindow()&&isShown()&&!isInTouchMode())requestFocus();}
         });
         popup.show();return true;
     }

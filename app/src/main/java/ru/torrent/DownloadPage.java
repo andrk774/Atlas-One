@@ -12,10 +12,22 @@ public final class DownloadPage extends ru.atlas.one.SheetPage {
     private final LinkedHashMap<Object,TextView> rows=new LinkedHashMap<>();
     private Jobs torrents;
     private Policy policy;
+    private static final String[] FILTERS={"Все источники","Сетевые файлы","Торренты"};
+    private int filter;
+    private TextView selected;
+    private void refresh(){
+        selected.setText(FILTERS[filter]);
+        ui.removeCallbacks(update);update.run();
+    }
+    @Override protected void onSaveInstanceState(Bundle state){
+        state.putInt("source.filter",filter);super.onSaveInstanceState(state);
+    }
     private final Runnable update=new Runnable(){
         public void run(){
             Set<Object> seen=new HashSet<>();
-            for(Downloads.Item item:Downloads.list()){
+            DownloadProgress totalProgress=new DownloadProgress();
+            if(filter!=2)for(Downloads.Item item:Downloads.list()){
+                totalProgress.add(item.progressKey(),item.received(),item.expected());
                 seen.add(item);
                 TextView row=rows.computeIfAbsent(item,k->action("",()->network(item)));
                 String controls=item.controllable()?(item.paused()?"Продолжить":"Пауза")+" · Отменить":
@@ -23,11 +35,12 @@ public final class DownloadPage extends ru.atlas.one.SheetPage {
                 String label=item.label()+"\n"+controls;
                 if(!label.contentEquals(row.getText()))row.setText(label);
             }
-            for(Jobs.Item item:torrents.list()){
+            if(filter!=1)for(Jobs.Item item:torrents.list()){
                 seen.add(item.id);
                 TextView row=rows.computeIfAbsent(item.id,k->action("",()->torrent(item.id)));
                 Transfer.Live live=Transfer.status(item.id);
                 long have=live==null?item.have:live.have,total=live==null?item.total:live.total;
+                totalProgress.add("torrent."+item.id,have,total);
                 String note=live!=null?live.info:policy.waiting(item.id)?"В расписании · "+item.note:item.note;
                 String progress=total<=0?"Размер уточняется":Math.min(100,(int)(100.0*have/total))+"% · "+Torrents.size(have)+" из "+Torrents.size(total);
                 String source=item.fromFeed?"RSS":item.magnet?"magnet":".torrent";
@@ -37,7 +50,8 @@ public final class DownloadPage extends ru.atlas.one.SheetPage {
                 if(!label.contentEquals(row.getText()))row.setText(label);
             }
             for(Object k:new ArrayList<>(rows.keySet()))if(!seen.contains(k))page.removeView(rows.remove(k));
-            String summary=seen.isEmpty()?"Очередь пуста. Начните загрузку в нужном разделе.":"Всего "+seen.size()+" · для сетевых файлов показан текущий запуск приложения";
+            String summary=seen.isEmpty()?"Нет загрузок по выбранному фильтру":totalProgress.summary()+
+                (filter==2?"":"\nСетевые файлы за текущий запуск. Повторы HTTPS одного и того же файла учтены по последней попытке.");
             if(!summary.contentEquals(status.getText()))status.setText(summary);
             ui.postDelayed(this,1000);
         }
@@ -90,10 +104,14 @@ public final class DownloadPage extends ru.atlas.one.SheetPage {
     }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);showPage("Все загрузки","");torrents=new Jobs(this);policy=new Policy(this);
+        filter=b==null?0:b.getInt("source.filter",0);
+        if(filter<0||filter>=FILTERS.length)filter=0;
+        selected=choiceRow("Показывать",()->new FieldDialog(this).setTitle("Источники")
+            .setItems(FILTERS,(d,i)->{filter=i;refresh();}).setNegativeButton("Отмена",null).show());
         action("HTTP(S) · Релизы",()->startActivity(new Intent(this,ru.reliz.Main.class)));
         action("FTP, SFTP и WebDAV · Атлас",()->startActivity(new Intent(this,ru.atlas.FilesActivity.class)));
         action("Торренты · пауза и продолжение",()->startActivity(new Intent(this,Torrents.class)));
     }
-    @Override protected void onStart(){super.onStart();update.run();}
+    @Override protected void onStart(){super.onStart();refresh();}
     @Override protected void onStop(){ui.removeCallbacks(update);super.onStop();}
 }

@@ -74,7 +74,12 @@ def run(folder):
         s.update(pid=base,initial_focus=fg,background_events_before=len(known),events_before_for_app=sum(1 for e in known if is_app(e) and e[1] in ('am_anr','am_crash')))
         if s['events_before_for_app']:raise ValueError('anr_or_crash_during_app_start')
         s['system_events_before']=sorted(e for e in known if e[1] in ('am_anr','am_crash') and e[2] in ('com.android.systemui','system_server'))
-        if s['system_events_before']:raise ValueError('system_event_before')
+        initial=json.loads(os.environ.get('ATLAS_PREINSTALL_EVENT','null'))
+        if initial:
+            if s['system_events_before']!=[tuple(initial)] or initial[1:]!=['am_anr','com.android.systemui']:
+                raise ValueError('unexpected_preinstall_history')
+            s['scope']='app_only_after_failed_boot'
+        elif s['system_events_before']:raise ValueError('system_event_before')
         with (folder/'samples.csv').open('xb') as f:
             s.update(started_utc=now(),status='running')
             start=time.monotonic();wall0=time.time()

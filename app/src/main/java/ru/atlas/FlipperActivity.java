@@ -40,6 +40,10 @@ public final class FlipperActivity extends CleanViews {
     private boolean busy,installing,registered;
     private Future<?> running;
     private UsbDevice permissionDevice;
+    private String permissionTicket;
+    static boolean matchesTicket(String current,String received){
+        return current!=null&&current.equals(received);
+    }
     volatile FlipperRpc rpc;
     Map<String,String> info=new LinkedHashMap<>(),power=new LinkedHashMap<>();
     private long[] capacity;
@@ -268,6 +272,7 @@ public final class FlipperActivity extends CleanViews {
         confirm("Подключение Flipper Zero","Включите Bluetooth на Flipper. На телефоне выберите устройство и подтвердите код сопряжения. Закройте другие приложения, подключённые к Flipper.\n\nДля USB нужен кабель передачи данных и поддержка OTG. Разблокируйте Flipper и разрешите доступ на телефоне.\n\nОставляйте раздел открытым во время передачи. Если связь прервётся, проверьте файлы .part и незавершённые папки на карте.","Настройки Bluetooth",()->open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
     }
     private void bluetooth(){
+        unregisterUsb();
         if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},PAIR);return;
         }
@@ -310,22 +315,22 @@ public final class FlipperActivity extends CleanViews {
             UsbDevice d=devices.get(i);
             if(m.hasPermission(d)){connect("USB OTG",()->new FlipperLinks.Usb(m,d));return;}
             try{
-                unregisterUsb();permissionDevice=d;
+                unregisterUsb();permissionDevice=d;permissionTicket=java.util.UUID.randomUUID().toString();
                 IntentFilter filter=new IntentFilter(USB_PERMISSION);
                 if(Build.VERSION.SDK_INT>=33)registerReceiver(usbReply,filter,Context.RECEIVER_NOT_EXPORTED);
                 else registerReceiver(usbReply,filter);
                 registered=true;
-                Intent allowed=new Intent(USB_PERMISSION).setPackage(getPackageName());
-                m.requestPermission(d,PendingIntent.getBroadcast(this,d.getDeviceId(),allowed,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+                Intent allowed=new Intent(USB_PERMISSION).setPackage(getPackageName()).putExtra("ticket",permissionTicket);
+                m.requestPermission(d,PendingIntent.getBroadcast(this,d.getDeviceId(),allowed,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_CANCEL_CURRENT));
             }catch(RuntimeException e){unregisterUsb();issue("Не удалось запросить разрешение USB");}
         });
     }
     private void unregisterUsb(){
-        if(registered){registered=false;unregisterReceiver(usbReply);}permissionDevice=null;
+        if(registered){registered=false;unregisterReceiver(usbReply);}permissionDevice=null;permissionTicket=null;
     }
     private final BroadcastReceiver usbReply=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent result){
-            if(!USB_PERMISSION.equals(result.getAction()))return;
+            if(!USB_PERMISSION.equals(result.getAction())||!matchesTicket(permissionTicket,result.getStringExtra("ticket")))return;
             UsbDevice d=permissionDevice;unregisterUsb();
             if(d==null||busy||isFinishing()||connected())return;
             UsbManager m=getSystemService(UsbManager.class);
@@ -361,7 +366,7 @@ public final class FlipperActivity extends CleanViews {
     }
     private void connectNow(String name,Callable<FlipperRpc.Link> link){
         if(busy||connected())return;
-        disconnect();connection=name;
+        unregisterUsb();disconnect();connection=name;
         int token=epoch+1;
         task("Подключение · "+name,()->{
             FlipperRpc.Link transport=link.call();

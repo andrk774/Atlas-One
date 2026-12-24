@@ -60,7 +60,7 @@ def quoted(value):
     return '"'+s.replace('\\','\\\\').replace('"','\\"').replace('%','%%')+'"'
 
 def unit():
-    return '\n'.join(['[Unit]','Description=Atlas One 0.35 idle observation','After=local-fs.target',
+    return '\n'.join(['[Unit]','Description=Atlas One 0.39.1 idle observation','After=local-fs.target',
         '[Service]','Type=exec','UMask=0077','Restart=no','TimeoutStopSec=120','KillMode=mixed',
         'Environment='+quoted('ATLAS_DIST='+str(launch.ROOT)),
         'Environment='+quoted('ATLAS_SDK='+str(launch.SDK)),
@@ -82,7 +82,7 @@ def main():
     if problems:return 2
     with (launch.ROOT/'run.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        root=launch.ROOT/'soak'/'campaign-034'
+        root=launch.ROOT/'soak'/'campaign-0391'
         root.mkdir(parents=True,exist_ok=True)
         launch.sync_dir(root.parent)
         return run(root,review.boot_id(),launch.EXPECTED,launch.start,review.check)

@@ -74,13 +74,18 @@ final class Vault {
         return new JSONObject(new String(c.doFinal(Base64.decode(parts[1],2)),"UTF-8"));
     }
     private AlertDialog active;
+    private final android.os.Handler timer=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable lock=this::hide;
     private void show(AlertDialog d){
         if(h.isFinishing()||h.isDestroyed()||!h.getWindow().getDecorView().isShown())return;
         active=d;d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        d.show();h.getWindow().getDecorView().postDelayed(()->{if(d.isShowing())d.dismiss();},60000);
+        d.setOnDismissListener(closed->{
+            if(active==d){active=null;timer.removeCallbacks(lock);}
+        });
+        d.show();timer.removeCallbacks(lock);timer.postDelayed(lock,60000);
     }
     private long generation;
-    void hide(){generation++;if(request!=null){android.os.CancellationSignal old=request;request=null;old.cancel();}if(active!=null)active.dismiss();active=null;}
+    void hide(){timer.removeCallbacks(lock);generation++;if(request!=null){android.os.CancellationSignal old=request;request=null;old.cancel();}if(active!=null)active.dismiss();active=null;}
     void list(){
         long ticket=++generation;
         h.run(()->{
@@ -94,12 +99,14 @@ final class Vault {
             show(new FieldDialog(h).setTitle("Локальные пароли").setItems(names.toArray(new String[0]),(d,i)->{
                 if(i==0)edit(UUID.randomUUID().toString(),new JSONObject());
                 else{String id=ids.get(i-1);h.run(()->read(id),v->{if(ticket==generation)edit(id,v);});}
-            }).setNegativeButton("Закрыть",null).create());
+            }).setNegativeButton("Заблокировать",(d,i)->hide()).create());
         });
     }
     private void edit(String id,JSONObject data){
         LinearLayout box=Fields.body(h);
         EditText name=h.entry(box,"Название","Сервис",false),user=h.entry(box,"Логин","Пользователь",false),password=h.entry(box,"Пароль","Секрет",true);
+        box.setSaveFromParentEnabled(false);
+        box.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         name.setSaveEnabled(false);user.setSaveEnabled(false);password.setSaveEnabled(false);
         name.setText(data.optString("name"));user.setText(data.optString("login"));password.setText(data.optString("value"));
         CheckBox visible=new CheckBox(Fields.light(h));visible.setText("Показать пароль");
@@ -111,7 +118,15 @@ final class Vault {
             h.run(()->save(id,n,u,s),v->h.message("Запись зашифрована"));
         }).setNegativeButton("Отмена",null);
         if(data.has("name"))b.setNeutralButton("Удалить",(d,k)->show(new FieldDialog(h).setTitle("Удалить запись?").setPositiveButton("Удалить",(x,i)->prefs().edit().remove(id).apply()).setNegativeButton("Отмена",null).create()));
-        show(b.create());
+        AlertDialog form=b.create();
+        box.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(android.view.View view){}
+            public void onViewDetachedFromWindow(android.view.View view){
+                visible.setChecked(false);
+                password.getText().clear();user.getText().clear();name.getText().clear();
+            }
+        });
+        show(form);
     }
 
     @SuppressWarnings("deprecation") // Only available API for duration-limited keys below 30.

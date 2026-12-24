@@ -311,6 +311,7 @@ public class FilesActivity extends ru.tools.BackActivity {
         list.setOnItemLongClickListener((a,v,i,id)->{if(root)actions(files.get(i));else toggle(files.get(i));return true;});
         setContentView(main);layout();
     }
+    private final TilePreviews previews=new TilePreviews();
     final class FileRow {
         final LinearLayout row=box(true),details=box(false);
         final Badge badge=new Badge(FilesActivity.this,"",false,false);
@@ -328,6 +329,7 @@ public class FilesActivity extends ru.tools.BackActivity {
         }
         void bind(File f,boolean folder,boolean checked){
             current=f;title.setText((folder&&!root?settings.getString("icon"+f,""):"")+f.getName());title.setTextColor(folder&&!root?settings.getInt("ink"+f,WHITE):WHITE);badge.bind(f.getName(),folder,!folder&&Packs.known(f));
+            if(!root&&!folder)previews.load(badge,f,dp(40));
             background.setColor(checked?GLOW:BG);
             String meta=folder?"Папка":root?"Файл":Ops.size(f.length());
             if(searching)meta=f.getParent();else if(!root)meta+="   ·   "+android.text.format.DateFormat.format("dd.MM.yyyy  HH:mm",f.lastModified());
@@ -339,7 +341,7 @@ public class FilesActivity extends ru.tools.BackActivity {
         storage.setVisibility(cfg.screenHeightDp<460||cfg.screenHeightDp<620&&cfg.fontScale>1.15f?View.GONE:View.VISIBLE);
     }
     public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);layout();}
-    protected void onDestroy(){if(textEditor!=null)textEditor.dispose();if(ssh!=null)ssh.dispose();if(tools!=null){tools.stopWatching();if(!settings.getStringSet("journalDirs",Collections.emptySet()).isEmpty())Journal.log(settings,"Наблюдение приостановлено");}if(worker!=null)worker.interrupt();if(loading!=null)loading.dismiss();super.onDestroy();}
+    protected void onDestroy(){previews.close();if(textEditor!=null)textEditor.dispose();if(ssh!=null)ssh.dispose();if(tools!=null){tools.stopWatching();if(!settings.getStringSet("journalDirs",Collections.emptySet()).isEmpty())Journal.log(settings,"Наблюдение приостановлено");}if(worker!=null)worker.interrupt();if(loading!=null)loading.dismiss();super.onDestroy();}
     // Framework storage lookups may have no first volume while storage is unavailable.
     private File primaryStorage(){
         try{return Environment.getExternalStorageDirectory();}

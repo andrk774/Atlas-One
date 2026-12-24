@@ -94,6 +94,7 @@ def check(folder, instant=None):
 
     age = age_of(s)
     ctrl_age = age_of(meta)
+    missing_workers = []
     if not finished:
         require(age is not None and 0 <= age <= 180, 'stale status')
         require(meta.get('stage') == 'monitoring' and ctrl_age is not None and
@@ -101,7 +102,8 @@ def check(folder, instant=None):
         require(meta.get('boot_id') == boot_id(), 'host restarted')
         for pid, keyword in [(meta.get('host_pid'), 'launch.py'), (meta.get('emulator_pid'), AVD),
                              (s.get('observer_pid'), 'observe.py')]:
-            require(alive(pid, keyword), 'missing ' + keyword)
+            if not require(alive(pid, keyword), 'missing ' + keyword):
+                missing_workers.append(keyword)
     else:
         require(s.get('final_sha256') == EXPECTED and meta.get('stage') == 'complete',
                 'final signature or supervisor')
@@ -221,10 +223,10 @@ def check(folder, instant=None):
         except FileNotFoundError:pass
     require(not boot_events,'failed boot')
     verdict = 'invalid' if errors else ('complete' if finished else 'running')
-    interrupted = s.get('status') == 'interrupted' or meta.get('stage') == 'failed' or (
+    interrupted = bool(missing_workers) or s.get('status') == 'interrupted' or meta.get('stage') == 'failed' or (
         not finished and any(e in errors for e in ('stale status', 'stale supervisor', 'host restarted',
                                                     'stale sample', 'supervisor gap', 'observation gap')))
-    return dict(verdict=verdict, checkpoint_ok=checkpoint_ok, boot_log_events=sorted(boot_events),
+    return dict(verdict=verdict, missing_workers=missing_workers, checkpoint_ok=checkpoint_ok, boot_log_events=sorted(boot_events),
                 version_code=s.get('version_code'), source_sha256=meta.get('source_sha256'),
                 final_source_sha256=meta.get('final_source_sha256'),
                 system_events=[a for a in events if a[2] in ('system_server','com.android.systemui')],

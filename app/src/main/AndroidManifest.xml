@@ -6,6 +6,8 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -50,6 +52,9 @@
     <uses-feature android:name="android.hardware.consumerir" android:required="false" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
     <queries>
+        <package android:name="me.andreww7985.connectplus" />
+        <package android:name="com.harman.ble.jbllink" />
+        <package android:name="com.harman.jbl.pro.connect" />
         <package android:name="ru.playsoftware.j2meloader" />
         <package android:name="com.coobbi.jre" />
         <package android:name="com.coobbi.jre.pro" />
@@ -78,6 +83,9 @@
     <application android:name="ru.tools.Guard" android:label="Атлас One" android:icon="@drawable/one" android:theme="@style/OneTheme" android:allowBackup="false" android:requestLegacyExternalStorage="true" android:networkSecurityConfig="@xml/atlas_network" android:banner="@drawable/banner" android:appComponentFactory="androidx.core.app.CoreComponentFactory">
         <service android:name="ru.torrent.Automation" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name="ru.torrent.Transfer" android:foregroundServiceType="dataSync" android:exported="false" />
+        <provider android:name="ru.volna.MixShare" android:authorities="ru.atlas.one.mix" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/mix_export" />
+        </provider>
         <provider android:name="ru.atlas.one.EditorLimitProvider" android:authorities="ru.atlas.one.limits" android:exported="false" />
         <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.one.LimitsActivity" android:theme="@style/TorrentTheme" android:exported="false" android:label="Лимиты" android:windowSoftInputMode="adjustResize" />
         <activity android:name="ru.torrent.Watch" android:exported="false" android:label="Предпросмотр видео" android:theme="@style/OneTheme" />
@@ -189,6 +197,8 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
         </receiver>
         <service android:name="ru.volna.Schedule" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+        <activity android:name="ru.volna.SpeakerDesk" android:exported="false" android:theme="@style/LegacyPanel" android:label="Акустика • Волна" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" />
+        <activity android:enableOnBackInvokedCallback="true" android:name="ru.volna.ProMixer" android:theme="@style/LegacyPanel" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" android:label="Микшер • Волна" />
         <activity android:theme="@style/LegacyPanel" android:name="ru.volna.Multi" android:exported="false" />
         <activity android:theme="@style/LegacyPanel" android:name="ru.volna.Player" android:resizeableActivity="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" android:exported="false" />
         <activity android:theme="@style/LegacyPanel" android:name="ru.volna.Home" android:banner="@drawable/banner" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true" android:windowSoftInputMode="adjustResize" android:label="Волна">

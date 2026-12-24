@@ -34,12 +34,7 @@ jobs:
             echo "Android 9 x86 cold boot $i of 4"
             python3 -B tests/idle032/launch.py --check-boot "cold/$i" || failed=1
           done
-          python3 - <<'PY'
-          import json, pathlib
-          states=[json.loads((pathlib.Path('cold')/str(i)/'supervisor.json').read_text()) for i in range(1,5)]
-          assert all(s['stage']=='boot_passed' and s['acceleration']=='kvm' and not s['boot_anr'] for s in states)
-          assert len({s['guest_boot_id'] for s in states})==4
-          PY
+          python3 -B tests/idle032/cold_report.py cold
           exit "$failed"
       - uses: actions/upload-artifact@v6
         if: always()

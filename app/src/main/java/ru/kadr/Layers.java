@@ -40,6 +40,12 @@ class Layers {
         WindowManager.LayoutParams p=params((int)(144*c.getResources().getDisplayMetrics().density));p.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         align(p);wm.addView(preview,p);
     }
+    void removePreview(){
+        TextureView old=preview;preview=null;closeCamera();
+        if(old==null)return;
+        old.setSurfaceTextureListener(null);
+        if(old.isAttachedToWindow()||old.getParent()!=null)try{wm.removeView(old);}catch(IllegalArgumentException ignored){}
+    }
     void closeCamera(){if(camera!=null){camera.close();camera=null;}}
     void draw(){
         if(ink!=null){wm.removeView(ink);ink=null;return;}

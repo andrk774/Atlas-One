@@ -9,6 +9,7 @@ public class InstallResult extends BroadcastReceiver {
         String text=new Date()+" • "+msg+"\n"+prefs.getString("log","");
         prefs.edit().putString("log",text.substring(0,Math.min(32000,text.length()))).apply();
     }
+    static String tag(int id){return id<0?"":"Сеанс №"+id+" · ";}
     static String explain(int code){
         switch(code){
             case 0:return "Установлено";
@@ -24,9 +25,10 @@ public class InstallResult extends BroadcastReceiver {
     }
     public void onReceive(Context c,Intent i){
         int status=i.getIntExtra(PackageInstaller.EXTRA_STATUS,-999);
+        String prefix=tag(i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,-1));
         if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){
             Intent confirm=androidx.core.content.IntentCompat.getParcelableExtra(i,Intent.EXTRA_INTENT,Intent.class);
-            if(confirm!=null)try{c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return;}catch(Exception ignored){}
+            if(confirm!=null)try{c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));log(c,prefix+"Ожидаем подтверждения Android");return;}catch(Exception ignored){}
         }
         boolean promptFailed=status==PackageInstaller.STATUS_PENDING_USER_ACTION;
         if(promptFailed||status==PackageInstaller.STATUS_FAILURE_ABORTED){
@@ -37,6 +39,6 @@ public class InstallResult extends BroadcastReceiver {
                 if(info!=null&&c.getPackageName().equals(info.getInstallerPackageName()))pi.abandonSession(id);
             }catch(RuntimeException ignored){ /* Android may have removed the session already. */ }
         }
-        String msg=promptFailed?"Не удалось открыть подтверждение Android. Повторите установку.":explain(status);log(c,msg);Toast.makeText(c,msg,Toast.LENGTH_LONG).show();
+        String msg=promptFailed?"Не удалось открыть подтверждение Android. Повторите установку.":explain(status);log(c,prefix+msg);Toast.makeText(c,msg,Toast.LENGTH_LONG).show();
     }
 }

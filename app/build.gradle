@@ -19,8 +19,8 @@ android {
         if (armOnly) { ndk { abiFilters 'arm64-v8a' } }
         minSdk 26
         targetSdk 35
-        versionCode 41
-        versionName "0.36-preview"
+        versionCode 45
+        versionName "0.39.1-preview"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
@@ -89,3 +89,33 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }
 android.testOptions.unitTests.includeAndroidResources = true
+
+// Opt in on a separate, non-production device. Never packaged with regular debug or release builds.
+if (providers.gradleProperty("atlasDiagnostic").getOrElse("false") == "true") {
+    android.sourceSets.debug.java.srcDir('src/diagnostic/java')
+    android.sourceSets.debug.manifest.srcFile('src/diagnostic/AndroidManifest.xml')
+    dependencies.add("debugImplementation", "com.squareup.leakcanary:leakcanary-android:2.14")
+}
+
+if (providers.gradleProperty('atlasMediaProbe').getOrElse('false') == 'true') {
+    if (providers.gradleProperty('atlasDiagnostic').getOrElse('false') == 'true') {
+        throw new GradleException('Use separate builds for player and leak tests')
+    }
+    android.sourceSets.debug.java.srcDir('src/mediaProbe/java')
+    android.sourceSets.debug.manifest.srcFile('src/mediaProbe/AndroidManifest.xml')
+    ['exoplayer','exoplayer-hls','session','ui'].each { part ->
+        dependencies.add('debugImplementation', "androidx.media3:media3-$part:1.5.1")
+    }
+}
+
+if (providers.gradleProperty('atlasGltfProbe').getOrElse('false') == 'true') {
+    if (['atlasDiagnostic','atlasMediaProbe'].any { providers.gradleProperty(it).getOrElse('false') == 'true' }) {
+        throw new GradleException('Use a separate build for the glTF probe')
+    }
+    android.sourceSets.debug.java.srcDir('src/gltfProbe/java')
+    android.sourceSets.debug.assets.srcDir('src/gltfProbe/assets')
+    android.sourceSets.debug.manifest.srcFile('src/gltfProbe/AndroidManifest.xml')
+    ['filament-android','filament-utils-android','gltfio-android'].each { part ->
+        dependencies.add('debugImplementation', "com.google.android.filament:$part:1.56.0")
+    }
+}

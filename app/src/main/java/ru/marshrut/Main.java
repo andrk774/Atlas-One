@@ -147,18 +147,14 @@ public class Main extends Desk {
         if(c==TripBundle.WITH_MAP){TripBundle.store(this,data.getData());return;}
         if(c==TripBundle.EXPORT){TripBundle.export(this,data.getData());return;}
         if(c==66){
-            work(()->Coverage.read(this,data.getData()),levels->{
+            String snapshot=stops.toString();
+            work(()->Coverage.read(this,data.getData(),snapshot),levels->{
+                if(!snapshot.equals(stops.toString())){say("Маршрут изменился. Повторите проверку.");return;}
                 String[] labels=new String[levels.size()+1];
-                for(int i=0;i<levels.size();i++){
-                    Coverage area=levels.get(i);int outside=0;
-                    for(int n=0;n<stops.length();n++){
-                        JSONArray point=stops.optJSONArray(n);
-                        if(!area.contains(point.optDouble(1),point.optDouble(2)))outside++;
-                    }
-                    labels[i]="Масштаб "+area.level+" • вне границ "+outside+" точек";
-                }
+                for(int i=0;i<levels.size();i++)labels[i]=levels.get(i).label();
                 labels[levels.size()]="Скрыть границы";
-                menu("Красным выделен путь за рамкой тайлов. Внутренние пропуски не проверяются",labels,n->{
+                menu("Проверка точек • "+levels.get(0).millis()+" мс. Красный цвет отмечает выход за рамку. Для поиска пропусков нужен индекс, до 4096 тайлов.",labels,n->{
+                    if(!snapshot.equals(stops.toString())){say("Маршрут изменился. Повторите проверку.");return;}
                     map.coverage(n==levels.size()?null:levels.get(n));
                     summary.setText(Gpx.summary(stops)+"\n"+labels[n]);
                 });

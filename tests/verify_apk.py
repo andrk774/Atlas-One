@@ -42,6 +42,7 @@ badging=run("aapt2","dump","badging",apk)
 assert "package: name='ru.atlas.one'" in badging
 assert "minSdkVersion:'26'" in badging
 assert re.findall(r"^launchable-activity: name='([^']+)'",badging,re.M)==[launcher]
+assert "versionCode='45'" in badging and "versionName='0.39.1-preview'" in badging
 print("Single launcher OK",launcher)
 classes=set()
 with zipfile.ZipFile(apk) as z:
@@ -110,10 +111,18 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='41' versionName='0.36-preview'" in badging
+    assert "versionCode='45' versionName='0.39.1-preview'" in badging
+    assert {"ru.volna.ProMixer","ru.volna.MixState","ru.volna.MixTransport","ru.volna.MixScenes","ru.volna.MixEngine","ru.volna.MixShare"} <= classes
+    assert {"ru.volna.SpeakerDesk","ru.volna.SpeakerLink","ru.volna.JblProfile","ru.volna.SceneCloud","ru.volna.PortableProfile"}<=classes
     assert {"ru.tools.FieldDialog$SearchChoices","ru.volna.QueueEditor","ru.volna.Silence",
             "ru.atlas.one.ChannelSurvey","ru.volna.LightZones","ru.most.Nearby"} <= classes
-    print("0.36 feature classes and math assets OK")
+    assert {"ru.atlas.one.UsbConsole","ru.volna.BleQueue","ru.atlas.TilePreviews","ru.reliz.ApkCompatibility$Checked","ru.kadr.RecordingCheck$Pts"}<=classes
+    assert {"ru.atlas.one.StatusWatch","ru.reader.BookPosition","ru.torrent.DownloadProgress",
+            "ru.marshrut.Coverage","ru.atlas.SshTab","ru.kadr.FrontPreview"}<=classes
+    assert z.read("assets/console/client.js")==pathlib.Path("app/src/main/assets/console/client.js").read_bytes()
+    print("Offline progress, MQTT watcher, maps, camera and bundled terminal script OK")
+    assert "ru.atlas.one.DiagnosticApp" not in classes and not any(name.startswith("leakcanary.") for name in classes)
+    print("0.37 feature classes, isolated debug diagnostics and math assets OK")
     assert {"ru.unity.BuildInventory","ru.torrent.MobileBudget","ru.torrent.QueueForecast","ru.atlas.one.RuleResult","ru.marshrut.TripBundle","ru.fraza.SourceLinks","ru.volna.LightBatch"} <= classes
     assert {'ru.atlas.one.JavaCenter','ru.atlas.one.JavaSandbox','ru.atlas.one.PocketVM','org.objectweb.asm.tree.ClassNode'} <= classes
     assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes
@@ -135,7 +144,7 @@ with zipfile.ZipFile(apk) as z:
     print("ZIP CRC OK. Native libraries",dict(libs))
 print("Distinct DEX classes",len(classes))
 manifest=run("aapt2","dump","xmltree",apk,"--file","AndroidManifest.xml")
-for c in sorted(entries|{launcher,"ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.MathActivity","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
+for c in sorted(entries|{launcher,"ru.volna.SpeakerDesk","ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.MathActivity","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
     assert c in classes and '"'+c+'"' in manifest,c
     print("Manifest + DEX OK",c)
 for suffix in ("assets","files","video","limits","javashare","math.camera"):

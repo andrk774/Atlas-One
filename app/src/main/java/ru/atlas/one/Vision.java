@@ -80,10 +80,27 @@ final class Vision {
         return w>=32&&h>=32&&energy/((w-2)*(h-2))<24?"Мало резких деталей. Проверьте фокус или продолжите с этим фото.":"";
     }
     Rect full(){return new Rect(0,0,source.getWidth(),source.getHeight());}
+    static void contract(String type,int[] shape,int size,int index){
+        int[][] expected={{1,300,300,3},{1,10,4},{1,10},{1,10},{1}};
+        if(index<0||index>=expected.length||!Arrays.equals(shape,expected[index])||
+                !(index==0?"UINT8":"FLOAT32").equals(type)||size!=new int[]{270000,160,40,40,4}[index])
+            throw new IllegalArgumentException("Неподходящий тензор "+index+" • "+type+" "+Arrays.toString(shape)+" • "+size+" Б");
+    }
+    static void validate(Interpreter t){
+        if(t.getInputTensorCount()!=1||t.getOutputTensorCount()!=4)throw new IllegalArgumentException("Ожидался один вход и четыре выхода");
+        for(int i=0;i<=4;i++){
+            org.tensorflow.lite.Tensor tensor=i==0?t.getInputTensor(0):t.getOutputTensor(i-1);
+            contract(tensor.dataType().name(),tensor.shape(),tensor.numBytes(),i);
+        }
+    }
     static ByteBuffer model(Context context)throws IOException{
         ByteBuffer model=ByteBuffer.allocateDirect(4183312).order(ByteOrder.nativeOrder());
         try(InputStream s=context.getAssets().open("vision/detect.tflite")){
-            byte[] buf=new byte[65536];int n;while((n=s.read(buf))>0)model.put(buf,0,n);
+            byte[] buf=new byte[65536];int n;while((n=s.read(buf))>0){
+                if(n>model.remaining())throw new IOException("Размер модели превышен");
+                model.put(buf,0,n);
+            }
+            if(model.hasRemaining()||model.getInt(4)!=0x334c4654)throw new IOException("Файл модели неполный или повреждён");
         }
         model.rewind();return model;
     }
@@ -98,7 +115,7 @@ final class Vision {
     }
     VisionData infer(Context context,Rect region)throws Exception{
         try(Interpreter t=new Interpreter(model(context),new Interpreter.Options().setNumThreads(2).setUseXNNPACK(false))){
-            return run(t,prepare(region),region);
+            validate(t);return run(t,prepare(region),region);
         }
     }
     VisionData run(Interpreter t,ByteBuffer input,Rect region){
@@ -127,6 +144,7 @@ final class Vision {
             if(mode==0)options.setUseNNAPI(true);
             weights.rewind();
             try(Interpreter t=new Interpreter(weights,options)){
+                validate(t);
                 run(t,input,region);
                 long[] times=new long[5];VisionData last=null;
                 for(int i=0;i<5;i++){
@@ -145,7 +163,7 @@ final class Vision {
     }
     void about(Hub h){
         List<String> names=new ArrayList<>(labels);names.removeIf("???"::equals);
-        h.report("SSD MobileNet v1 • COCO","Версия 1.0, квантованная модель 2018-06-29. Вход RGB 300 × 300. Не более 10 рамок. Оценка показывает уверенность модели, возможны ошибки. Маленькие объекты могут быть пропущены.\n\nКлассы • "+names.size()+"\n"+String.join(", ",names));
+        h.report("SSD MobileNet v1 • COCO","Версия 1.0, квантованная модель 2018-06-29. Встроена в APK • 4 183 312 Б. Отдельной загрузки нет. Вход UINT8 RGB 300 × 300. Выходы FLOAT32, буферы ввода и вывода 270 244 Б без рабочих данных движка. Обычное распознавание работает на CPU. Не более 10 рамок. Оценка показывает уверенность модели, возможны ошибки. Маленькие объекты могут быть пропущены.\n\nКлассы • "+names.size()+"\n"+String.join(", ",names));
     }
     /** Draw annotations in the same rectangle used to draw the EXIF-corrected pixels. */
     static class Frame extends View {

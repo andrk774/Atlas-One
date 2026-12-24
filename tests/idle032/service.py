@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -11,11 +12,12 @@ from launch import HERE, ROOT, SCRATCH, SDK, EXPECTED, APK
 
 def command():
     return [
-        'systemd-run', '--user', '--collect', '--unit=atlas-one-032-idle',
+        'systemd-run', '--user', '--collect', '--unit=atlas-one-0391-idle',
         '--property=Type=exec', '--property=Restart=no', '--property=KillMode=mixed',
         '--property=TimeoutStopSec=120s', '--property=UMask=0077',
         '--working-directory=' + str(ROOT), '--setenv=ATLAS_SDK=' + str(SDK),
         '--setenv=ATLAS_DIST=' + str(ROOT), '--setenv=ATLAS_SCRATCH=' + str(SCRATCH),
+        'systemd-inhibit', '--what=sleep:idle', '--mode=block', '--why=Atlas One idle observation',
         sys.executable, '-B', '-u', str(HERE / 'launch.py'),
     ]
 
@@ -29,6 +31,8 @@ def main(argv=None):
         return
     if not Path('/run/systemd/system').is_dir():
         parser.error('systemd unavailable. Choose a continuously available test host.')
+    if not shutil.which('systemd-inhibit'):
+        parser.error('No systemd sleep inhibitor installed')
     if not os.access('/dev/kvm', os.R_OK | os.W_OK):
         parser.error('KVM unavailable. This service needs a Linux host with KVM.')
     for item in ['platform-tools/adb', 'emulator/emulator', 'system-images/android-28/default/x86/system.img']:

@@ -460,7 +460,7 @@ public final class RulesPage extends SheetPage {
         SharedPreferences.Editor edit=prefs.edit();
         if(when==0){
             getSystemService(JobScheduler.class).cancel(BASE+slot);RuleJob.clearState(edit,slot);
-        }else if(!RuleJob.schedule(this,slot,code,edit)){
+        }else if(!RuleJob.schedule(this,slot,code,edit,current())){
             status.setText(BackgroundPage.paused(this,0)?"Возобновите сценарии в разделе «Фоновая работа»":"Android отклонил расписание");return;
         }
         if((prefs.contains("rule"+slot)||prefs.contains("draft"+slot))&&!current().same(saved))

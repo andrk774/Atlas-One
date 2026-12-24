@@ -1,0 +1,22 @@
+appId: ru.atlas.one
+---
+- launchApp:
+    permissions:
+      all: deny
+- tapOn: "Атлас(,.*)?"
+- back
+- tapOn: "Атлас One • меню профилей и избранного"
+- tapOn: "Оформление и сетка"
+- tapOn: "Тема"
+- tapOn: "Светлая"
+- tapOn: "Применить"
+- scrollUntilVisible:
+    element: "Мост(,.*)?"
+- tapOn: "Мост(,.*)?"
+- tapOn: "Обмен папками по Wi-Fi"
+- tapOn: "Принять или продолжить по коду"
+- back
+- back
+- launchApp:
+    stopApp: true
+- assertVisible: "Атлас One • меню профилей и избранного"

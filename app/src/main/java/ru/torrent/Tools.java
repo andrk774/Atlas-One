@@ -380,7 +380,7 @@ final class Tools {
                 a.task(()->{
                     Remote r=new Remote(url,qb,id,password);List<Remote.Row> rows=r.list();
                     String capabilities=r.capabilities();
-                    return (Runnable)()->new ru.tools.FieldDialog(a).setTitle("Подключено").setMessage(capabilities+"\nУдаление данных и изменение настроек сервера из приложения недоступны.")
+                    return (Runnable)()->new ru.tools.FieldDialog(a).setTitle("Сервер • "+r.title()).setMessage("Файлы хранятся на сервере.\n"+capabilities+"\nУдаление данных и изменение настроек сервера из приложения недоступны.")
                         .setPositiveButton("К очереди",(d2,k2)->panel(r,rows)).show();
                 },Runnable::run);
             }).show();
@@ -393,7 +393,7 @@ final class Tools {
     void panel(Connection r,List<Remote.Row> rows){
         String[] labels=new String[rows.size()];
         for(int i=0;i<labels.length;i++)labels[i]=rows.get(i).toString();
-        AlertDialog.Builder dialog=new ru.tools.FieldDialog(a).setTitle(r.title()+"  ·  "+rows.size());
+        AlertDialog.Builder dialog=new ru.tools.FieldDialog(a).setTitle("Удалённая очередь • "+r.title()+"  ·  "+rows.size());
         if(rows.isEmpty())dialog.setMessage("Очередь пуста");
         else dialog.setItems(labels,(d,i)->{
             Remote.Row row=rows.get(i);

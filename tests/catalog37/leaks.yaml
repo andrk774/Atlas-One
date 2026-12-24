@@ -1,0 +1,24 @@
+appId: ru.atlas.one
+---
+- launchApp:
+    permissions:
+      all: deny
+- repeat:
+    times: 20
+    commands:
+      - tapOn: "Инструменты и оформление"
+      - scrollUntilVisible:
+          element: "Математика(,.*)?"
+      - tapOn: "Математика(,.*)?"
+      - back
+      - back
+      - scrollUntilVisible:
+          element: "Волна(,.*)?"
+          direction: UP
+      - tapOn: "Волна(,.*)?"
+      - back
+      - scrollUntilVisible:
+          element: "Кадр(,.*)?"
+      - tapOn: "Кадр(,.*)?"
+      - back
+      - assertVisible: "Атлас One • меню профилей и избранного"

@@ -61,6 +61,11 @@ public class Main extends Desk {
         key(ru.atlas.one.R.drawable.atlas_book,"Словарь • найти",()->ask("Слово или выражение","",s->work(()->lookup(s),t->show(s,t.isEmpty()?"Совпадений нет":t))));
         key(ru.atlas.one.R.drawable.atlas_play,"Добавить из видео",()->pick("video/*",1));
         key(ru.atlas.one.R.drawable.bt_clock,"Напоминания • вкл / выкл",()->Reminder.schedule(this,false));
+        key(ru.atlas.one.R.drawable.bt_paper,"Карточки для Anki • TSV",()->confirm(
+            "Сохранить фразы, переводы и позиции в открытом TSV? Адреса источников останутся на устройстве.",()->{
+                Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/tab-separated-values").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Atlas-cards.tsv");
+                try{startActivityForResult(save,137);}catch(Exception e){say("Не удалось выбрать файл");}
+            }));
         key(ru.atlas.one.R.drawable.atlas_car,"В дороге • аудиоуроки",()->ru.drive.DriveActivity.launch(this));
         Intent i=getIntent();if("ru.fraza.ADD".equals(i.getAction())){
             Uri u=i.getData();if(u!=null&&!"content".equals(u.getScheme()))u=null;
@@ -75,7 +80,28 @@ public class Main extends Desk {
     @Override protected void onRestoreInstanceState(android.os.Bundle saved){
         super.onRestoreInstanceState(saved);relink=saved.getString("relink","");relinkBook=saved.getBoolean("bookLink");
     }
+    static String field(String s){return s.replaceAll("[\\p{Cc}\\p{Cf}]+"," ").trim();}
+    static String tsv(JSONArray row){
+        String place=!row.optString(4).isEmpty()?"Абзац "+(1+row.optInt(5)):row.optString(3).isEmpty()?"":row.optLong(2)+" мс";
+        return field(row.optString(0))+"\t"+field(row.optString(1))+"\t"+place;
+    }
     protected void onActivityResult(int c,int r,Intent i){
+        if(c==137){
+            if(r!=RESULT_OK||i==null||i.getData()==null)return;
+            Uri dest=i.getData();
+            new Thread(()->{
+                try{
+                    Set<String> lines=new LinkedHashSet<>();
+                    for(String id:ids(prefs,false))lines.add(tsv(new JSONArray(get(id))));
+                    try(java.io.Writer w=new java.io.BufferedWriter(new java.io.OutputStreamWriter(
+                            getContentResolver().openOutputStream(dest,"wt"),java.nio.charset.StandardCharsets.UTF_8))){
+                        w.write("#separator:tab\n#html:false\n");
+                        for(String line:lines){w.write(line);w.write('\n');}
+                    }
+                    runOnUiThread(()->{if(!isDestroyed())say("Сохранено карточек • "+lines.size());});
+                }catch(Exception e){runOnUiThread(()->{if(!isDestroyed())say("Не удалось сохранить TSV");});}
+            },"atlas-anki").start();return;
+        }
         if(c==38&&r==RESULT_OK&&i!=null&&i.getData()!=null){practice.importSrt(i.getData());return;}
         if(c==36){
             String old=relink;boolean book=relinkBook;relink="";

@@ -3,7 +3,8 @@ import contextlib, argparse, re, datetime as dt, fcntl, hashlib, json, os, shuti
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
-ROOT=Path(os.environ.get("ATLAS_DIST",HERE.parents[1].with_name("Atlas-One-034-Dist")))
+DEFAULT_ROOT=HERE.parents[1].with_name("Atlas-One-0391-Dist")
+ROOT=Path(os.environ.get("ATLAS_DIST",DEFAULT_ROOT)).resolve()
 APK=ROOT/'Atlas-One-universal.apk'
 def expected():
     f=ROOT/'SHA256SUMS.txt'
@@ -12,14 +13,14 @@ def expected():
     hashes=[r[0] for r in rows if len(r)==2 and r[1]==APK.name]
     return hashes[0] if len(hashes)==1 and re.fullmatch('[0-9a-f]{64}',hashes[0]) else None
 EXPECTED=expected()
-SERIAL='emulator-5580'
-AVD='atlas032idle5580'
+SERIAL='emulator-5582'
+AVD='atlas0391idle5582'
 SDK=Path(os.environ.get('ATLAS_SDK','/tmp/sdk'))
-ADB=[str(SDK/'platform-tools/adb'),'-P','5092']
+ADB=[str(SDK/'platform-tools/adb'),'-P','5093']
 PHONE=ADB+['-s',SERIAL]
 SCRATCH=Path(os.environ.get("ATLAS_SCRATCH","/dev/shm"))
-VERSION="0.36-preview"
-VERSION_CODE=41
+VERSION="0.39.1-preview"
+VERSION_CODE=45
 def ref_hash():
     with APK.open('rb') as stream:
         actual=hashlib.file_digest(stream,'sha256').hexdigest()
@@ -40,9 +41,12 @@ def write(path,d):
     sync_dir(path.parent)
 def heartbeat(out,meta,emu,worker):
     line={k:meta[k] for k in ('updated_utc','stage','boot_id','host_pid','emulator_pid','observer_pid','reason') if k in meta}
-    line.update(monotonic_s=round(time.monotonic(),3),
+    line.update(boottime_s=round(time.clock_gettime(time.CLOCK_BOOTTIME),3),monotonic_s=round(time.monotonic(),3),
                 emulator_exit=emu.poll() if emu else None,observer_exit=worker.poll() if worker else None,
                 results_free=shutil.disk_usage(out).free,scratch_free=shutil.disk_usage(SCRATCH).free)
+    try:
+        line['cgroup_memory_bytes']=int(Path('/sys/fs/cgroup/memory.current').read_text())
+    except (OSError,ValueError):pass
     try:
         counters=dict(x.split() for x in Path('/sys/fs/cgroup/memory.events').read_text().splitlines())
         line['cgroup_oom_kill']=int(counters['oom_kill'])
@@ -86,13 +90,18 @@ def ready(focus,events,expected_pid,actual_pid):
     if re.search(r'\bam_(?:anr|crash)\s*:',events):
         raise RuntimeError('ANR or crash event during boot or install')
 
-def check_screen(out,label,expected_pid,prior=''):
+def check_screen(out,label,expected_pid,prior='',baseline=None):
     events=phone('logcat','-b','events','-d','-s','am_anr','am_crash')
     focus=phone('shell','dumpsys window windows | grep mCurrentFocus || true')
     current=phone('shell','pidof com.android.systemui || true')
     (out/(label+'.log')).write_text(events)
     (out/(label+'-focus.log')).write_text(focus+'\nPID '+current+'\n')
-    ready(focus,prior+'\n'+events,expected_pid,current)
+    if baseline:
+        import preparation
+        preparation.unchanged(events,baseline)
+        ready(focus,'',expected_pid,current)
+    else:
+        ready(focus,prior+'\n'+events,expected_pid,current)
     if not re.search(r'statusbar:\s*found',phone('shell','service','check','statusbar')):
         raise RuntimeError('status bar unavailable')
     return events
@@ -109,14 +118,14 @@ def monitor(out,boot_only,software_trial):
     def stage(name,**details):
         meta.update(stage=name,updated_utc=now(),**details)
         write(out/'supervisor.json',meta)
-        if name!='monitoring':log(name,details)
+        if name not in ('monitoring','booting') or details:log(name,details)
         return heartbeat(out,meta,emu,worker)
     for sig in (signal.SIGINT,signal.SIGHUP,signal.SIGTERM):signal.signal(sig,signal_exit)
     emu=worker=None
     started_adb=False
     state='failed'
     reason=''
-    with tempfile.TemporaryDirectory(prefix='atlas-032-',dir=os.environ.get('ATLAS_SCRATCH','/dev/shm')) as w, (out/'emulator.log').open('x') as el:
+    with tempfile.TemporaryDirectory(prefix='atlas-0391-',dir=os.environ.get('ATLAS_SCRATCH','/dev/shm')) as w, (out/'emulator.log').open('x') as el:
         try:
             stage('preflight')
             if boot_only:
@@ -128,24 +137,28 @@ def monitor(out,boot_only,software_trial):
                     if hashlib.file_digest(f,'sha256').hexdigest()!=EXPECTED:raise ValueError('APK mismatch')
 
             if shutil.disk_usage(out).free<5*1024**2 or shutil.disk_usage(w).free<3*1024**3:raise RuntimeError('low disk space')
-            for port in (5092,5580,5581):
+            for port in (5093,5582,5583):
                 with socket.socket() as sock:
                     sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
                     sock.bind(('127.0.0.1',port))
-            os.environ.update(HOME=w,TMPDIR=w,ANDROID_USER_HOME=w,ANDROID_AVD_HOME=w,ANDROID_HOME=str(SDK),ANDROID_SDK_ROOT=str(SDK),ANDROID_EMULATOR_HOME=w,ANDROID_ADB_SERVER_PORT='5092',ADB_SERVER_SOCKET='tcp:127.0.0.1:5092',ANDROID_I_WANT_MY_TCG='yes')
+            os.environ.update(HOME=w,TMPDIR=w,ANDROID_USER_HOME=w,ANDROID_AVD_HOME=w,ANDROID_HOME=str(SDK),ANDROID_SDK_ROOT=str(SDK),ANDROID_EMULATOR_HOME=w,ANDROID_ADB_SERVER_PORT='5093',ADB_SERVER_SOCKET='tcp:127.0.0.1:5093',ANDROID_I_WANT_MY_TCG='yes')
             d=Path(w)/(AVD+'.avd');d.mkdir()
             (Path(w)/(AVD+'.ini')).write_text('avd.ini.encoding=UTF-8\npath='+str(d)+'\ntarget=android-28\n')
+            cores=int(os.environ.get('ATLAS_CORES','2'))
+            if cores not in (1,2):raise ValueError('unsupported AVD core count')
+            meta['cores']=cores
             light=os.environ.get('ATLAS_LOW_GPU')=='1'
             if light:meta['graphics_profile']='software-320x480'
             (d/'config.ini').write_text(f"""AvdId = {AVD}
 abi.type=x86
 hw.cpu.arch=x86
-hw.cpu.ncore=2
+hw.cpu.ncore={cores}
 hw.ramSize=2048
 hw.camera.front=none
 hw.camera.back=none
 hw.gpu.enabled={'no' if light else 'yes'}
 hw.gpu.mode={'off' if light else 'swiftshader_indirect'}
+hw.gsmModem={'no' if os.environ.get('ATLAS_WIFI_ONLY')=='1' else 'yes'}
 hw.lcd.width={320 if light else 360}
 hw.lcd.height={480 if light else 640}
 hw.lcd.density=160
@@ -169,10 +182,11 @@ target=android-28
             # Avoid forcing unsupported multi-threaded TCG on this x86 guest.
             accelerated=not software_trial and os.access('/dev/kvm',os.R_OK|os.W_OK)
             accel=['-accel','on'] if accelerated else ['-accel','off']
-            emu=subprocess.Popen([str(SDK/'emulator/emulator'),'-avd',AVD,'-port','5580',*accel,'-gpu','off' if light else 'swiftshader_indirect','-no-window','-no-audio','-no-boot-anim','-no-snapshot','-no-metrics','-cores','2'],stdout=el,stderr=subprocess.STDOUT)
+            emu=subprocess.Popen([str(SDK/'emulator/emulator'),'-avd',AVD,'-port','5582',*accel,'-gpu','off' if light else 'swiftshader_indirect','-no-window','-no-audio','-no-boot-anim','-no-snapshot','-no-metrics','-cores',str(cores)],stdout=el,stderr=subprocess.STDOUT)
             stage('booting',emulator_pid=emu.pid,acceleration='kvm' if accelerated else 'software')
             until=time.monotonic()+840
             while time.monotonic()<until:
+                stage('booting')
                 if emu.poll()!=None:raise RuntimeError('emulator exited '+str(emu.returncode))
                 try:
                     if phone('shell','getprop','sys.boot_completed',timeout=8)=='1':break
@@ -190,28 +204,33 @@ target=android-28
                 last=current
             else:raise RuntimeError("System UI not ready")
             stage('settling',system_ui_pid=current)
+            prepared=None
+            allow_preparation=(not accelerated and not boot_only and os.environ.get('ATLAS_APP_AFTER_BOOT')=='1')
             first=phone('logcat','-b','events','-d','-s','am_anr','am_crash')
             (out/'boot-events.log').write_text(first)
             try:
                 if re.search(r'\bam_(?:anr|crash)\s*:',first):
-                    raise RuntimeError('ANR or crash event before installation')
-                check_screen(out,'initial',current,first)
+                    if not allow_preparation:raise RuntimeError('ANR or crash event before installation')
+                    import preparation
+                    preparation.settle(out,phone,stage,first,current)
+                    prepared=first
+                check_screen(out,'initial',current,first,prepared)
                 for number in range(3):
-                    time.sleep(15)
-                    check_screen(out,'settling-'+str(number),current,first)
+                    time.sleep(40 if prepared else 15)
+                    check_screen(out,'settling-'+str(number),current,first,prepared)
                 if not boot_only:
                     meta['source_sha256']=ref_hash()
-                check_screen(out,'before-install',current,first)
+                check_screen(out,'before-install',current,first,prepared)
             except RuntimeError as exc:
                 failed=any(re.search(r'\bam_(?:anr|crash)\s*:',p.read_text()) for p in out.glob('*.log') if p.name!='emulator.log')
                 stage('boot_rejected',boot_anr=failed,boot_error=str(exc))
-                # Keep evidence. Never press Wait, reset logcat or extend an OS timeout.
+                # Preserve the failed boot without clearing logcat or changing timeouts.
                 for name,command in [('boot-system',['logcat','-b','system','-d']),
                         ('last-anr',['shell','dumpsys dropbox --print system_app_anr | head -240'])]:
                     try:(out/(name+'.log')).write_text(phone(*command,timeout=90))
                     except Exception as diagnostic_error:log(name,diagnostic_error)
                 raise
-            stage('boot_audit',boot_anr=False)
+            stage('boot_audit',boot_anr=bool(prepared),boot_verdict='failed' if prepared else 'passed')
             if boot_only:
                 guest=phone('shell','cat /proc/sys/kernel/random/boot_id')
                 if not re.fullmatch(r'[a-f0-9-]{36}',guest):raise RuntimeError('missing boot id')
@@ -225,7 +244,7 @@ target=android-28
             installed=phone('shell','dumpsys','package','ru.atlas.one').split()
             if 'versionName='+VERSION not in installed or 'versionCode='+str(VERSION_CODE) not in installed:
                 raise ValueError('wrong version')
-            check_screen(out,'postinstall',current)
+            check_screen(out,'postinstall',current,baseline=prepared)
             stage('starting_app')
             phone('shell','input','keyevent','KEYCODE_WAKEUP')
             phone('shell','wm','dismiss-keyguard')
@@ -245,7 +264,7 @@ target=android-28
             else:raise RuntimeError('no foreground or monitor')
             with (out/'observer.log').open('x') as obs:
                 worker=subprocess.Popen([sys.executable,'-B','-u',str(HERE/'observe.py'),str(out)],
-                                        env=dict(os.environ,ATLAS_SUPERVISOR_PID=str(os.getpid())),
+                                        env=dict(os.environ,ATLAS_SUPERVISOR_PID=str(os.getpid()),ATLAS_PREINSTALL_EVENT=json.dumps(meta.get("app_only_baseline"))),
                                         stdout=obs,stderr=subprocess.STDOUT)
                 log('observer started',worker.pid)
                 previous=None
@@ -290,6 +309,9 @@ if __name__=='__main__':
     mode.add_argument('--check-boot',type=Path,help='Only check a fresh AVD under KVM. No APK installation.')
     args=parser.parse_args()
     lock_dir=ROOT if not (args.check_boot or args.check_software_boot) else HERE
+    if lock_dir==ROOT:
+        if not ROOT.is_dir():sys.exit('Missing release directory: '+str(ROOT))
+        (ROOT/'soak').mkdir(exist_ok=True)
     lock=(lock_dir/'run.lock').open('a')
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     if args.check_software_boot:sys.exit(start(args.check_software_boot,boot_only=True,software_trial=True))

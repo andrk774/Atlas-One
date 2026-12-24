@@ -33,27 +33,32 @@ final class LocalMedia {
         }).start();
     }
     static File convert(Context c,Uri uri,boolean video)throws IOException{
-        File dir=new File(c.getCacheDir(),"compat");
+        return convert(c,uri,video,null,512L<<20);
+    }
+    // The mixer reads interleaved signed PCM with no container header.
+    static File convert(Context c,Uri uri,boolean video,File work,long limit)throws IOException{
+        File dir=work==null?new File(c.getCacheDir(),"compat"):work;
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
         File src=File.createTempFile("source-",".bin",dir);
         try{
             try(InputStream in=c.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(src)){
                 if(in==null)throw new IOException();
-                byte[] buf=new byte[65536];int remaining=256<<20,n;
+                byte[] buf=new byte[65536];long remaining=work==null?256L<<20:Math.min(limit,dir.getUsableSpace()-(64L<<20));int n;
                 while((n=in.read(buf))!=-1){
-                    if((remaining-=n)<0)throw new IOException();
+                    if(Thread.currentThread().isInterrupted()||(remaining-=n)<0)throw new IOException();
                     out.write(buf,0,n);
                 }
             }
-            long cap=Math.min(512L<<20,dir.getUsableSpace()-(64L<<20));
+            long cap=Math.min(limit,dir.getUsableSpace()-(64L<<20));
             if(cap<1048576)throw new IOException();
-            File dst=File.createTempFile("play-",video?".mp4":".wav",dir);
+            File dst=File.createTempFile("play-",video?".mp4":work==null?".wav":".pcm",dir);
             boolean ok=false;
             try{
                 String formats="mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mpeg,mpegvideo,mpegts,avi,asf,flv,ogg,rm,mxf,dv,h264,hevc,ivf,nut,wtv,mp3,aac,ac3,eac3,dts,amr,aiff,au,caf,flac,wav,w64,ape,wv,tta,dsf,iff,mpc,mpc8,tak,loas,oma,voc";
                 List<String> cmd=new ArrayList<>(Arrays.asList("-nostdin","-loglevel","error","-y","-protocol_whitelist","file","-format_whitelist",formats,"-threads","2","-i",src.getPath()));
                 if(video)Collections.addAll(cmd,"-map","0:V:0","-map","0:a:0?","-vf","scale=min(1280\\,iw):min(720\\,ih):force_original_aspect_ratio=decrease:force_divisible_by=2","-pix_fmt","yuv420p","-c:v","mpeg4","-q:v","4","-c:a","aac");
                 else Collections.addAll(cmd,"-map","0:a:0","-c:a","pcm_s16le");
+                if(work!=null)Collections.addAll(cmd,"-f","s16le");
                 Collections.addAll(cmd,"-ac","2","-ar","44100","-threads","2","-fs",Long.toString(cap),dst.getPath());
                 ok=ReturnCode.isSuccess(FFmpegKit.executeWithArguments(cmd.toArray(new String[0])).getReturnCode())&&dst.length()>80&&dst.length()<cap-65536;
                 if(!ok)throw new IOException();

@@ -322,13 +322,23 @@ public class Main extends Base {
         return "\n\n"+label+" • SHA-256\nДобавлено "+added+" · удалено "+removed+" · изменено "+changed+
                 (added+removed+changed>80?"\nПервые 80 отличий":"")+report;
     }
+    static String rotation(PackageInfo old,PackageInfo next)throws Exception{
+        if(Build.VERSION.SDK_INT<28||next.signingInfo==null||next.signingInfo.hasMultipleSigners()||
+                !Objects.equals(old.packageName,next.packageName)||signers(old).size()!=1||signers(next).size()!=1)return "";
+        android.content.pm.Signature[] history=next.signingInfo.getSigningCertificateHistory();
+        if(history!=null)for(android.content.pm.Signature cert:history){
+            String fp=hex(MessageDigest.getInstance("SHA-256").digest(cert.toByteArray()));
+            if(signers(old).contains(fp)&&!signers(next).contains(fp))return " • Android подтвердил прежний сертификат в истории второго APK";
+        }
+        return "";
+    }
     String compareFiles(Uri first,Uri second)throws Exception{
         ArchiveMetrics firstRes=new ArchiveMetrics(),secondRes=new ArchiveMetrics();
         PackageInfo a=archive(first,firstRes),b=archive(second,secondRes);
         Set<String> left=signers(a),right=signers(b);
         Set<String> shared=only(a.requestedPermissions,null);
         shared.retainAll(only(b.requestedPermissions,null));
-        String cert=left.isEmpty()||right.isEmpty()?"Недостаточно данных":left.equals(right)?"Совпадают":"Отличаются";
+        String cert=left.isEmpty()||right.isEmpty()?"Недостаточно данных":left.equals(right)?"Совпадают":"Отличаются"+rotation(a,b);
         return (a.packageName.equals(b.packageName)?"":"Разные пакеты • обновление невозможно.\n\n")+"1  "+a.packageName+" • "+a.versionName+" ("+version(a)+")"+
             "\n2  "+b.packageName+" • "+b.versionName+" ("+version(b)+")"+
             "\n\nСертификаты • "+cert+"\n1  "+left+"\n2  "+right+

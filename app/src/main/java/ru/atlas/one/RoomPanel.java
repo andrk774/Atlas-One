@@ -84,8 +84,8 @@ final class RoomPanel {
                 for(RoomDevice device:devices){
                     String state;
                     try{
-                        state=RoomControl.apply(device,power,RoomControl.network(selected));
-                        if(state.equals("Включено")||state.equals("Выключено"))ok++;
+                        state=RoomControl.apply(device,power,RoomControl.network(selected),true);
+                        if(state.startsWith("Включено")||state.startsWith("Выключено"))ok++;
                         else if(state.contains("принял")||state.contains("отличается"))wait++;
                         else fail++;
                     }catch(Exception error){fail++;state="Нет ответа";}

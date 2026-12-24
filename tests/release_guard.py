@@ -78,7 +78,7 @@ def bom(z,variant):
         with z.open(n) as f:digest=filehash(f)
         deps.append({'type':'file','name':n,'hashes':[{'alg':'SHA-256','content':digest}]})
     return {'bomFormat':'CycloneDX','specVersion':'1.5','version':1,
-            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':'0.36-preview'},
+            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':'0.39.1-preview'},
              'properties':[{'name':'atlas.scope','value':'Declared direct dependencies, native binaries and bundled license files'}]},'components':deps}
 def main():
     parser=argparse.ArgumentParser()

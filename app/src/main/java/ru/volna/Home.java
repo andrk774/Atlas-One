@@ -528,7 +528,8 @@ public class Home extends Screen {
                 }
                 String data=out.toString("UTF-8");
                 if(data.contains("\uFFFD"))data=out.toString("windows-1251");
-                List<Item> added=Playlist.parse(data,local?null:conn.getURL(),uri.toString());
+                Playlist.Audit audit=new Playlist.Audit();
+                List<Item> added=Playlist.parse(data,local?null:conn.getURL(),uri.toString(),audit);
                 String epg=Playlist.guideUrl(data,local?null:conn.getURL());
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing())return;
@@ -540,7 +541,7 @@ public class Home extends Screen {
                         for(Item x:channels)map.put(x.url,x);
                         for(Item x:added)map.put(x.url,x);
                         channels=new ArrayList<>(map.values());save("channels",channels);
-                        hint("Обработано каналов: "+added.size());
+                        hint(audit.summary(added.size()));
                         if(!epg.isEmpty()&&!kids()){
                             Uri xml=Uri.parse(epg);
                             new ru.tools.FieldDialog(this).setTitle("Телепрограмма из плейлиста")

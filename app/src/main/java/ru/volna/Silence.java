@@ -57,6 +57,14 @@ final class Silence {
               p.hint(on?"Пропуск выключен":"Включено для этой записи");
           }).show();
     }
+    private long bookmark=-1;
+    void seekBookmark(long mark){
+        bookmark=mark;
+        p.player.setTime(mark);
+    }
+    static boolean preserves(long mark,long pos){
+        return mark>=0&&pos>=mark-750&&pos<=mark+2500;
+    }
     void tick(long pos,boolean playing){
         if(!playing||pos<0||!p.music||p.live||p.hidden||p.dragging||p.cast.connected()||!p.player.isSeekable()||p.kids()||failed||!local()||!enabled())return;
         position=pos;
@@ -75,6 +83,9 @@ final class Silence {
             });
         }
         if(pos<jumped-3000||pos>jumped+500)jumped=-1;
+        // Bookmarks refer to source media time, independent of playback speed.
+        if(preserves(bookmark,pos))return;
+        if(pos>bookmark+2500)bookmark=-1;
         long target=target(skips,pos);
         if(target>pos+200&&target!=jumped){jumped=target;p.player.setTime(target);}
     }
@@ -85,7 +96,7 @@ final class Silence {
     void stop(){
         generation++;closed=true;
         if(job!=null)job.cancel(true);
-        job=null;skips=Collections.emptyList();jumped=-1;
+        job=null;skips=Collections.emptyList();jumped=-1;bookmark=-1;
     }
     boolean cancelled(){return closed||Thread.currentThread().isInterrupted();}
     private void scan(Context c,Uri uri,long serial)throws Exception{

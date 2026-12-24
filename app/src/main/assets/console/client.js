@@ -3,6 +3,12 @@ const palettes=[['#101620','#d9f5ef','#72e9cf'],['#090909','#e5e5e5','#ffc566'],
 const t=new Terminal({rendererType:'dom',cursorBlink:true,fontFamily:'monospace',scrollback:1500,fontSize:14,allowProposedApi:false});
 const fit=new FitAddon.FitAddon();
 t.loadAddon(fit);
+// Intercept native context-menu and keyboard paste before xterm accepts it.
+window.addEventListener('paste',event=>{
+ event.preventDefault();event.stopImmediatePropagation();
+ const data=event.clipboardData;
+ if(data)Bridge.paste(data.getData('text/plain'));
+},true);
 t.open(document.querySelector('#term'));
 function size(){if(innerWidth>50&&innerHeight>40){try{const d=fit.proposeDimensions();if(d&&d.cols>1&&d.rows>0&&d.cols<500&&d.rows<300)t.resize(d.cols,d.rows)}catch(e){console.warn("fit delayed")}Bridge.resize(t.cols,t.rows)}}
 function theme(index,font){const [background,foreground,cursor]=palettes[index];t.setOption('theme',{background,foreground,cursor});document.body.style.background=background;t.setOption('fontSize',font);size()}
