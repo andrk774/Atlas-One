@@ -27,7 +27,7 @@ def dex_classes(blob):
         type_id=integer(integer(100)+32*i)
         descriptor=string(integer(integer(68)+4*type_id))
         yield descriptor[1:-1].replace("/",".")
-entries={"ru.atlas.one.DeviceCenter","ru.volna.LightActivity","ru.atlas.one.WifiActivity","ru.lab.LabActivity","ru.torrent.Torrents","ru.atlas.FilesActivity","ru.volna.Home","ru.drive.DriveActivity"}
+entries={"ru.kadr.Creative","ru.atlas.one.DeviceCenter","ru.volna.LightActivity","ru.atlas.one.WifiActivity","ru.lab.LabActivity","ru.torrent.Torrents","ru.atlas.FilesActivity","ru.volna.Home","ru.drive.DriveActivity"}
 entries.update("ru."+x+".Main" for x in "most kadr paket reader nositel marshrut reliz fraza lumen".split())
 launcher="ru.atlas.one.Dashboard"
 sign=run("apksigner","-J-enable-native-access=ALL-UNNAMED","verify","--verbose","--print-certs",apk)
@@ -42,7 +42,7 @@ badging=run("aapt2","dump","badging",apk)
 assert "package: name='ru.atlas.one'" in badging
 assert "minSdkVersion:'26'" in badging
 assert re.findall(r"^launchable-activity: name='([^']+)'",badging,re.M)==[launcher]
-assert "versionCode='45'" in badging and "versionName='0.39.1-preview'" in badging
+assert "versionCode='46'" in badging and "versionName='0.40-preview'" in badging
 print("Single launcher OK",launcher)
 classes=set()
 with zipfile.ZipFile(apk) as z:
@@ -111,7 +111,8 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='45' versionName='0.39.1-preview'" in badging
+    assert "versionCode='46' versionName='0.40-preview'" in badging
+    assert {"ru.kadr."+name for name in "Creative Folio Restore CanvasLab ArtBoard Montage MoviePanel RunwayDesk".split()} <= classes
     assert {"ru.volna.ProMixer","ru.volna.MixState","ru.volna.MixTransport","ru.volna.MixScenes","ru.volna.MixEngine","ru.volna.MixShare"} <= classes
     assert {"ru.volna.SpeakerDesk","ru.volna.SpeakerLink","ru.volna.JblProfile","ru.volna.SceneCloud","ru.volna.PortableProfile"}<=classes
     assert {"ru.tools.FieldDialog$SearchChoices","ru.volna.QueueEditor","ru.volna.Silence",

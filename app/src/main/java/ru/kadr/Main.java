@@ -110,6 +110,7 @@ public class Main extends Base {
         pause=button("Пауза",false,()->command("pause"));flex(buttons,pause);
         record=button("●  Начать запись",true,()->{if(Capture.running)command("stop");else ask();});
         flex(buttons,record);panel.addView(buttons);body.addView(panel);space(body,16);
+        body.addView(button("Творческая студия",true,()->startActivity(new Intent(this,Creative.class))));space(body,14);
         TextView quality=label("Качество видео",19,white);quality.setTypeface(Typeface.DEFAULT_BOLD);
         body.addView(quality);space(body,6);actions=box(true);body.addView(actions);
         option("size",new String[]{"480p","720p","1080p","1440p","2160p"},1);option("fps",new String[]{"24 кадр/с","30 кадр/с","60 кадр/с"},1);option("bits",new String[]{"2 Мбит/с","4 Мбит/с","8 Мбит/с","12 Мбит/с"},1);

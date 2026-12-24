@@ -7,7 +7,7 @@ enum Section {
     FILES("Атлас", ru.atlas.FilesActivity.class, R.drawable.atlas_files, 0x80EACC, "файлы папки очистка редактор архивы zip rar sqlite ssh root sftp git termux код flipper tor текстуры юнити unity unitycache texture2d png bundle"),
     MEDIA("Волна", ru.volna.Home.class, R.drawable.atlas_play, 0x83C4FF, "радио музыка фильмы аудио видео плеер плейлисты iptv эпг epg поток wled тв аудиоцентр эквалайзер наушники баланс гарнитура chromecast"),
     PACKAGE("Пакет", ru.paket.Main.class, R.drawable.atlas_box, 0xC5ABFF, "установка приложений apk apks xapk подпись jadx java dex smali мастерская apktool сравнение сертификаты ресурсы манифест сборка"),
-    CAPTURE("Кадр", ru.kadr.Main.class, R.drawable.atlas_record, 0xFFA49C, "запись экрана скриншоты монтаж видео микрофон качество проба fps"),
+    CAPTURE("Кадр", ru.kadr.Main.class, R.drawable.atlas_record, 0xFFA49C, "запись экрана скриншоты монтаж видео микрофон качество проба fps творческая студия фоторедактор видеоредактор художник рисование слои дизайнер анимация gif коллаж ии runway проекты"),
     BRIDGE("Мост", ru.most.Main.class, R.drawable.atlas_transfer, 0x7BDCFF, "обмен передача файлов устройства"),
     PHRASE("Фраза", ru.fraza.Main.class, R.drawable.atlas_phrase, 0xF4ABDF, "словари слова карточки перевод уроки ии локальный поиск"),
     RELEASES("Релизы", ru.reliz.Main.class, R.drawable.atlas_releases, 0xA2DF9A, "обновления github gitlab версии"),

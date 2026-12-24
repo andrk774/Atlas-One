@@ -55,5 +55,5 @@ class Boundary(unittest.TestCase):
         self.assertEqual(report['verdict'], 'invalid')
 
     def test_software_start_uses_current_distribution(self):
-        self.assertEqual(launch.DEFAULT_ROOT.name, 'Atlas-One-0391-Dist')
-        self.assertEqual(launch.VERSION, '0.39.1-preview')
+        self.assertEqual(launch.DEFAULT_ROOT.name, 'Atlas-One-040-Dist')
+        self.assertEqual(launch.VERSION, '0.40-preview')

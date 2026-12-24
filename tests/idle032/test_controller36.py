@@ -19,7 +19,7 @@ class Controller(unittest.TestCase):
                 if ('shell','input','tap','45','60') in seen:return 'mCurrentFocus=Window{77 u0 launcher}'
                 return dialog
             if args[1]=='uiautomator':
-                self.assertTrue(args[-1].startswith('/data/local/tmp/atlas0391-dialog-'))
+                self.assertTrue(args[-1].startswith('/data/local/tmp/atlas040-dialog-'))
                 return 'UI hierarchy dumped'
             if args[1]=='cat':
                 if args[2].endswith('-0.xml'):return ''
@@ -41,7 +41,7 @@ class Controller(unittest.TestCase):
 
     def test_mismatched_pinned_hash_never_launches(self):
         with patch.object(standalone.launch,'ref_hash',return_value='1'*64),patch('subprocess.Popen') as spawn:
-            with self.assertRaisesRegex(ValueError,'expected local universal APK 0.39.1'):standalone.start()
+            with self.assertRaisesRegex(ValueError,'expected local universal APK 0.40'):standalone.start()
             spawn.assert_not_called()
 
     def test_session_and_new_directory(self):

@@ -9,12 +9,12 @@ from pathlib import Path
 
 import launch
 
-PINNED_SHA256='7270a7997b811188b6b3729c498ace843a571a81d1dc40e2b1974bcf6adec6fb'
+PINNED_SHA256='f64b482ee94ff6ba4fcef8f32a4ba3927ad6406e1e85dacc5c3fa11d5770f28e'
 
 
 def start(prepared=False, wifi_only=False):
     if launch.ref_hash()!=PINNED_SHA256:
-        raise ValueError("expected local universal APK 0.39.1")
+        raise ValueError("expected local universal APK 0.40")
     out=launch.ROOT/'soak'
     out.mkdir(mode=0o700,exist_ok=True)
     env=dict(os.environ,ATLAS_DIST=str(launch.ROOT),ATLAS_APP_AFTER_BOOT=str(int(prepared)),

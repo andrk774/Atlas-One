@@ -222,6 +222,7 @@
         </activity>
         <service android:name="ru.kadr.Capture" android:exported="false" android:foregroundServiceType="mediaProjection|microphone|camera" />
         <provider android:name="ru.kadr.Video" android:authorities="ru.atlas.one.video" android:exported="false" android:grantUriPermissions="true" />
+        <activity android:name="ru.kadr.Creative" android:exported="false" android:label="Творческая студия" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
         <activity android:name="ru.kadr.Main" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" android:label="Кадр">
             </activity>
         <activity android:configChanges="orientation|screenSize|keyboardHidden" android:name="ru.most.Main" android:exported="false" android:label="Мост">

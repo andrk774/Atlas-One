@@ -44,7 +44,7 @@ def settle(out,phone,stage,initial,pid):
             if not waited and i<6:
                 try:
                     # No controlling TTY is required by adb. This is a fresh disposable guest.
-                    path='/data/local/tmp/atlas0391-dialog-'+str(i)+'.xml'
+                    path='/data/local/tmp/atlas040-dialog-'+str(i)+'.xml'
                     phone('shell','uiautomator','dump',path,timeout=90)
                     body=phone('shell','cat',path,timeout=30)
                     (out/('dialog-'+str(i)+'.xml')).write_text(body)
