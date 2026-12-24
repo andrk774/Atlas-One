@@ -100,6 +100,13 @@ final class WifiSurvey {
         box.addView(map,-1,(int)(196*a.getResources().getDisplayMetrics().density));
         EditText label=new EditText(a);label.setHint("Например, у окна");label.setSingleLine();box.addView(label);
         TextView history=new TextView(a);history.setText(summary(samples));
+        Button channels=new Button(a);channels.setText("Каналы и перекрытия");box.addView(channels);
+        channels.setOnClickListener(v->{
+            WifiState current=WifiState.read(a);
+            String found=current.wifi?ChannelSurvey.read(a,current.mhz):"Подключитесь к Wi-Fi";
+            new FieldDialog(a).setTitle("Каналы · "+java.text.DateFormat.getTimeInstance().format(new Date()))
+                .setMessage(found).setPositiveButton("Готово",null).show();
+        });
         Button add=new Button(a);add.setText("Измерить здесь");box.addView(add);
         add.setOnClickListener(v->{
             String name=label.getText().toString().trim();
@@ -107,10 +114,23 @@ final class WifiSurvey {
             WifiState s=WifiState.read(a);if(!s.wifi||s.rssi>=0||s.rssi< -126){toast("Нет измерения Wi-Fi");return;}
             try{
                 samples.put(new JSONObject().put("label",name).put("time",System.currentTimeMillis()).put("x",xy[0]).put("y",xy[1])
-                    .put("signal",s.rssi).put("band",s.band()).put("mhz",s.mhz).put("seconds",duration.getAsLong()));
+                    .put("channels",ChannelSurvey.read(a,s.mhz)).put("signal",s.rssi).put("band",s.band()).put("mhz",s.mhz).put("seconds",duration.getAsLong()));
                 while(samples.length()>150)samples.remove(0);
                 prefs.edit().putString("points",samples.toString()).apply();history.setText(summary(samples));map.invalidate();
             }catch(JSONException err){toast("Ошибка сохранения точки");}
+        });
+        Button places=new Button(a);places.setText("Сравнить каналы по местам");box.addView(places);
+        places.setOnClickListener(v->{
+            if(samples.length()==0){toast("Добавьте пробу на карте");return;}
+            String[] names=new String[samples.length()];
+            for(int i=0;i<names.length;i++){
+                JSONObject item=samples.optJSONObject(names.length-1-i);
+                names[i]=item==null?"Нет данных":item.optString("label")+" · "+java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(item.optLong("time")));
+            }
+            new FieldDialog(a).setTitle("Замеры каналов").setItems(names,(d,i)->{
+                JSONObject item=samples.optJSONObject(names.length-1-i);
+                if(item!=null)new FieldDialog(a).setTitle(names[i]).setMessage(item.optString("channels","В старой пробе нет данных о каналах")).setPositiveButton("Готово",null).show();
+            }).show();
         });
         box.addView(history);ScrollView sc=new ScrollView(a);sc.addView(box);
         new FieldDialog(a).setTitle("Карта сигнала").setView(sc).setPositiveButton("Готово",null)

@@ -166,12 +166,15 @@ public class Main extends Desk{
             if(!Sources.known(url)){options.add("Файлы и проверка APK");options.add("Изменения с просмотренной версии");}
             boolean preview=prefs.getBoolean("preview"+url,false);
             if(url.startsWith("https://github.com/")&&!Sources.known(url))options.add(preview?"Только стабильные версии":"Учитывать предварительные версии");
+            int rules=options.size();
+            if(!Sources.known(url))options.add("Правила выбора APK");
             menu(url,options.toArray(new String[0]),k->{
+                if(k==rules){rules(url,()->list());return;}
                 if(k==0)work(()->History.refresh(prefs,url),r->{if(markRead(prefs,url,r[0]))show(r[0],r[1]);});
                 if(k==1)open(new Intent(Intent.ACTION_VIEW,Uri.parse(Sources.known(url)?url:url+(url.startsWith("https://gitlab.")?"/-/releases":"/releases"))));
                 if(k==2)confirm("Отписаться от "+url+"?",()->{synchronized(Main.class){
                     SharedPreferences.Editor edit=prefs.edit();
-                    for(String key:new String[]{"","new","alert","silent","skip","notes","time","error","etag","pending","preview"})edit.remove(key+url);
+                    for(String key:new String[]{"","new","alert","silent","skip","notes","time","error","etag","pending","preview","apk.rule."})edit.remove(key+url);
                     edit.apply();
                 }});
                 if(k==3){prefs.edit().putBoolean("silent"+url,!silent).apply();list();}
@@ -187,6 +190,21 @@ public class Main extends Desk{
         String path=Uri.parse(url).getLastPathSegment();
         return path!=null&&path.toLowerCase(Locale.ROOT).endsWith(".apk")&&name.toLowerCase(Locale.ROOT).endsWith(".apk");
     }
+    static final String[] FILTERS={"Показать всё","Скрыть debug и чужие ABI","Сначала universal, скрыть debug и чужие ABI","Скрыть debug, чужие и неизвестные ABI"};
+    void rules(String source,Runnable refresh){
+        int rule=prefs.getInt("apk.rule."+source,0);
+        new ru.tools.FieldDialog(this).setTitle("Правило для "+Uri.parse(source).getPath())
+            .setAdapter(new ru.tools.ChoiceList(FILTERS).selected(rule),(d,n)->{
+                prefs.edit().putInt("apk.rule."+source,n).apply();refresh.run();
+            }).show();
+    }
+    static String excluded(String name,int rank,int rule){
+        if(rule==0)return "";
+        if(java.util.regex.Pattern.compile("(?i)(^|[-_. ])(debug|test|unsigned|androidtest)([-_. ]|$)").matcher(name).find())return "тестовый или неподписанный APK";
+        if(rank==30)return "другая архитектура";
+        if(rule==3&&rank>10)return "архитектура неизвестна";
+        return "";
+    }
     void assets(String source,JSONObject release){
         boolean git=source.startsWith("https://github.");
         JSONObject gitlab=release.optJSONObject("assets");
@@ -197,18 +215,30 @@ public class Main extends Desk{
         String[] supported=android.os.Build.SUPPORTED_ABIS;
         List<Integer> order=new ArrayList<>();
         for(int n=0;n<list.length();n++)if(list.optJSONObject(n)!=null)order.add(n);
-        order.sort(Comparator.comparingInt(n->AbiChoice.rank(list.optJSONObject(n).optString("name",""),supported)));
+        int rule=prefs.getInt("apk.rule."+source,0);
+        StringBuilder skipped=new StringBuilder();
+        order.sort(Comparator.comparingInt(n->{
+            int rank=AbiChoice.rank(list.optJSONObject(n).optString("name",""),supported);
+            return rule==2&&rank==10?-1:rank;
+        }));
         for(int n:order){
             JSONObject item=list.optJSONObject(n);
             String url=item.optString(git?"browser_download_url":"url",""),name=item.optString("name","Файл");
             long size=item.optLong("size",-1);String sha=item.optString("digest","").replaceFirst("^sha256:","");
             if(!sha.matches("(?i)[0-9a-f]{64}"))sha="";
-            urls.add(url);names.add(name);sizes.add(size);hashes.add(sha);
             int rank=AbiChoice.rank(name,supported);
+            String reason=isApk(name,url)?excluded(name,rank,rule):"";
+            if(!reason.isEmpty()){skipped.append(name).append(" · ").append(reason).append('\n');continue;}
+            urls.add(url);names.add(name);sizes.add(size);hashes.add(sha);
             String hint=rank<10?"APK • соответствует архитектуре телефона "+supported[rank]:rank==10?"APK • универсальный для разных архитектур":rank==30?"APK • другая архитектура":"APK";
             titles.add((titles.isEmpty()&&rank<=10&&isApk(name,url)?"★ Рекомендуется • ":"")+(isApk(name,url)?hint:"Данные")+" • "+name+"\n"+(size<0?"Размер неизвестен":size+" Б"));
         }
+        int actions=titles.size();
+        titles.add("Правила выбора APK · "+FILTERS[rule]);
+        if(skipped.length()!=0)titles.add("Почему скрыты файлы · "+(order.size()-actions));
         menu(release.optString("tag_name")+" • "+android.os.Build.SUPPORTED_ABIS[0],titles.toArray(new String[0]),i->{
+            if(i==actions){rules(source,()->assets(source,release));return;}
+            if(i>actions){show("По имени файла • "+FILTERS[rule],skipped.toString());return;}
             String link=urls.get(i),name=names.get(i),sha=hashes.get(i);
             String msg="Предварительная оценка по имени. Устройство • "+java.util.Arrays.toString(supported)+" · Android API "+android.os.Build.VERSION.SDK_INT+". После загрузки проверим содержимое APK.\n"+source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
             if(AbiChoice.rank(name,supported)==30)msg+="\nИмя указывает на другую архитектуру. Проверим содержимое.";

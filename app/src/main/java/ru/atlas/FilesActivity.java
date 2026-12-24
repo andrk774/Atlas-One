@@ -25,7 +25,43 @@ public class FilesActivity extends ru.tools.BackActivity {
     boolean root,hidden,cut,asking,initial=true,searching;
     int order;
     TextView location,amount,path,tally,empty,back,header,storageAction;
-    LinearLayout footer,storage,main;
+    LinearLayout footer,storage,main,trail;
+    HorizontalScrollView route;
+    static List<File> parents(File base,File dir){
+        LinkedList<File> result=new LinkedList<>();
+        for(File f=dir;f!=null;f=f.getParentFile()){
+            result.addFirst(f);
+            if(f.equals(base))return result;
+        }
+        return Collections.singletonList(dir);
+    }
+    private File lastFolder,lastBase;
+    private boolean lastRoot;
+    void breadcrumbs(){
+        if(trail==null||dir.equals(lastFolder)&&base.equals(lastBase)&&lastRoot==root)return;
+        lastFolder=dir;lastBase=base;lastRoot=root;
+        trail.removeAllViews();
+        List<File> folders=parents(base,dir);
+        for(int k=0;k<folders.size();k++){
+            File f=folders.get(k);
+            if(k==1&&folders.size()>4){
+                TextView more=button("…",false,()->{
+                    String[] all=folders.stream().map(File::getPath).toArray(String[]::new);
+                    new ru.tools.FieldDialog(this).setTitle("Путь к папке").setItems(all,(d,i)->go(folders.get(i))).show();
+                });
+                more.setContentDescription("Все уровни пути");trail.addView(more);k=folders.size()-3;continue;
+            }
+            if(k!=0)trail.addView(text(" › ",18,DIM));
+            String label=k==0?(f.equals(local)?"Мои файлы":root?"/":f.equals(primaryStorage())?"Телефон":f.getName()):f.getName();
+            TextView crumb=text(label,15,k==folders.size()-1?WHITE:ACCENT);
+            crumb.setPadding(dp(8),0,dp(8),0);crumb.setMinHeight(dp(48));crumb.setMinWidth(dp(48));
+            crumb.setMaxWidth(dp(175));crumb.setSingleLine();crumb.setEllipsize(TextUtils.TruncateAt.END);
+            crumb.setContentDescription(f.getPath());crumb.setFocusable(true);
+            crumb.setOnClickListener(v->{if(f.equals(dir))places();else go(f);});
+            trail.addView(crumb);
+        }
+        route.post(()->route.scrollTo(trail.getWidth(),0));
+    }
     ProgressBar used;
     ListView list;
     BaseAdapter adapter;
@@ -247,7 +283,8 @@ public class FilesActivity extends ru.tools.BackActivity {
         commands.addView(storage,FULL,AUTO);gap(main,7);
         LinearLayout nav=box(true);
         back=button("↑",false,this::up);back.setTextSize(21);back.setContentDescription("На уровень вверх");nav.addView(back);gap(nav,10);
-        path=text("",15,WHITE);path.setSingleLine();path.setEllipsize(TextUtils.TruncateAt.START);flex(nav,path);path.setMinHeight(dp(48));path.setFocusable(true);path.setOnClickListener(v->places());
+        path=text("",15,WHITE);path.setSingleLine();path.setEllipsize(TextUtils.TruncateAt.START);route=new HorizontalScrollView(this);route.setHorizontalScrollBarEnabled(false);
+        trail=box(true);route.addView(trail);flex(nav,route);
         TextView actionsMenu=button("⋯",false,this::viewOptions);actionsMenu.setContentDescription("Параметры отображения");nav.addView(actionsMenu);main.addView(nav,FULL,AUTO);
         tally=text("",13,DIM);main.addView(tally,FULL,dp(34));
         FrameLayout body=new FrameLayout(this);list=new ListView(this);list.setDivider(new ColorDrawable(palette.edge));list.setDividerHeight(1);
@@ -410,7 +447,7 @@ public class FilesActivity extends ru.tools.BackActivity {
         used.setProgress(total>0?(int)(100*(total-free)/total):0);
         storageAction.setText(root?"Выйти":!granted()?"Доступ":"Сменить");
         storageAction.setOnClickListener(v->{if(root)exitRoot();else if(!granted())permission();else places();});
-        path.setText(dir.equals(local)?"Мои файлы":dir.getPath());
+        path.setText(dir.equals(local)?"Мои файлы":dir.getPath());breadcrumbs();
         tally.setText(!selected.isEmpty()?"Выбрано • "+selected.size():(searching?"Найдено":"Объекты")+"   "+files.size());
         empty.setText(searching?"Ничего не найдено":base.equals(local)?"Здесь пока пусто\n\nИмпортируйте файл или откройте\nпамять устройства через «Доступ»":"В папке пока пусто");
         empty.setVisibility(files.isEmpty()?View.VISIBLE:View.GONE);((View)empty.getParent()).setVisibility(empty.getVisibility());

@@ -150,6 +150,7 @@ public final class LightActivity extends Screen {
         LinearLayout tempo=box(false);pad(tempo,12,6);rate=metric(tempo,"Скорость");speed=slider(tempo,1,100,n->preview(scene.rate(n)));
         speedLine=tempo;list.addView(tempo,FULL,AUTO);
         row("Умный дом  ·  Home Assistant и MQTT","home",()->startActivity(new android.content.Intent(this,ru.atlas.one.Hub.class).putExtra("home",true)));
+        row("Зоны ленты WLED","zones",()->new LightZones(this).open());
         row("Мои сцены","saved",tools::favorites);
         row("Вернуть считанное состояние WLED","undo",this::restore);
         gentleSwitch=row("Плавный свет","gentle",this::toggleGentle);

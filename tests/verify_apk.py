@@ -110,7 +110,10 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='40' versionName='0.35.1-preview'" in badging
+    assert "versionCode='41' versionName='0.36-preview'" in badging
+    assert {"ru.tools.FieldDialog$SearchChoices","ru.volna.QueueEditor","ru.volna.Silence",
+            "ru.atlas.one.ChannelSurvey","ru.volna.LightZones","ru.most.Nearby"} <= classes
+    print("0.36 feature classes and math assets OK")
     assert {"ru.unity.BuildInventory","ru.torrent.MobileBudget","ru.torrent.QueueForecast","ru.atlas.one.RuleResult","ru.marshrut.TripBundle","ru.fraza.SourceLinks","ru.volna.LightBatch"} <= classes
     assert {'ru.atlas.one.JavaCenter','ru.atlas.one.JavaSandbox','ru.atlas.one.PocketVM','org.objectweb.asm.tree.ClassNode'} <= classes
     assert {"ru.atlas.one."+k for k in ("DocumentsPage","SheetPage","RulesPage","RuleJob")}<=classes

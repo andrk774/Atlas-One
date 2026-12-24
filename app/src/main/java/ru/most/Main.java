@@ -62,7 +62,9 @@ public class Main extends Desk {
     String summary(){
         return sending?"Идёт передача. Код подключения показан на главном экране.":info.getText().toString();
     }
-    void joinPrompt(){
+    private Nearby nearby;
+    void joinPrompt(){joinPrompt("");}
+    void joinPrompt(String endpoint){
         if(busy||sending){say("Сначала завершите текущую передачу");return;}
         if(isFinishing()||isDestroyed())return;
         android.widget.EditText field=new android.widget.EditText(this);
@@ -70,10 +72,13 @@ public class Main extends Desk {
         field.setHint("Адрес, отпечаток и PIN через пробел");
         field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 |android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        if(!endpoint.isEmpty()){
+            field.setText(endpoint+" ");field.setSelection(field.length());
+        }
         field.setMaxLines(5);field.setSaveEnabled(false);
         field.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
         field.setImeOptions(field.getImeOptions()|android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        AlertDialog dialog=new ru.tools.FieldDialog(this).setTitle("Подключение").setView(field)
+        AlertDialog dialog=new ru.tools.FieldDialog(this).setTitle(endpoint.isEmpty()?"Подключение":"Введите отпечаток и PIN с экрана отправителя").setView(field)
             .setNeutralButton("Тест 2 МиБ",null).setNegativeButton("Отмена",null).setPositiveButton("Принять",null).create();
         dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnDismissListener(d->field.getText().clear());
@@ -110,6 +115,8 @@ public class Main extends Desk {
         key(ru.atlas.one.R.drawable.drop_up,"Отправить файлы",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),1));
         key(ru.atlas.one.R.drawable.bt_folder,"Отправить папку",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),2));
         key(ru.atlas.one.R.drawable.drop_download,"Принять или продолжить",this::joinPrompt);
+        nearby=new Nearby(this);
+        key(ru.atlas.one.R.drawable.atlas_wifi,"Устройства рядом · поиск или видимость",nearby::open);
         key(ru.atlas.one.R.drawable.bt_pause,"Остановить передачу",this::close);
         key(ru.atlas.one.R.drawable.bt_clock,"Новый код для прежнего ZIP",()->{
             if(busy||sending){say("Сначала остановите текущую передачу");return;}
@@ -439,8 +446,9 @@ public class Main extends Desk {
                 String request=line(in);
                 boolean probe=request.equals("GET /"+pin+"/probe HTTP/1.1");
                 if(!probe&&!request.equals("GET /"+pin+" HTTP/1.1")){failed++;out.write("HTTP/1.1 401 Unauthorized\r\n\r\n".getBytes("US-ASCII"));out.flush();continue;}
-                long off=0;String tag="";
+                long off=0;String tag="";boolean preview=false;
                 for(int k=0;k<20;k++){String l=line(in);if(l.isEmpty())break;
+                    if(l.equals("Atlas-Preview: 1"))preview=true;
                     if(l.startsWith("Range: bytes="))off=Long.parseLong(l.substring(13,l.length()-1));
                     if(l.startsWith("If-Range: "))tag=l.substring(10);
                 }
@@ -474,7 +482,13 @@ public class Main extends Desk {
                 long count=pack.length()-off;
                 String range=off==0?"":"Content-Range: "+Transfer.range(off,count)+"\r\n";
                 String response="HTTP/1.1 "+(off==0?"200 OK":"206 Partial Content")+"\r\nContent-Length: "+count+"\r\n"+range+"ETag: "+hash+"\r\nConnection: close\r\n\r\n";
+                byte[] listing=preview?Nearby.summary(pack):null;
+                if(preview)response=response.replace("Connection: close","Atlas-Preview: "+listing.length+"\r\nConnection: close");
                 out.write(response.getBytes("US-ASCII"));
+                if(preview){
+                    out.write(listing);out.flush();sock.setSoTimeout(60000);
+                    if(!"ACCEPT".equals(line(in)))continue;
+                }
                 try(FileInputStream src=new FileInputStream(pack)){src.getChannel().position(off);Transfer.copy(src,out,count,off,()->job!=transferId,meter(job,"Отправка"));}out.flush();
                 if(job==transferId)receipt(pack,hash,"Отправлено");
                 runOnUiThread(()->{if(server==listener){showPairing("Отправлено • "+pack.length()+" байт\n"+address);say("Передано");}});
@@ -530,14 +544,15 @@ public class Main extends Desk {
                     synchronized(this){if(job!=transferId)return false;active=s;}
                     s.connect(new InetSocketAddress(host[0],Integer.parseInt(host[1])),9000);s.setSoTimeout(60000);s.startHandshake();
                     long start=replace||probe?0:pendingZip.length();
-                    String req="GET /"+args[2]+(probe?"/probe":"")+" HTTP/1.1\r\nHost: "+args[0]+"\r\nRange: bytes="+start+"-\r\nIf-Range: "+pendingTag+"\r\n\r\n";
+                    String req="GET /"+args[2]+(probe?"/probe":"")+" HTTP/1.1\r\nHost: "+args[0]+"\r\nRange: bytes="+start+"-\r\nIf-Range: "+pendingTag+"\r\nAtlas-Preview: 1\r\n\r\n";
                     s.getOutputStream().write(req.getBytes("US-ASCII"));InputStream in=s.getInputStream();
-                    String status=line(in),tag="",range=null;long count=-1,archiveSize=-1;
+                    String status=line(in),tag="",range=null;long count=-1,archiveSize=-1;int previewSize=0;
                     if(status.startsWith("HTTP/1.1 403 "))throw new IOException("Владелец отклонил запрос. Попросите разрешение на повтор.");
                     if(status.startsWith("HTTP/1.1 408 "))throw new IOException("Время подтверждения истекло. Повторите запрос.");
                     if(status.startsWith("HTTP/1.1 401 "))throw new IOException("Приглашение недействительно. Запросите новое.");
                     for(int k=0;k<20;k++){String l=line(in);if(l.isEmpty())break;
                         if(l.startsWith("Content-Length: "))count=Long.parseLong(l.substring(16));
+                        if(l.startsWith("Atlas-Preview: "))previewSize=Integer.parseInt(l.substring(15));
                         if(l.startsWith("Atlas-Size: "))archiveSize=Long.parseLong(l.substring(12));
                         if(l.startsWith("ETag: "))tag=l.substring(6);
                         if(l.startsWith("Content-Range: "))range=l.substring(15);
@@ -558,6 +573,15 @@ public class Main extends Desk {
                     if(!append&&!status.startsWith("HTTP/1.1 200 ")||count<0||count>getFilesDir().getUsableSpace()-16000000||!tag.matches("[a-f0-9]{64}"))throw new IOException("Ошибка данных или мало места");
                     if(!append&&start>0)return false;
                     if(job!=transferId)return false;
+                    if(previewSize!=0){
+                        if(previewSize<1||previewSize>65536)throw new IOException("Повреждённое описание");
+                        byte[] preview=new byte[previewSize];new DataInputStream(in).readFully(preview);
+                        String offer=new String(preview,"UTF-8").replaceAll("[\\p{Cf}]","");
+                        boolean ok=approveOffer(job,args[0],offer);
+                        s.getOutputStream().write((ok?"ACCEPT\r\n":"CANCEL\r\n").getBytes("US-ASCII"));
+                        s.getOutputStream().flush();
+                        if(!ok){status(job,"Приём отменён");throw new IOException("Приём отменён или время ожидания истекло");}
+                    }
                     File target=pendingZip;
                     {
                         try(FileOutputStream out=new FileOutputStream(target,append)){
@@ -584,12 +608,32 @@ public class Main extends Desk {
             if(!done){info.setText("Копия изменилась или нет подтверждённой контрольной точки");
                 confirm("Предыдущая загрузка останется на устройстве до подтверждения. Начать заново и заменить временную копию?",()->{if(job==transferId&&!busy&&!sending)receive(value,true);});return;}
             info.setText("SHA-256 архива совпадает · "+partial.length()+" байт\n"+get("tag"));
-            menu("Получено",new String[]{"Сравнить с папкой и извлечь","Сохранить ZIP"},k->{
+            AlertDialog result=new ru.tools.FieldDialog(this).setTitle("Получено · SHA-256 совпадает")
+                .setItems(new String[]{"Сравнить с папкой и извлечь","Сохранить ZIP"},(dialog,k)->{
                 if(k==0)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),4);
                 else save("Most.zip","application/zip",3);
-            });});
+            }).show();
+            android.widget.TextView heading=result.findViewById(ru.atlas.one.R.id.field_title);
+            if(heading!=null)ru.tools.StudioUI.success(heading);
+        });
     }
+    boolean approveOffer(int job,String host,String listing)throws InterruptedException{
+        Approval choice=new Approval(job);
+        runOnUiThread(()->{
+            if(isDestroyed()||isFinishing()||job!=transferId||isChangingConfigurations()||!getWindow().getDecorView().isShown()){choice.revoke();return;}
+            decision=choice;
+            pending=new ru.tools.FieldDialog(this).setTitle("Отправитель · "+host).setMessage(listing)
+                .setPositiveButton("Принять",(d,n)->choice.approve(transferId))
+                .setNegativeButton("Отмена",(d,n)->choice.revoke()).setOnCancelListener(d->choice.revoke()).show();
+        });
+        boolean accepted=choice.gate.await(45,TimeUnit.SECONDS)&&choice.accepted(transferId);
+        choice.revoke();
+        runOnUiThread(()->{if(decision==choice){decision=null;if(pending!=null)pending.dismiss();pending=null;}});
+        return accepted&&job==transferId;
+    }
+    @Override protected void onStop(){if(nearby!=null)nearby.stop();super.onStop();}
     synchronized void close(){
+        if(nearby!=null)nearby.stop();
         transferId++;sending=false;
         timer.removeCallbacks(expire);
         try{if(server!=null)server.close();}catch(IOException ignored){}

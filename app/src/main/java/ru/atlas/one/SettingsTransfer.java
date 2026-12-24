@@ -192,7 +192,7 @@ public final class SettingsTransfer extends SheetPage {
             }catch(Exception bad){return false;}
         }
         if(!RuleJob.allowed(key))return false;
-        if(key.equals("theme"))return Arrays.asList("Светлая","Тёмная","AMOLED","Системная").contains(value);
+        if(key.equals("theme"))return Arrays.asList("Светлая","Тёмная","AMOLED","Системная","Сумерки").contains(value);
         if(key.equals("order")){
             if(!(value instanceof String)||value.toString().length()>1024)return false;
             if(value.equals(""))return true;
@@ -210,8 +210,8 @@ public final class SettingsTransfer extends SheetPage {
             return !folder.isEmpty()&&folder.length()<=32&&folder.equals(folder.trim())&&
                 folder.chars().noneMatch(Character::isISOControl);
         }
-        if(key.startsWith("color."))return value instanceof Integer&&((Integer)value>>>24)==255;
-        return value instanceof Integer&&(Integer)value>=0&&(Integer)value<=(key.equals("columns")?6:key.equals("motion")?2:3);
+        if(key.equals("accentSeed")||key.startsWith("color."))return value instanceof Integer&&((Integer)value>>>24)==255;
+        return value instanceof Integer&&(Integer)value>=0&&(Integer)value<=(key.equals("columns")?6:key.equals("accent")?5:key.equals("motion")?2:3);
     }
     private static void validateRules(JSONObject group)throws IOException{
         for(int slot=0;slot<Sequences.MAX;slot++){

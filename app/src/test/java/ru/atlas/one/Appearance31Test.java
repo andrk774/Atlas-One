@@ -76,6 +76,14 @@ public class Appearance31Test {
     @Test public void light()throws Exception{pages("Светлая","day-");}
     @Test public void dark()throws Exception{pages("Тёмная","night-");}
     @Test public void oled()throws Exception{pages("AMOLED","oled-");}
+    @Test public void dusk36()throws Exception{
+        theme("Сумерки");
+        RuntimeEnvironment.getApplication().getSharedPreferences(OnePalette.PREFS,0).edit()
+            .putInt("accent",5).putInt("accentSeed",0xffb4a4ff).apply();
+        screen(Dashboard.class,"dusk36-home",392,820);
+        screen(ru.most.Main.class,"dusk36-nearby",392,820);
+        screen(ru.volna.LightActivity.class,"dusk36-light",392,820);
+    }
     @Test public void accents(){
         for(String mode:new String[]{"Тёмная","Светлая","AMOLED"}){
             theme(mode);

@@ -48,6 +48,32 @@ public final class StudioUI {
         v.setAlpha(.4f);v.setTranslationY(10*v.getResources().getDisplayMetrics().density);
         v.animate().alpha(1).translationY(0).setDuration(slow?345:205).setInterpolator(new android.view.animation.PathInterpolator(.2f,0,.12f,1)).start();
     }
+    /** Draw the check only after the verified archive has been published. */
+    public static void success(TextView target){
+        final int size=Math.round(30*target.getResources().getDisplayMetrics().density);
+        final int ink=new ru.atlas.one.OnePalette(target.getContext()).accent;
+        Drawable check=new Drawable(){
+            final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            public void draw(Canvas canvas){
+                Rect area=getBounds();
+                canvas.save();canvas.translate(area.left,area.top);canvas.scale(area.width()/30f,area.height()/30f);
+                paint.setColor(ink);paint.setStrokeWidth(2.7f);paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
+                Path full=new Path();full.moveTo(4,15);full.lineTo(12,23);full.lineTo(26,7);
+                PathMeasure measure=new PathMeasure(full,false);Path part=new Path();
+                measure.getSegment(0,measure.getLength()*getLevel()/10000f,part,true);canvas.drawPath(part,paint);
+                canvas.restore();
+            }
+            protected boolean onLevelChange(int value){invalidateSelf();return true;}
+            public void setAlpha(int alpha){paint.setAlpha(alpha);}
+            public void setColorFilter(ColorFilter filter){paint.setColorFilter(filter);}
+            @SuppressWarnings("deprecation") public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+        };
+        check.setBounds(0,0,size,size);target.setCompoundDrawablesRelative(check,null,null,null);
+        if(motion(target.getContext()))android.animation.ObjectAnimator.ofInt(check,"level",0,10000).setDuration(330).start();
+        else check.setLevel(10000);
+        target.postDelayed(()->{if(target.getCompoundDrawablesRelative()[0]==check)target.setCompoundDrawablesRelative(null,null,null,null);},2600);
+    }
     public static void menu(Activity a,String title,String[] labels,IntConsumer action){
         if(a.isFinishing()||a.isDestroyed())return;
         if(labels.length==0){Toast.makeText(a,"Пока пусто",Toast.LENGTH_SHORT).show();return;}

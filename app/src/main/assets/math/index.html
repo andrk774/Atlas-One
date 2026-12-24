@@ -27,6 +27,16 @@
  <textarea id="expr" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Выражение или система" maxlength="360" placeholder="Введите пример">x² − 3x − 4 = 0</textarea>
  <div id="limits" hidden><label><span id="limitLabel">Точка</span><input id="lower" value="0" maxlength="30"></label><label id="upperBox">До<input id="upper" value="2" maxlength="30"></label></div>
  <div id="symbols"></div>
+ <div class="structures" role="group" aria-label="Вставка формул">
+  <button id="fraction">Дробь</button><button id="power">Степень</button>
+  <button id="radical">Корень</button><button id="systemEq">Система</button>
+ </div>
+ <div id="parts" hidden>
+  <div class="bar"><b id="partTitle">Дробь</b><button id="cancelPart" class="minor">Закрыть</button></div>
+  <div id="slots"><input id="topPart" maxlength="150" autocomplete="off" spellcheck="false"><input id="bottomPart" maxlength="150" autocomplete="off" spellcheck="false"></div>
+  <div class="bar"><small id="partHint" role="status"></small><button id="usePart" class="primary">Вставить</button></div>
+ </div>
+ <div id="typeset" class="formula" hidden></div>
  <div class="bar submit"><button id="keys" aria-expanded="false"><svg><use href="#calc"/></svg>Клавиши</button><button class="primary" id="solve">Решить <span>→</span></button></div>
  <div id="pad" hidden></div>
 </div>
@@ -61,8 +71,14 @@
   <div id="methods"></div>
  </div>
  <section id="plot" hidden class="card">
-  <div class="bar"><h2>График</h2><div class="bar"><button aria-label="Уменьшить" id="minus">−</button><button aria-label="Центрировать" id="center">Сброс</button><button id="plus" aria-label="Увеличить">+</button></div></div>
+  <div class="bar"><h2>График</h2><div class="bar"><button aria-label="Уменьшить" id="minus">−</button><button aria-label="Центрировать" id="center">Центр</button><button id="plus" aria-label="Увеличить">+</button></div></div>
   <p id="function"></p>
+  <div id="parameters" hidden>
+   <div class="bar"><strong>y = a · f(x) + c</strong><button id="defaultParams">Сбросить</button></div>
+   <label><output id="scaleOut" for="scale">a = 1</output><input type="range" id="scale" min="-4" max="4" step="0.25" value="1"></label>
+   <label><output id="offsetOut" for="offset">c = 0</output><input type="range" id="offset" min="-10" max="10" step="0.25" value="0"></label>
+   <p id="roots" aria-live="polite"></p>
+  </div>
   <canvas id="graph" width="700" height="440" aria-label="График функции"></canvas>
   <div id="coords"></div>
   <div class="bar"><label for="point">При x =</label><input id="point" type="text" inputmode="decimal" value="1" maxlength="24"><button id="evaluate">Найти y</button></div>

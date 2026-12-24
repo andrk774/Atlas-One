@@ -109,24 +109,16 @@ final class Controls {
         if(wrap)return Math.floorMod(next,size);
         return next<0||next>=size?-1:next;
     }
+    void persistQueue(){
+        index=urls.indexOf(p.uri.toString());
+        JSONArray saved=new JSONArray();
+        for(JSONArray row:entries)saved.put(row);
+        p.prefs().edit().putString("queue",saved.toString()).apply();
+    }
     void editQueue(){
         if(p.hidden||p.kids())return;
         if(urls.isEmpty()){p.hint("Очередь пуста");return;}
-        String[] labels=new String[urls.size()];
-        for(int i=0;i<urls.size();i++)labels[i]=(i==index?"▶  ":"")+titles.get(i);
-        p.choose("Очередь • "+labels.length,labels,k->p.choose(labels[k],new String[]{"Воспроизвести","Следующим","Убрать из очереди"},what->{
-            if(p.kids()||k>=urls.size())return;
-            if(what==0){if(k!=index)go(k);return;}
-            if(what==1&&k==index){editQueue();return;}
-            String url=urls.remove(k),title=titles.remove(k);
-            JSONArray entry=entries.remove(k);
-            index=urls.indexOf(p.uri.toString());
-            if(what==1){urls.add(index+1,url);titles.add(index+1,title);entries.add(index+1,entry);}
-            JSONArray saved=new JSONArray();
-            for(JSONArray row:entries)saved.put(row);
-            p.prefs().edit().putString("queue",saved.toString()).apply();
-            editQueue();
-        }));
+        new QueueEditor(this).show();
     }
     void next(int step,boolean wrap){
         int n=destination(index,urls.size(),step,wrap);

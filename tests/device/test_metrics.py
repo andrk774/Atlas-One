@@ -21,8 +21,8 @@ class ActiveMetricsTest(unittest.TestCase):
     def test_page_size(self):
         import hardware
         for page,sha in [('4096','aa'),('16384','bb')]:
-            with self.assertRaises(ValueError):hardware.check(page,'arm64-v8a','0.35.1-preview',[sha],'aa')
-        self.assertEqual(16384,hardware.check('16384','arm64-v8a','0.35.1-preview',['aa'],'aa')['page_bytes'])
+            with self.assertRaises(ValueError):hardware.check(page,'arm64-v8a','0.36-preview',[sha],'aa')
+        self.assertEqual(16384,hardware.check('16384','arm64-v8a','0.36-preview',['aa'],'aa')['page_bytes'])
     def test_frame_gaps(self):
         from frame_compare import describe
         r=describe([0,.04,.08,.16,.2],25)

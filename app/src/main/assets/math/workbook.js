@@ -3,7 +3,7 @@
 const M=window.AtlasMath,$=id=>document.getElementById(id),expr=$('expr'),root=document.documentElement;
 const native=location.hostname==='math.atlas.invalid';
 const dayMode=location.hash.slice(1);
-if(['night','amoled'].includes(dayMode))root.className=dayMode;
+if(['night','amoled','dusk'].includes(dayMode))root.className=dayMode==='dusk'?'night dusk':dayMode;
 const storage={
  read(k,alt){try{let v=localStorage.getItem('workbook.1.'+k);return v===null?alt:JSON.parse(v)}catch(e){return alt}},
  put(k,v){try{localStorage.setItem('workbook.1.'+k,JSON.stringify(v));return true}catch(e){return false}}
@@ -20,6 +20,7 @@ function status(msg,ok=false){
 window.workbookBack=function(){
  if(!$('shade').hidden)close();
  else if(!$('capture').hidden)closeImage();
+ else if(!$('parts').hidden)show('parts',false);
  else if(!$('pad').hidden){show('pad',false);$('keys').setAttribute('aria-expanded','false')}
  else if(page!=='desk')go('desk');
  else return false;
@@ -95,13 +96,94 @@ function go(id){
   showResult(previous.r,previous.s,false);
   if(previous.method)$('methods').children[previous.method].click();
   step=previous.step;paintSteps();
-  if(current.graph&&previous.graph){graph=previous.graph;$('point').value=previous.point;drawGraph()}
+  if(current.graph&&previous.graph){graph=previous.graph;syncParams();$('point').value=previous.point;drawGraph()}
  }
  window.scrollTo(0,0)
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 click('back',()=>{if(!$('capture').hidden)closeImage();else if(page!=='desk')go('desk');else if(native)location.href='atlasmath://back';else if(history.length>1)history.back();else go('desk')});
+// Render only parsed trees, never insert untrusted markup.
+function notation(node,depth=0){
+ if(depth>18)throw Error();
+ const o=node.op,container=el('div');container.style.display='inline';
+ const child=v=>notation(v,depth+1),wrap=v=>{container.append('(',child(v),')')};
+ if(!node.a)return document.createTextNode(o==='n'?M.fmt(node.n):o==='pi'?'π':o);
+ if(o==='/'){
+  let frac=el('div',null,'fraction');
+  for(let x of [node.a,node.b]){let cell=el('div');cell.appendChild(child(x));frac.appendChild(cell)}
+  return frac
+ }
+ if(o==='sqrt'){
+  let inside=el('div',null,'radicand');inside.appendChild(child(node.a));container.append('√',inside)
+ }else if(o==='^'){
+  if(node.a.b||['neg','pos'].includes(node.a.op))wrap(node.a);else container.appendChild(child(node.a));
+  let power=el('sup');power.appendChild(child(node.b));container.appendChild(power)
+ }else if(node.b){
+  let group=['+','-'];
+  if(o==='*'&&group.includes(node.a.op))wrap(node.a);else container.appendChild(child(node.a));
+  container.append(o==='*'?' · ':o==='-'?' − ':' + ');
+  if((o!=='+'&&group.includes(node.b.op))||['neg','pos'].includes(node.b.op))wrap(node.b);else container.appendChild(child(node.b))
+ }else if(o==='neg'||o==='pos'){
+  container.append(o==='neg'?'−':'+');if(node.a.b)wrap(node.a);else container.appendChild(child(node.a))
+ }else if(['!','°','%'].includes(o)){
+  if(node.a.b||['neg','pos'].includes(node.a.op))wrap(node.a);else container.appendChild(child(node.a));
+  container.append(o)
+ }else{container.append(o);wrap(node.a)}
+ return container
+}
+function typeset(str){
+ if(typeof str!=='string'||str.length>360||!/[\/÷^²³√\n]|sqrt/.test(str))return null;
+ try{
+  const lines=str.trim().split(/\n|;/);
+  let panel=el('div',null,'formula'),group=el('div',null,lines.length>1?'equations':'');
+  for(let line of lines){
+   let row=el('div');
+   if(!line.trim())continue;
+   for(let part of line.split(/(=|≈|≤|≥)/)){
+    if(['=','≈','≤','≥'].includes(part))row.append(' '+part+' ');
+    else row.appendChild(notation(M.parse(part.trim())))
+   }
+   group.appendChild(row)
+  }
+  panel.appendChild(group);panel.setAttribute('aria-label',str);return panel
+ }catch(e){return null}
+}
+let piece=null;
+function structure(kind){
+ const labels={fraction:['Дробь','Числитель','Знаменатель','fracEdit'],power:['Степень','Основание','Показатель','powEdit'],
+ radical:['Квадратный корень','Выражение под корнем','','radEdit'],systemEq:['Два уравнения','x + y = 7','x − y = 1','sysEdit']}[kind];
+ const start=expr.selectionStart,end=expr.selectionEnd;
+ piece={kind,start,end,old:expr.value};
+ $('partTitle').textContent=labels[0];$('slots').className=labels[3];$('partHint').textContent='';
+ let selected=expr.value.slice(start,end),lines=selected.split(/\n|;/);
+ for(let i=0;i<2;i++){
+  let field=$(i?'bottomPart':'topPart');field.placeholder=labels[i+1];field.setAttribute('aria-label',labels[i+1]);
+  field.value=kind==='systemEq'?lines[i]||'':i?'':selected
+ }
+ show('bottomPart',kind!=='radical');show('parts');$('topPart').focus()
+}
+for(let kind of ['fraction','power','radical','systemEq'])click(kind,()=>structure(kind));
+click('cancelPart',()=>{show('parts',false);expr.focus()});
+click('usePart',()=>{
+ if(!piece)return;
+ let {kind,start,end,old}=piece,a=$('topPart').value.trim(),b=$('bottomPart').value.trim();
+ try{
+  if(expr.value!==old)M.fail('Выберите место вставки ещё раз.');
+  if(!a||(!b&&kind!=='radical'))M.fail('Заполните поля.');
+  if(kind==='systemEq'){
+   if([a,b].some(s=>s.split('=').length!==2))M.fail('Введите два равенства.');
+   for(let text of [a,b])text.split('=').forEach(x=>M.parse(x));
+  }else{M.parse(a);if(kind!=='radical')M.parse(b)}
+  let v=kind==='systemEq'?a+'\n'+b:kind==='radical'?'sqrt('+a+')':kind==='power'?'('+a+')^('+b+')':'(('+a+')/('+b+'))';
+  if(old.length+v.length+start-end>360)M.fail('Максимум 360 знаков.');
+  expr.value=old.slice(0,start)+v+old.slice(end);expr.setSelectionRange(start+v.length,start+v.length);
+  show('parts',false);expr.oninput();expr.focus()
+ }catch(e){$('partHint').textContent=e.message}
+});
 function editor(){
+ show('parts',false);
+ let preview=typeset(expr.value),holder=clear('typeset');show('typeset',!!preview);
+ if(preview)holder.appendChild(preview.firstChild);
  expr.style.height='auto';expr.style.height=Math.min(230,Math.max(65,expr.scrollHeight+2))+'px'
 }
 function unit(){
@@ -194,7 +276,7 @@ function paintSteps(){
  arr.forEach(([title,body],i)=>{
   if(step!==-1&&step!==i)return;
   let row=el('div',null,'step'),desc=el('div');row.appendChild(el('b',i+1));
-  desc.appendChild(el('span',title));desc.appendChild(el('strong',pretty(body)));explainStep(desc,title);row.appendChild(desc);box.appendChild(row)
+  desc.appendChild(el('span',title));desc.appendChild(el('strong',pretty(body)));let formula=typeset(body);if(formula)desc.appendChild(formula);explainStep(desc,title);row.appendChild(desc);box.appendChild(row)
  });
  show('player',step!==-1);$('prev').disabled=step===0;$('next').textContent=step===arr.length-1?'Готово':'Дальше';
  $('play').textContent=step===-1?'▷ Разбор':(step+1)+' из '+arr.length;
@@ -288,7 +370,7 @@ const cv=$('graph');
 function plot(src,degrees){
  const tree=M.parse(src);
  $('point').value='1';
- graph={tree,degrees,span:degrees&&['sin','cos','tan','cot'].some(o=>M.has(tree,o))?400:14,x:0,y:0,trace:null,ratio:1};
+ graph={tree,base:tree,src,a:1,c:0,degrees,span:degrees&&['sin','cos','tan','cot'].some(o=>M.has(tree,o))?400:14,x:0,y:0,trace:null,ratio:1};
  if(graph.span===400)graph.ratio=65;
  try{
   let p=M.reduce(M.poly(tree,degrees));
@@ -302,10 +384,42 @@ function plot(src,degrees){
   }
  }catch(e){}
  
- $('function').textContent=(currentSpec.op==='diff'?'Исходная функция · ':'')+'y = '+pretty(src);
+ show('parameters',currentSpec.op==='graph');
+ syncParams();
  $('coords').textContent='Коснитесь графика, чтобы увидеть координаты.';
  drawGraph()
 }
+function syncParams(){
+ let g=graph;
+ $('scale').value=g.a;$('offset').value=g.c;
+ $('scaleOut').textContent='a = '+M.fmt(g.a);$('offsetOut').textContent='c = '+M.fmt(g.c);
+ $('function').textContent=(currentSpec.op==='diff'?'Исходная функция · ':'')+($('parameters').hidden?'y':'f(x)')+' = '+pretty(g.src);
+ let msg='Для точного значения введите x.';
+ try{
+  let p=M.reduce(M.poly(g.tree,g.degrees)),a=p[2],b=p[1],c=p[0];
+  if(p.length===3&&a){
+   let d=b*b-4*a*c;
+   if(!Number.isFinite(d))throw Error();
+   if(d<0)msg='Нет действительных корней';
+   else if(d===0)msg='Один корень · x = '+M.fmt(-b/(2*a));
+   else{
+    let q=-.5*(b+(b<0?-1:1)*Math.sqrt(d));
+    msg='Два корня · '+[q/a,c/q].sort((u,v)=>u-v).map(x=>M.fmt(x)).join(' и ')
+   }
+  }else if(p.length===2&&b)msg='Один корень · x = '+M.fmt(-c/b);
+  else if(p.length===1)msg=c===0?'Любое действительное x':'Нет корней'
+ }catch(e){}
+ $('roots').textContent=msg
+}
+function adjust(){
+ if(!graph||$('parameters').hidden)return;
+ const a=Number($('scale').value),c=Number($('offset').value);
+ graph.a=a;graph.c=c;
+ graph.tree={op:'+',a:{op:'*',a:{op:'n',n:a},b:graph.base},b:{op:'n',n:c}};
+ syncParams();refresh()
+}
+$('scale').oninput=adjust;$('offset').oninput=adjust;
+click('defaultParams',()=>{$('scale').value=1;$('offset').value=0;adjust()});
 function drawGraph(){
  if(!graph||$('plot').hidden)return;
  const W=Math.max(120,cv.clientWidth),H=Math.max(100,cv.clientHeight),d=Math.min(2,devicePixelRatio||1);
@@ -362,7 +476,7 @@ function drawGraph(){
 function refresh(){cancelAnimationFrame(raf);raf=requestAnimationFrame(drawGraph)}
 function zoom(k){if(!graph)return;graph.span=Math.max(.005,Math.min(10000,graph.span*k));refresh()}
 click('plus',()=>zoom(.65));click('minus',()=>zoom(1/.65));
-click('center',()=>{let r=currentSpec;plot(current.graph,r.op==='calc'||r.op==='graph'?r.deg:false)});
+click('center',()=>{let r=currentSpec,{a,c}=graph;plot(current.graph,r.op==='calc'||r.op==='graph'?r.deg:false);$('scale').value=a;$('offset').value=c;adjust()});
 click('evaluate',()=>{
  try{
   let x=M.val(M.parse($('point').value),{},graph.degrees);

@@ -17,6 +17,7 @@ public class Player extends Screen {
     Extras extra=new Extras(this);Voice voice;LibVLC engine;
     Audio audio;
     Controls panel;
+    Silence silence;
     Cast cast;
     VLCVideoLayout video;
     Remote remote;
@@ -117,6 +118,7 @@ public class Player extends Screen {
                 }
             }
             panel.tick(pos,len);
+            if(silence!=null)silence.tick(pos,playing);
             art.active(music&&playing&&!background);
             boolean can=player.isSeekable()&&len>0;
             seek.setEnabled(can);
@@ -142,7 +144,7 @@ public class Player extends Screen {
         hidden=getIntent().getBooleanExtra("private",false);
         live=getIntent().getBooleanExtra("live",false);
         if(hidden)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        voice=new Voice(this);panel=new Controls(this);
+        voice=new Voice(this);panel=new Controls(this);silence=new Silence(this);
         if(!live&&!hidden&&!kids()&&prefs().contains("subsTree"))panel.read(Uri.parse(prefs().getString("subsTree","")),true);cast=new Cast(this);
         until=getIntent().getLongExtra("sleep",0);
         if(until>0)handler.postDelayed(panel.sleep,Math.max(0,until-SystemClock.elapsedRealtime()));
@@ -389,7 +391,10 @@ public class Player extends Screen {
         if(!kids()&&Playlist.valid(uri.toString()))choices.add(requested?"Остановить запись":"Начать запись");
         if(!kids()&&!hidden)choices.addAll(Arrays.asList("Кино • ИИ и озвучка","Инструменты просмотра"));
         if(!kids()&&!hidden)choices.addAll(Arrays.asList("Очередь воспроизведения","Аудиоцентр","Кнопки гарнитуры"));
+        String skip="Пропуск пауз в подкасте";
+        if(!kids()&&!hidden&&!live&&music)choices.add(skip+(silence.enabled()?" · вкл.":" · выкл."));
         Drop.show(this,menuAnchor,"Воспроизведение",choices.toArray(new String[0]),-1,i->{
+            if(choices.get(i).startsWith(skip)){silence.option();return;}
             if(choices.get(i).equals("Кнопки гарнитуры")){keys();return;}
             if(choices.get(i).equals("Аудиоцентр")){openAudioCenter();return;}
             if(choices.get(i).equals("Очередь воспроизведения")){panel.editQueue();return;}
@@ -438,6 +443,7 @@ public class Player extends Screen {
         if(cast.resumeAfterSettings&&player!=null){cast.resumeAfterSettings=false;player.play();}
     }
     protected void onStop(){
+        if(silence!=null)silence.stop();
         if(audio!=null)audio.stopRhythm();
         background=true;extra.cancelPause();handler.removeCallbacks(tick);handler.removeCallbacks(hide);panel.flush();
         if(requested&&player!=null){player.record(null);requested=false;}
@@ -451,6 +457,7 @@ public class Player extends Screen {
         super.onStop();
     }
     protected void onDestroy(){
+        if(silence!=null)silence.stop();
         if(watchingOutput){unregisterReceiver(noisy);watchingOutput=false;}
         if(extra.played)Scenes.play(this,2);
         handler.removeCallbacksAndMessages(null);

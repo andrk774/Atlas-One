@@ -108,7 +108,7 @@ public final class MathActivity extends Activity {
                 ready=true;deliver();
             }
         });
-        web.loadUrl(ORIGIN+"index.html#"+(colors.light?"day":colors.window==Color.BLACK?"amoled":"night"));
+        web.loadUrl(ORIGIN+"index.html#"+(colors.light?"day":colors.window==Color.BLACK?"amoled":colors.ink==0xffeeebff?"dusk":"night"));
     }
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed(){

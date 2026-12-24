@@ -119,7 +119,7 @@ public final class RuleJob extends JobService {
     }
     @Override public void onDestroy(){worker.shutdownNow();super.onDestroy();}
     static boolean allowed(String key){
-        if(key.matches("theme|accent|font|motion|columns|order"))return true;
+        if(key.matches("theme|accent|accentSeed|font|motion|columns|order"))return true;
         if(!key.matches("(?:pin|hide|folder|color)\\.[A-Z_]+"))return false;
         try{Section.valueOf(key.substring(key.indexOf('.')+1));return true;}
         catch(IllegalArgumentException unknown){return false;}
@@ -186,7 +186,7 @@ public final class RuleJob extends JobService {
         if(task==1)return snapshots(new File(c.getNoBackupFilesDir(),"snapshots"));
         if(task==2){
             JSONObject out=new JSONObject();Map<String,?> settings=c.getSharedPreferences("atlas.one.launcher",0).getAll();
-            for(String key:"theme accent font motion columns order".split(" "))out.put(key,JSONObject.NULL);
+            for(String key:"theme accent accentSeed font motion columns order".split(" "))out.put(key,JSONObject.NULL);
             for(Section s:Section.values())for(String prefix:new String[]{"hide.","pin.","folder.","color."})
                 out.put(prefix+s.name(),JSONObject.NULL);
             for(String key:settings.keySet())if(allowed(key))out.put(key,settings.get(key));

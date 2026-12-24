@@ -18,13 +18,41 @@ public final class FieldDialog extends AlertDialog.Builder {
     private View content;
     private boolean cancelable=true,hasChoices;
     private int selection=-1;
+    private SearchChoices search;
+    static final class SearchChoices extends BaseAdapter {
+        final ChoiceList source;
+        final int[] rows;
+        final String[] keys;
+        int count;
+        SearchChoices(ChoiceList choices){
+            source=choices;rows=new int[choices.getCount()];keys=new String[rows.length];
+            for(int k=0;k<rows.length;k++)keys[k]=choices.searchText(k);
+            filter("");
+        }
+        void filter(String text){
+            String q=text.trim().toLowerCase(java.util.Locale.ROOT);
+            count=0;
+            for(int i=0;i<keys.length;i++)if(keys[i].contains(q))rows[count++]=i;
+            notifyDataSetChanged();
+        }
+        public int getCount(){return count;}
+        public Object getItem(int position){return source.getItem(rows[position]);}
+        public long getItemId(int position){return rows[position];}
+        public View getView(int position,View convert,ViewGroup parent){return source.getView(rows[position],convert,parent);}
+    }
     @Override public FieldDialog setItems(CharSequence[] items,DialogInterface.OnClickListener listener){
         return setAdapter(new ChoiceList(items),listener);
     }
     @Override public FieldDialog setAdapter(ListAdapter adapter,DialogInterface.OnClickListener listener){
         hasChoices=true;
         selection=adapter instanceof ChoiceList?((ChoiceList)adapter).selected:-1;
-        super.setAdapter(adapter,listener);return this;
+        search=adapter instanceof ChoiceList&&adapter.getCount()>=12?new SearchChoices((ChoiceList)adapter):null;
+        SearchChoices filtered=search;
+        if(filtered==null)super.setAdapter(adapter,listener);
+        else super.setAdapter(filtered,(d,i)->{
+            if(i>=0&&i<filtered.count&&listener!=null)listener.onClick(d,filtered.rows[i]);
+        });
+        return this;
     }
     @Override public FieldDialog setMultiChoiceItems(CharSequence[] items,boolean[] checked,DialogInterface.OnMultiChoiceClickListener listener){
         hasChoices=true;super.setMultiChoiceItems(items,checked,listener);return this;
@@ -51,6 +79,12 @@ public final class FieldDialog extends AlertDialog.Builder {
     public static void updateTitle(AlertDialog d,CharSequence label){
         d.setTitle(label);TextView title=d.findViewById(R.id.field_title);if(title!=null)title.setText(label);
     }
+    @SuppressWarnings("deprecation") // Native dialog decor needs adjustResize on API 26–29.
+    private static void keyboard(Window w,boolean filtering){
+        int state=filtering?WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN:0;
+        if(Build.VERSION.SDK_INT<30)state|=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+        w.setSoftInputMode(state);
+    }
     @Override public AlertDialog create(){
         Context c=getContext();int pad=inset(c);
         boolean tall=c.getResources().getConfiguration().screenHeightDp>=550;
@@ -74,6 +108,26 @@ public final class FieldDialog extends AlertDialog.Builder {
             View line=new View(c);line.setBackgroundColor(RULE);
             LinearLayout.LayoutParams rule=new LinearLayout.LayoutParams(FULL,Math.max(1,dp(c,1)));
             rule.topMargin=dp(c,tall?12:5);header.addView(line,rule);
+            if(search!=null){
+                EditText find=new EditText(c);
+                find.setSingleLine();find.setHint("Найти в списке");find.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                find.setSaveEnabled(false);find.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+                Fields.paper(find);find.setBackground(focus(c,true));find.setPadding(dp(c,12),0,dp(c,12),0);
+                TextView status=text(c,"",LABEL,13,false);
+                SearchChoices items=search;
+                String initial=selection>=0?"Выбрано · "+items.getItem(selection):"Всего · "+items.count;
+                status.setText(initial);status.setSingleLine();status.setEllipsize(TextUtils.TruncateAt.END);
+                status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+                header.addView(find,FULL,dp(c,48));header.addView(status,FULL,WRAP);
+                find.addTextChangedListener(new android.text.TextWatcher(){
+                    public void beforeTextChanged(CharSequence s,int i,int b,int n){}
+                    public void onTextChanged(CharSequence s,int i,int b,int n){}
+                    public void afterTextChanged(android.text.Editable s){
+                        items.filter(s.toString());
+                        status.setText(items.count==0?"Совпадений нет":s.length()==0?initial:"Найдено · "+items.count);
+                    }
+                });
+            }
             super.setCustomTitle(header);
         }
         if(content!=null)super.setView(prepare(content));
@@ -83,7 +137,8 @@ public final class FieldDialog extends AlertDialog.Builder {
         if(w!=null){
             int width=c.getResources().getDisplayMetrics().widthPixels;
             int margin=Math.max(dp(c,12),Math.round(width*.045f));
-            if(content!=null)w.setSoftInputMode(0x10 /* adjustResize for input forms */);
+            if(search!=null)w.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            if(content!=null||search!=null)keyboard(w,search!=null);
             if(secure)w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             w.setBackgroundDrawable(surface(c,PAPER,RULE,20));w.setDimAmount(.68f);
             w.getDecorView().setClipToOutline(true);
@@ -113,6 +168,7 @@ public final class FieldDialog extends AlertDialog.Builder {
             return true;
         });
         d.setOnShowListener(ignored->{
+            if(search!=null&&w!=null)w.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
             ListView list=d.getListView();
             if(list!=null){
                 list.setDivider(null);list.setDividerHeight(0);
@@ -135,8 +191,10 @@ public final class FieldDialog extends AlertDialog.Builder {
                 list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
                 if(!TextUtils.isEmpty(title))list.setContentDescription(title);
                 if(selection>=0&&selection<list.getCount()){
-                    list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-                    list.setItemChecked(selection,true);
+                    if(search==null){
+                        list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+                        list.setItemChecked(selection,true);
+                    }
                     if(!list.isInTouchMode()){list.requestFocus();list.setSelection(selection);}
                     if(Build.VERSION.SDK_INT>=30)list.setStateDescription("Выбран пункт "+(selection+1)+" из "+list.getCount());
                     if(selection>3)list.setSelectionFromTop(selection,dp(c,52));

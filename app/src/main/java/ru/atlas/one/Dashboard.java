@@ -73,7 +73,7 @@ public final class Dashboard extends ru.tools.BackActivity {
                 if(i==14&&!blocked())smart();
                 if(i==10)LocalHealth.open(this);
                 if(i==11)style("icon.size","Размер значков",new String[]{"Обычный","Мелкий","Крупный"});
-                if(i==12)new FieldDialog(this).setTitle("Ночная палитра").setItems(new String[]{"Вручную","Тёмная с 22 до 7","AMOLED с 22 до 7"},(x,k)->{
+                if(i==12)new FieldDialog(this).setTitle("Ночная палитра").setItems(new String[]{"Вручную","Тёмная с 22 до 7","AMOLED с 22 до 7","Сумерки с 22 до 7"},(x,k)->{
                     prefs.edit().putInt("night.mode",k).remove("night.override").apply();recreate();
                 }).show();
                 if(i==6&&!blocked()){
@@ -111,7 +111,10 @@ public final class Dashboard extends ru.tools.BackActivity {
             }).show();
     }
     private void preview(String theme,int font,int accent){
-        OnePalette p=new OnePalette(this,theme,accent);
+        preview(theme,font,accent,prefs.getInt("accentSeed",0xff8364e8));
+    }
+    private void preview(String theme,int font,int accent,int seed){
+        OnePalette p=new OnePalette(this,theme,accent,seed);
         LinearLayout sample=row(true);sample.setPadding(dp(14),dp(15),dp(14),dp(15));
         sample.setBackgroundColor(p.window);
         for(String label:new String[]{"Атлас","Найти функцию","Мои сценарии  ▾"}){
@@ -119,8 +122,14 @@ public final class Dashboard extends ru.tools.BackActivity {
             t.setTypeface(Typeface.create(new String[]{"sans-serif","serif","sans-serif-condensed","monospace"}[font],0));
             t.setBackground(Design.tile(this,p,p.accent));sample.addView(t,FULL,WRAP);gap(sample,8);
         }
+        if(accent>=4)for(String mode:new String[]{"Светлая","Сумерки","AMOLED"}){
+            OnePalette alt=new OnePalette(this,mode,accent,seed);
+            TextView chip=text("●    "+mode,16,alt.accent);
+            chip.setBackgroundColor(alt.card);chip.setPadding(dp(14),dp(12),dp(14),dp(12));
+            sample.addView(chip,FULL,WRAP);
+        }
         new FieldDialog(this).setTitle("Предпросмотр • "+theme).setView(sample).setPositiveButton("Применить",(d,n)->{
-            prefs.edit().putString("theme",theme).putLong("night.override",OnePalette.boundary(java.util.Calendar.getInstance())).putInt("font",font).putInt("accent",accent).apply();recreate();
+            prefs.edit().putString("theme",theme).putLong("night.override",OnePalette.boundary(java.util.Calendar.getInstance())).putInt("font",font).putInt("accent",accent).putInt("accentSeed",seed).apply();recreate();
         }).setNegativeButton("Отмена",null).show();
     }
     private void continuation(){
@@ -170,14 +179,14 @@ public final class Dashboard extends ru.tools.BackActivity {
           }).show();
     }
     private void settings(){
-        String[] modes={"Светлая","Тёмная","AMOLED","Системная"};
+        String[] modes={"Светлая","Тёмная","AMOLED","Системная","Сумерки"};
         ru.tools.ChoiceList menu=new ru.tools.ChoiceList(new String[]{
                 palette,editing?"Закончить":"Порядок, папки и цвет","Открыть рядом","Восстановить","Выбрать раздел","Показать разделы","Акцент панели","Гарнитура","Переходы","Число столбцов"})
                 .captions("Тема","Плитки","Второе окно","Порядок","Действие","Видимость","Цвет","Шрифт","Анимация","Сетка")
                 .heading(4,"Виджет быстрого запуска").heading(5,"Персонализация");
         new ru.tools.FieldDialog(this).setTitle("Главный экран").setAdapter(menu,(d,n)->{
             if(n==0)new ru.tools.FieldDialog(this).setTitle("Тема панели").setAdapter(
-                new ru.tools.ChoiceList(new String[]{"Светлая","Тёмная","AMOLED","Как в системе"})
+                new ru.tools.ChoiceList(new String[]{"Светлая","Тёмная","AMOLED","Как в системе","Сумерки"})
                     .selected(java.util.Arrays.asList(modes).indexOf(palette)),(x,j)->{
                 preview(modes[j],prefs.getInt("font",0),prefs.getInt("accent",0));
             }).show();
@@ -197,8 +206,21 @@ public final class Dashboard extends ru.tools.BackActivity {
             if(n==8)style("motion","Анимация переходов",new String[]{"Обычное","Выключить","Медленное"});
             if(n==9)style("columns","Столбцы • с учётом ширины",new String[]{"Автоматически","1","2","3","4","5","6"});
             if(n==6)new FieldDialog(this).setTitle("Акцент панели")
-                .setAdapter(new ChoiceList(OnePalette.ACCENTS).colors(new int[]{0xff32b79b,0xff4b8af5,0xffa58afa,0xffffb55c})
+                .setAdapter(new ChoiceList(OnePalette.ACCENTS).colors(new int[]{0xff32b79b,0xff4b8af5,0xffa58afa,0xffffb55c,OnePalette.systemSeed(this),prefs.getInt("accentSeed",0xff8364e8)})
                     .selected(prefs.getInt("accent",0)),(dlg,pos)->{
+                    if(pos==5){
+                        android.widget.EditText input=new android.widget.EditText(ru.tools.Fields.light(this));
+                        input.setSingleLine();input.setHint("#RRGGBB");
+                        input.setText(String.format("#%06X",prefs.getInt("accentSeed",0xff8364e8)&0xffffff));
+                        android.app.AlertDialog pick=new FieldDialog(this).setTitle("Свой цвет").setView(input)
+                            .setPositiveButton("Посмотреть",null).setNegativeButton("Отмена",null).show();
+                        pick.getButton(-1).setOnClickListener(v->{
+                            String hex=input.getText().toString().trim();
+                            if(!hex.matches("#?[0-9A-Fa-f]{6}")){input.setError("Укажите шесть цифр от 0 до F");return;}
+                            pick.dismiss();preview(palette,prefs.getInt("font",0),5,android.graphics.Color.parseColor(hex.startsWith("#")?hex:"#"+hex));
+                        });return;
+                    }
+                    if(pos==4&&android.os.Build.VERSION.SDK_INT<31)Toast.makeText(this,"Цвета обоев доступны с Android 12. Выбран синий.",Toast.LENGTH_LONG).show();
                     preview(palette,prefs.getInt("font",0),pos);
                 }).show();
         }).show();
@@ -535,7 +557,8 @@ public final class Dashboard extends ru.tools.BackActivity {
         ids.remove("");return ids;
     }
     private boolean pinned(Section s){return prefs.getBoolean("pin."+s.name(),false);}
-    private void open(Section s){
+    private void open(Section s){open(s,null);}
+    private void open(Section s,View tile){
         if(!getWindow().getDecorView().isInTouchMode())returnTile=s.name();
         if(s==Section.ROAD){
             if(!ru.drive.DriveActivity.available(this)){
@@ -543,7 +566,11 @@ public final class Dashboard extends ru.tools.BackActivity {
             }
         }
         try{
-            startActivity(new Intent(this,s.screen));
+            Intent target=new Intent(this,s.screen);
+            if(tile!=null&&tile.isLaidOut()&&ru.tools.StudioUI.motion(this)){
+                startActivity(target,android.app.ActivityOptions.makeScaleUpAnimation(tile,0,0,tile.getWidth(),tile.getHeight()).toBundle());
+            }else if(!ru.tools.StudioUI.motion(this))startActivity(target,android.app.ActivityOptions.makeCustomAnimation(this,0,0).toBundle());
+            else startActivity(target);
             List<String> history=recent();history.remove(s.name());history.add(0,s.name());
             prefs.edit().putString(historyKey(),TextUtils.join(",",history)).apply();
         }catch(ActivityNotFoundException e){Toast.makeText(this,"Раздел недоступен",Toast.LENGTH_SHORT).show();}
@@ -620,7 +647,7 @@ public final class Dashboard extends ru.tools.BackActivity {
         card.setOnClickListener(v->{
             if(editing)editor.options(item,positions);
             else if(group)openFolder(item);
-            else open(s);
+            else open(s,v);
         });
         card.setAccessibilityDelegate(new View.AccessibilityDelegate(){
             @Override public void onInitializeAccessibilityNodeInfo(View view,android.view.accessibility.AccessibilityNodeInfo node){

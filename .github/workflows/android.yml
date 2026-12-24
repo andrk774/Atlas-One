@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main, preview-0.32, preview-0.32.1, preview-0.33, preview-0.34, preview-0.35, preview-0.35.1]
+    branches: [main, preview-0.32, preview-0.32.1, preview-0.33, preview-0.34, preview-0.35, preview-0.35.1, preview-0.36]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -53,7 +53,9 @@ jobs:
             --tests ru.marshrut.StopsTest --tests ru.atlas.one.Release26Test \
             --tests ru.kadr.BudgetTest --tests ru.paket.ResourceDiffTest --tests ru.unity.MaterialTest \
             --tests ru.marshrut.NavigationTest --tests ru.fraza.NeighborsTest \
-            --tests ru.fraza.LocalLanguageTest --tests ru.marshrut.FootPathsTest --tests ru.unity.LinksTest --tests ru.atlas.one.Release27Test --tests ru.reliz.Compatibility27Test --tests ru.torrent.AgeTest --tests ru.atlas.one.DeviceCenterTest --tests ru.atlas.one.ChoiceTest
+            --tests ru.fraza.LocalLanguageTest --tests ru.marshrut.FootPathsTest --tests ru.unity.LinksTest --tests ru.atlas.one.Release27Test --tests ru.reliz.Compatibility27Test --tests ru.torrent.AgeTest --tests ru.atlas.one.DeviceCenterTest --tests ru.atlas.one.ChoiceTest \
+            --tests ru.tools.Choices36Test --tests ru.atlas.one.Design36Test --tests ru.atlas.Trail36Test \
+            --tests ru.volna.Playback36Test --tests ru.most.Nearby36Test --tests ru.reliz.Filters36Test
       - name: Verify build
         run: |
           set -euo pipefail
