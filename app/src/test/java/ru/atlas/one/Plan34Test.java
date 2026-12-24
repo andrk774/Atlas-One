@@ -40,11 +40,13 @@ public class Plan34Test {
         try{SettingsTransfer.crypt(false,copy,pass);fail();}catch(java.security.GeneralSecurityException expected){}
         assertArrayEquals(original,SettingsTransfer.exportData(ctx,true,true).toString().getBytes("UTF-8"));
     }
-    @Test public void secretFreeReport(){
+    @Test public void secretFreeReport() throws android.content.pm.PackageManager.NameNotFoundException {
         String trap="token_34 https://example.org?a=secret /sdcard/sensitive/ DemoSerial";
         HashMap<String,Object> data=new HashMap<>();
         data.put("Android API",35);data.put("PSS, КиБ",trap);data.put("err",trap);data.put(trap,1);
-        assertEquals("Атлас One · 0.37-preview\n\nAndroid API · 35",PrivateReport.summarize(data));
+        String version=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0).versionName;
+        assertFalse(android.text.TextUtils.isEmpty(version));
+        assertEquals("Атлас One · "+version+"\n\nAndroid API · 35",PrivateReport.summarize(data));
     }
     @Test public void dstUsesOneDay(){
         java.time.ZoneId zone=java.time.ZoneId.of("Europe/Berlin");
