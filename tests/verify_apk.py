@@ -27,7 +27,7 @@ def dex_classes(blob):
         type_id=integer(integer(100)+32*i)
         descriptor=string(integer(integer(68)+4*type_id))
         yield descriptor[1:-1].replace("/",".")
-entries={"ru.kadr.Creative","ru.atlas.one.DeviceCenter","ru.volna.LightActivity","ru.atlas.one.WifiActivity","ru.lab.LabActivity","ru.torrent.Torrents","ru.atlas.FilesActivity","ru.volna.Home","ru.drive.DriveActivity"}
+entries={"ru.tools.AiHome","ru.kadr.Creative","ru.atlas.one.DeviceCenter","ru.volna.LightActivity","ru.atlas.one.WifiActivity","ru.lab.LabActivity","ru.torrent.Torrents","ru.atlas.FilesActivity","ru.volna.Home","ru.drive.DriveActivity"}
 entries.update("ru."+x+".Main" for x in "most kadr paket reader nositel marshrut reliz fraza lumen".split())
 launcher="ru.atlas.one.Dashboard"
 sign=run("apksigner","-J-enable-native-access=ALL-UNNAMED","verify","--verbose","--print-certs",apk)
@@ -42,7 +42,7 @@ badging=run("aapt2","dump","badging",apk)
 assert "package: name='ru.atlas.one'" in badging
 assert "minSdkVersion:'26'" in badging
 assert re.findall(r"^launchable-activity: name='([^']+)'",badging,re.M)==[launcher]
-assert "versionCode='46'" in badging and "versionName='0.40-preview'" in badging
+assert "versionCode='47'" in badging and "versionName='0.41-preview'" in badging
 print("Single launcher OK",launcher)
 classes=set()
 with zipfile.ZipFile(apk) as z:
@@ -58,6 +58,10 @@ with zipfile.ZipFile(apk) as z:
         if path.startswith("lib/") and path.endswith(".so"):
             libs[path.split("/")[1]]+=1
             with z.open(path) as f: assert f.read(4)==b"\x7fELF"
+    assert {"ru.tools."+name for name in "AiHome AiSurface AiMemory AiDeveloper AiAudit AiNet".split()}<=classes
+    assert "org.jsoup.Jsoup" in classes
+    assert z.read("assets/licenses/jsoup.txt")==pathlib.Path("app/src/main/assets/licenses/jsoup.txt").read_bytes()
+    print("Atlas AI, jsoup and license present")
     assert "ru.atlas.one.MathActivity" in classes
     for asset in pathlib.Path("app/src/main/assets/math").iterdir():
         assert z.read("assets/math/"+asset.name)==asset.read_bytes()
@@ -111,7 +115,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='46' versionName='0.40-preview'" in badging
+    assert "versionCode='47' versionName='0.41-preview'" in badging
     assert {"ru.kadr."+name for name in "Creative Folio Restore CanvasLab ArtBoard Montage MoviePanel RunwayDesk".split()} <= classes
     assert {"ru.volna.ProMixer","ru.volna.MixState","ru.volna.MixTransport","ru.volna.MixScenes","ru.volna.MixEngine","ru.volna.MixShare"} <= classes
     assert {"ru.volna.SpeakerDesk","ru.volna.SpeakerLink","ru.volna.JblProfile","ru.volna.SceneCloud","ru.volna.PortableProfile"}<=classes
@@ -150,4 +154,4 @@ for c in sorted(entries|{launcher,"ru.volna.SpeakerDesk","ru.atlas.one.FolderAud
     print("Manifest + DEX OK",c)
 for suffix in ("assets","files","video","limits","javashare","math.camera"):
     assert "ru.atlas.one."+suffix in manifest
-print("17 entry points, 6 private content authorities, automotive services OK")
+print("18 entry points, 6 private content authorities, automotive services OK")

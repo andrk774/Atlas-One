@@ -69,7 +69,7 @@ public class OneTest {
             org.robolectric.shadows.ShadowActivity shadow=Shadows.shadowOf(a);
             assertNull(shadow.getNextStartedActivity());
             assertNull(shadow.getLastRequestedPermission());
-            assertEquals(17,Section.values().length);
+            assertEquals(18,Section.values().length);
             for(Section s:Section.values()){
                 assertTrue(root.findViewWithTag(s.name()).performClick());
                 Intent intent=shadow.getNextStartedActivity();
@@ -77,7 +77,7 @@ public class OneTest {
                 assertNotNull(a.getPackageManager().resolveActivity(intent,0));
             }
             find(root,"Недавние").performClick();assertNotNull(root.findViewWithTag("FILES"));
-            find(root,"Все 17").performClick();
+            find(root,"Все 18").performClick();
             EditText edit=(EditText)find(root,null);edit.setText("  РАДИО  IPTV ");
             assertNotNull(root.findViewWithTag("MEDIA"));assertNull(root.findViewWithTag("FILES"));
             root.findViewWithTag("MEDIA").performLongClick();edit.setText("");find(root,"Избранное").performClick();

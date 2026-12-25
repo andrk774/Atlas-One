@@ -12,7 +12,7 @@ from launch import HERE, ROOT, SCRATCH, SDK, EXPECTED, APK
 
 def command():
     return [
-        'systemd-run', '--user', '--collect', '--unit=atlas-one-040-idle',
+        'systemd-run', '--user', '--collect', '--unit=atlas-one-041-idle',
         '--property=Type=exec', '--property=Restart=no', '--property=KillMode=mixed',
         '--property=TimeoutStopSec=120s', '--property=UMask=0077',
         '--working-directory=' + str(ROOT), '--setenv=ATLAS_SDK=' + str(SDK),

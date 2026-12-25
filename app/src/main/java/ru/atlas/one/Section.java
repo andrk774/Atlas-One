@@ -21,7 +21,8 @@ enum Section {
     WIFI("Wi-Fi и сети", WifiActivity.class, R.drawable.atlas_wifi, 0x80EACC,
         "wifi wi fi вайфай вай фай сеть сети интернет подключение пароль qr код сканер сигнал частота шлюз ip dns скорость диагностика маршрутизатор роутер история"),
     LIGHT("Свет",ru.volna.LightActivity.class,R.drawable.atlas_light,0xffFFCA78,"освещение лампы лента светомузыка светодиоды led lights wled bluetooth rgb ик пульт комнаты сцены таймер"),
-    DEVICES("Центр устройств",DeviceCenter.class,R.drawable.atlas_devices,0x8bc4ff,"устройства телефоны usb wi-fi wifi adb сетка тестирование тесты удаленное управление экраны скриншоты компьютер установка apk сценарии автоматизация журнал");
+    DEVICES("Центр устройств",DeviceCenter.class,R.drawable.atlas_devices,0x8bc4ff,"устройства телефоны usb wi-fi wifi adb сетка тестирование тесты удаленное управление экраны скриншоты компьютер установка apk сценарии автоматизация журнал"),
+    AI("Атлас AI",ru.tools.AiHome.class,R.drawable.atlas_ai,0xAE9AFF,"ии ассистент чат память исследователь интернет github reddit youtube документация rss seo geo сайт аудит разработчик код проект модели навыки mcp история приватность");
 
     final String label, index;
     final Class<? extends Activity> screen;

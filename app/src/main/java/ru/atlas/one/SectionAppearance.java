@@ -38,7 +38,7 @@ public final class SectionAppearance {
         style.p.apply(a);
         content.setBackgroundColor(style.p.window);
         // These pages own their native palettes, including the user's custom media themes.
-        if(section==Section.MEDIA||section==Section.ROAD||section==Section.DEVICES||section==Section.LUMEN)return;
+        if(section==Section.AI||section==Section.MEDIA||section==Section.ROAD||section==Section.DEVICES||section==Section.LUMEN)return;
         Runnable refresh=()->style.paint(content,0);
         refresh.run();
         content.getViewTreeObserver().addOnGlobalLayoutListener(refresh::run);

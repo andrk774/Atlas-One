@@ -15,7 +15,7 @@ import java.util.*;
 public final class HubTest {
     @Test public void dashboardOrder(){
         List<Section> a=Dashboard.order("DEVICES,DEVICES,UNKNOWN,LIGHT");
-        assertEquals(17,a.size());assertEquals(Section.DEVICES,a.get(0));assertEquals(Section.LIGHT,a.get(1));
+        assertEquals(18,a.size());assertEquals(Section.DEVICES,a.get(0));assertEquals(Section.LIGHT,a.get(1));
     }
     @Test public void designs()throws Exception {
         for(String name:new String[]{"Светлая","AMOLED","Тёмная"}){

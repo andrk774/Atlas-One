@@ -3,7 +3,7 @@ import contextlib, argparse, re, datetime as dt, fcntl, hashlib, json, os, shuti
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
-DEFAULT_ROOT=HERE.parents[1].with_name("Atlas-One-040-Dist")
+DEFAULT_ROOT=HERE.parents[1].with_name("Atlas-One-041-Dist")
 ROOT=Path(os.environ.get("ATLAS_DIST",DEFAULT_ROOT)).resolve()
 APK=ROOT/'Atlas-One-universal.apk'
 def expected():
@@ -14,13 +14,13 @@ def expected():
     return hashes[0] if len(hashes)==1 and re.fullmatch('[0-9a-f]{64}',hashes[0]) else None
 EXPECTED=expected()
 SERIAL='emulator-5582'
-AVD='atlas040idle5582'
+AVD='atlas041idle5582'
 SDK=Path(os.environ.get('ATLAS_SDK','/tmp/sdk'))
 ADB=[str(SDK/'platform-tools/adb'),'-P','5093']
 PHONE=ADB+['-s',SERIAL]
 SCRATCH=Path(os.environ.get("ATLAS_SCRATCH","/dev/shm"))
-VERSION="0.40-preview"
-VERSION_CODE=46
+VERSION="0.41-preview"
+VERSION_CODE=47
 def ref_hash():
     with APK.open('rb') as stream:
         actual=hashlib.file_digest(stream,'sha256').hexdigest()
@@ -125,7 +125,7 @@ def monitor(out,boot_only,software_trial):
     started_adb=False
     state='failed'
     reason=''
-    with tempfile.TemporaryDirectory(prefix='atlas-040-',dir=os.environ.get('ATLAS_SCRATCH','/dev/shm')) as w, (out/'emulator.log').open('x') as el:
+    with tempfile.TemporaryDirectory(prefix='atlas-041-',dir=os.environ.get('ATLAS_SCRATCH','/dev/shm')) as w, (out/'emulator.log').open('x') as el:
         try:
             stage('preflight')
             if boot_only:
