@@ -1,6 +1,11 @@
 package ru.tools;
 
 import android.app.*;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+import static ru.tools.AiNet.require;
+import static ru.tools.AiMemory.*;
 import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
@@ -191,5 +196,43 @@ abstract class AiSurface extends Activity {
                 runOnUiThread(()->{if(!isDestroyed()&&!isFinishing()){busy=false;message(msg);}});
             }
         })){busy=false;message("");}
+    }
+    private Consumer<Uri> imported;
+    private byte[] exportData;
+    private Runnable onSaved;
+    String displayName(Uri uri){
+        try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+            if(c!=null&&c.moveToFirst()&&!c.isNull(0))return clip(c.getString(0).replaceAll("[/\\\\\\p{Cntrl}]","_"),180);
+        }catch(Exception ignored){}
+        return "Фрагмент";
+    }
+    @SuppressWarnings("deprecation") void pick(Consumer<Uri> callback){
+        imported=callback;
+        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),41);}
+        catch(ActivityNotFoundException e){toast("Нет приложения для открытия файлов");imported=null;}
+    }
+    @SuppressWarnings("deprecation") void export(String name,String text){
+        exportBytes(name,"text/plain",bytes(text),()->toast("Файл сохранён"));
+    }
+    @SuppressWarnings("deprecation") void exportBytes(String name,String mime,byte[] data,Runnable saved){
+        exportData=data;onSaved=saved;
+        try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime)
+            .putExtra(Intent.EXTRA_TITLE,name),42);}
+        catch(ActivityNotFoundException e){toast("Нет приложения для сохранения");exportData=null;onSaved=null;}
+    }
+    @SuppressWarnings("deprecation") @Override protected void onActivityResult(int code,int ok,Intent intent){
+        super.onActivityResult(code,ok,intent);
+        Consumer<Uri> callback=imported;byte[] data=exportData;Runnable saved=onSaved;onSaved=null;
+        imported=null;exportData=null;
+        if(ok!=RESULT_OK||intent==null||intent.getData()==null)return;
+        Uri uri=intent.getData();
+        if(!"content".equals(uri.getScheme())){toast("Нужен системный поставщик документов");return;}
+        if(code==41&&callback!=null)callback.accept(uri);
+        else if(code==42&&data!=null)work(()->{
+            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                require(out!=null,"Не удалось записать файл");out.write(data);
+            }return true;
+        },okWritten->saved.run());
+        else toast("Выберите файл заново");
     }
 }

@@ -101,7 +101,7 @@ public class Main extends Desk {
         });
         String source=getIntent().getStringExtra("book");
         if(source!=null&&source.startsWith("content://")){
-            getIntent().removeExtra("book");load(Uri.parse(source),getIntent().getIntExtra("paragraph",0));
+            getIntent().removeExtra("book");load(Uri.parse(source),getIntent().getIntExtra("paragraph",-1));
         }else if(!get("doc").isEmpty())load(Uri.parse(get("doc")));
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration config){

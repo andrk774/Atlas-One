@@ -7,12 +7,12 @@ import java.util.*;
 import java.util.zip.*;
 
 /** Text-only EPUB. Respect spine order and never load external resources. */
-final class Epub {
+public final class Epub {
     private static final int LIMIT=4_000_000;
     private final ZipFile zip;
     private int remaining=LIMIT;
     private Epub(ZipFile zip){this.zip=zip;}
-    static String read(File cache,InputStream source)throws Exception{return read(cache,source,null);}
+    public static String read(File cache,InputStream source)throws Exception{return read(cache,source,null);}
     static String read(File cache,InputStream source,NavigableMap<Integer,Integer> chapters)throws Exception{
         return read(cache,source,chapters,"UTF-8",null);
     }

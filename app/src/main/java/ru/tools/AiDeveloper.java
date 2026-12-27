@@ -119,7 +119,7 @@ final class AiDeveloper {
     }
     String report(){
         StringBuilder sb=new StringBuilder("Статический обзор · без запуска кода\n");
-        sb.append(files.size()).append(" файлов  /  ").append(lines).append(" строк  /  ").append(size).append(" байт\nПропущено · ").append(skipped);
+        sb.append("Файлы · ").append(files.size()).append("   Строки · ").append(lines).append("   Байты · ").append(size).append("\nПропущено · ").append(skipped);
         sb.append("\n\nНаблюдения · ").append(issues.size()).append(" из первых 90 возможных\n");
         if(issues.isEmpty())sb.append("По локальным правилам совпадений нет\n");
         for(String issue:issues)sb.append("• ").append(issue).append('\n');

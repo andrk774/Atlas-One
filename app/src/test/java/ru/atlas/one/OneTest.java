@@ -69,7 +69,7 @@ public class OneTest {
             org.robolectric.shadows.ShadowActivity shadow=Shadows.shadowOf(a);
             assertNull(shadow.getNextStartedActivity());
             assertNull(shadow.getLastRequestedPermission());
-            assertEquals(18,Section.values().length);
+            assertEquals(19,Section.values().length);
             for(Section s:Section.values()){
                 assertTrue(root.findViewWithTag(s.name()).performClick());
                 Intent intent=shadow.getNextStartedActivity();
@@ -77,7 +77,7 @@ public class OneTest {
                 assertNotNull(a.getPackageManager().resolveActivity(intent,0));
             }
             find(root,"Недавние").performClick();assertNotNull(root.findViewWithTag("FILES"));
-            find(root,"Все 18").performClick();
+            find(root,"Все 19").performClick();
             EditText edit=(EditText)find(root,null);edit.setText("  РАДИО  IPTV ");
             assertNotNull(root.findViewWithTag("MEDIA"));assertNull(root.findViewWithTag("FILES"));
             root.findViewWithTag("MEDIA").performLongClick();edit.setText("");find(root,"Избранное").performClick();
@@ -87,12 +87,22 @@ public class OneTest {
             root.findViewWithTag("MEDIA").performLongClick();assertNull(root.findViewWithTag("MEDIA"));
         }
     }
+    static void awaitLibrary(View root,String id)throws Exception{
+        for(int n=0;n<250 && find(root,"МОЯ БИБЛИОТЕКА")==null;n++){
+            Thread.sleep(20);waitUi();
+        }
+        assertNotNull(id+" library did not open",find(root,"МОЯ БИБЛИОТЕКА"));
+    }
     private void launch(Section s) throws Exception{
         RuntimeEnvironment.setQualifiers("w392dp-h780dp-port-mdpi");
         org.robolectric.shadows.ShadowEnvironment.addExternalDir("primary");
         try(org.robolectric.android.controller.ActivityController<? extends Activity> c=Robolectric.buildActivity(s.screen).setup()){
             Activity a=c.get();waitUi();assertFalse(s.label,a.isFinishing());
-            ViewGroup root=a.findViewById(android.R.id.content);layout(root,392,780);
+            ViewGroup root=a.findViewById(android.R.id.content);
+            if(s==Section.KNOWLEDGE)awaitLibrary(root,s.label);
+            if(s==Section.AI)assertNotNull(s.label,find(root,"Студия кода"));
+            if(s==Section.DEVICES)assertNotNull(s.label,find(root,"Без ПК"));
+            layout(root,392,780);
             assertTrue(s.label,root.getChildCount()>0);
             assertEquals("ru.atlas.one",a.getPackageName());
             assertTrue(s.label,root.getChildAt(0).getMeasuredHeight()>0);
@@ -100,6 +110,9 @@ public class OneTest {
             System.out.println("OPEN "+s.label+" "+a.getClass().getName());
         }
     }
+    @Test public void openDEVICES() throws Exception{launch(Section.DEVICES);}
+    @Test public void openAI() throws Exception{launch(Section.AI);}
+    @Test public void openKNOWLEDGE() throws Exception{launch(Section.KNOWLEDGE);}
     @Test public void openFILES() throws Exception{launch(Section.FILES);}
     @Test public void openMEDIA() throws Exception{launch(Section.MEDIA);}
     @Test public void openPACKAGE() throws Exception{launch(Section.PACKAGE);}

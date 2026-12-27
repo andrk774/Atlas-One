@@ -22,7 +22,9 @@ enum Section {
         "wifi wi fi вайфай вай фай сеть сети интернет подключение пароль qr код сканер сигнал частота шлюз ip dns скорость диагностика маршрутизатор роутер история"),
     LIGHT("Свет",ru.volna.LightActivity.class,R.drawable.atlas_light,0xffFFCA78,"освещение лампы лента светомузыка светодиоды led lights wled bluetooth rgb ик пульт комнаты сцены таймер"),
     DEVICES("Центр устройств",DeviceCenter.class,R.drawable.atlas_devices,0x8bc4ff,"устройства телефоны usb wi-fi wifi adb сетка тестирование тесты удаленное управление экраны скриншоты компьютер установка apk сценарии автоматизация журнал"),
-    AI("Атлас AI",ru.tools.AiHome.class,R.drawable.atlas_ai,0xAE9AFF,"ии ассистент чат память исследователь интернет github reddit youtube документация rss seo geo сайт аудит разработчик код проект модели навыки mcp история приватность");
+    AI("Атлас AI",ru.tools.AiHome.class,R.drawable.atlas_ai,0xAE9AFF,"ии ассистент чат память исследователь интернет github reddit youtube документация rss seo geo сайт аудит разработчик код проект модели навыки mcp история приватность студия кода antigravity агенты сборка тесты github actions"),
+    KNOWLEDGE("Атлас Знания",ru.tools.Knowledge.class,R.drawable.atlas_book,0x65d4ba,
+        "nomad kiwix zim википедия энциклопедии без интернета книги pdf epub kolibri курсы обучение справочник медицина помощь локальный ии llama rag pmtiles карты синхронизация");
 
     final String label, index;
     final Class<? extends Activity> screen;
@@ -34,8 +36,12 @@ enum Section {
         this.tint = 0xff000000 | color;
         index = normalize(label+" "+keywords);
     }
+    private static final class SearchPattern {
+        static final java.util.regex.Pattern SEPARATORS=java.util.regex.Pattern.compile("[\\p{Pd}\\p{Z}\\s\\u2212]+");
+    }
     static String normalize(String text) {
-        return text.trim().toLowerCase(Locale.ROOT).replace('ё','е');
+        // Pasted labels often contain a non-breaking hyphen or a narrow space.
+        return SearchPattern.SEPARATORS.matcher(text.toLowerCase(Locale.ROOT).replace('ё','е')).replaceAll(" ").trim();
     }
     boolean matches(String query) {
         for (String word : normalize(query).split("\\s+")) if (!index.contains(word)) return false;

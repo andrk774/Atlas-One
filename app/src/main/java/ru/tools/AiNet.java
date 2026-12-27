@@ -32,7 +32,7 @@ final class AiNet {
             "Укажите публичный HTTPS-адрес без пароля и нестандартного порта");
         return u.newBuilder().fragment(null).build();
     }
-    private static final OkHttpClient client=new OkHttpClient.Builder().proxy(Proxy.NO_PROXY)
+    static final OkHttpClient client=new OkHttpClient.Builder().proxy(Proxy.NO_PROXY)
         .dns(host->{
             List<InetAddress> answers=Dns.SYSTEM.lookup(host);
             for(InetAddress a:answers)if(!publicAddress(a))throw new UnknownHostException();
@@ -62,7 +62,7 @@ final class AiNet {
         long start=System.nanoTime();
         HttpUrl orig=url(src),current=orig;
         for(int hops=0;hops<=3;hops++){
-            Request.Builder req=new Request.Builder().url(current).header("User-Agent","AtlasOne/0.41 (Android; reader)");
+            Request.Builder req=new Request.Builder().url(current).header("User-Agent","AtlasOne/0.43.1 (Android; reader)");
             if(head)req.head();
             if(!bearer.isEmpty())req.header("Authorization","Bearer "+bearer);
             try(Response r=client.newCall(req.build()).execute()){
@@ -202,7 +202,7 @@ final class AiNet {
         String list(String endpoint)throws Exception{
             HttpUrl u=url(endpoint);
             JSONObject init=rpc(u,1,"initialize",new JSONObject().put("protocolVersion",version)
-                .put("clientInfo",new JSONObject().put("name","Atlas").put("version","0.41")).put("capabilities",new JSONObject()));
+                .put("clientInfo",new JSONObject().put("name","Atlas").put("version","0.43.1")).put("capabilities",new JSONObject()));
             version=init.getString("protocolVersion");
             require(version.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"Неизвестная версия MCP");
             rpc(u,0,"notifications/initialized",new JSONObject());

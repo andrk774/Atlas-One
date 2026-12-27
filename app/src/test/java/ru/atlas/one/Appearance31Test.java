@@ -49,6 +49,11 @@ public class Appearance31Test {
                 }
                 assertNull(id+" scan timed out",OneTest.find(root,"Сканирование…"));
             }
+            if(cls==Section.KNOWLEDGE.screen){
+                // The SQLite result replaces the content view. Wait for the new hierarchy
+                // before measuring it, then keep the usual nonempty-render assertion.
+                OneTest.awaitLibrary(root,id);
+            }
             draw(root,w,h,id);
         }
     }

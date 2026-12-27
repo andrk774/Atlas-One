@@ -120,6 +120,7 @@
         <activity android:name="ru.atlas.one.JavaCenter" android:exported="false" android:label="Java-центр" android:windowSoftInputMode="adjustResize" />
         <activity android:name="ru.atlas.one.JavaPlay" android:exported="false" android:label="Java" android:configChanges="orientation|screenSize|keyboardHidden" />
         <service android:name="ru.atlas.one.JavaSandbox" android:exported="false" android:isolatedProcess="true" android:process=":javabox" />
+        <service android:name="ru.tools.StudioSandbox" android:exported="false" android:isolatedProcess="true" android:process=":studio_test" />
         <provider android:name="ru.atlas.one.JavaShare" android:authorities="ru.atlas.one.javashare" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name="ru.atlas.one.BackgroundPage" android:exported="false" />
         <activity android:name="ru.atlas.one.FolderAudit" android:exported="false" />
@@ -223,6 +224,9 @@
         <service android:name="ru.kadr.Capture" android:exported="false" android:foregroundServiceType="mediaProjection|microphone|camera" />
         <provider android:name="ru.kadr.Video" android:authorities="ru.atlas.one.video" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name="ru.tools.AiHome" android:exported="false" android:label="Атлас AI" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
+        <activity android:name="ru.tools.CodeStudio" android:exported="false" android:label="Студия кода" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
+        <activity android:name="ru.tools.Knowledge" android:exported="false" android:label="Атлас Знания" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
+        <service android:name="ru.tools.KnowledgeJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <activity android:name="ru.kadr.Creative" android:exported="false" android:label="Творческая студия" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" />
         <activity android:name="ru.kadr.Main" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize" android:exported="false" android:windowSoftInputMode="adjustResize" android:label="Кадр">
             </activity>

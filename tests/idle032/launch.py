@@ -3,7 +3,7 @@ import contextlib, argparse, re, datetime as dt, fcntl, hashlib, json, os, shuti
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
-DEFAULT_ROOT=HERE.parents[1].with_name("Atlas-One-041-Dist")
+DEFAULT_ROOT=HERE.parents[1].with_name("Atlas-One-0431-Dist")
 ROOT=Path(os.environ.get("ATLAS_DIST",DEFAULT_ROOT)).resolve()
 APK=ROOT/'Atlas-One-universal.apk'
 def expected():
@@ -13,14 +13,14 @@ def expected():
     hashes=[r[0] for r in rows if len(r)==2 and r[1]==APK.name]
     return hashes[0] if len(hashes)==1 and re.fullmatch('[0-9a-f]{64}',hashes[0]) else None
 EXPECTED=expected()
-SERIAL='emulator-5582'
-AVD='atlas041idle5582'
+SERIAL='emulator-5586'
+AVD='atlas0431idle5586'
 SDK=Path(os.environ.get('ATLAS_SDK','/tmp/sdk'))
-ADB=[str(SDK/'platform-tools/adb'),'-P','5093']
+ADB=[str(SDK/'platform-tools/adb'),'-P','5095']
 PHONE=ADB+['-s',SERIAL]
 SCRATCH=Path(os.environ.get("ATLAS_SCRATCH","/dev/shm"))
-VERSION="0.41-preview"
-VERSION_CODE=47
+VERSION="0.43.1-preview"
+VERSION_CODE=50
 def ref_hash():
     with APK.open('rb') as stream:
         actual=hashlib.file_digest(stream,'sha256').hexdigest()
@@ -125,7 +125,7 @@ def monitor(out,boot_only,software_trial):
     started_adb=False
     state='failed'
     reason=''
-    with tempfile.TemporaryDirectory(prefix='atlas-041-',dir=os.environ.get('ATLAS_SCRATCH','/dev/shm')) as w, (out/'emulator.log').open('x') as el:
+    with tempfile.TemporaryDirectory(prefix='atlas-0431-',dir=os.environ.get('ATLAS_SCRATCH','/dev/shm')) as w, (out/'emulator.log').open('x') as el:
         try:
             stage('preflight')
             if boot_only:
@@ -137,11 +137,11 @@ def monitor(out,boot_only,software_trial):
                     if hashlib.file_digest(f,'sha256').hexdigest()!=EXPECTED:raise ValueError('APK mismatch')
 
             if shutil.disk_usage(out).free<5*1024**2 or shutil.disk_usage(w).free<3*1024**3:raise RuntimeError('low disk space')
-            for port in (5093,5582,5583):
+            for port in (5095,5586,5587):
                 with socket.socket() as sock:
                     sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
                     sock.bind(('127.0.0.1',port))
-            os.environ.update(HOME=w,TMPDIR=w,ANDROID_USER_HOME=w,ANDROID_AVD_HOME=w,ANDROID_HOME=str(SDK),ANDROID_SDK_ROOT=str(SDK),ANDROID_EMULATOR_HOME=w,ANDROID_ADB_SERVER_PORT='5093',ADB_SERVER_SOCKET='tcp:127.0.0.1:5093',ANDROID_I_WANT_MY_TCG='yes')
+            os.environ.update(HOME=w,TMPDIR=w,ANDROID_USER_HOME=w,ANDROID_AVD_HOME=w,ANDROID_HOME=str(SDK),ANDROID_SDK_ROOT=str(SDK),ANDROID_EMULATOR_HOME=w,ANDROID_ADB_SERVER_PORT='5095',ADB_SERVER_SOCKET='tcp:127.0.0.1:5095',ANDROID_I_WANT_MY_TCG='yes')
             d=Path(w)/(AVD+'.avd');d.mkdir()
             (Path(w)/(AVD+'.ini')).write_text('avd.ini.encoding=UTF-8\npath='+str(d)+'\ntarget=android-28\n')
             cores=int(os.environ.get('ATLAS_CORES','2'))
@@ -182,7 +182,7 @@ target=android-28
             # Avoid forcing unsupported multi-threaded TCG on this x86 guest.
             accelerated=not software_trial and os.access('/dev/kvm',os.R_OK|os.W_OK)
             accel=['-accel','on'] if accelerated else ['-accel','off']
-            emu=subprocess.Popen([str(SDK/'emulator/emulator'),'-avd',AVD,'-port','5582',*accel,'-gpu','off' if light else 'swiftshader_indirect','-no-window','-no-audio','-no-boot-anim','-no-snapshot','-no-metrics','-cores',str(cores)],stdout=el,stderr=subprocess.STDOUT)
+            emu=subprocess.Popen([str(SDK/'emulator/emulator'),'-avd',AVD,'-port','5586',*accel,'-gpu','off' if light else 'swiftshader_indirect','-no-window','-no-audio','-no-boot-anim','-no-snapshot','-no-metrics','-cores',str(cores)],stdout=el,stderr=subprocess.STDOUT)
             stage('booting',emulator_pid=emu.pid,acceleration='kvm' if accelerated else 'software')
             until=time.monotonic()+840
             while time.monotonic()<until:

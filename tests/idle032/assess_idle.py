@@ -37,13 +37,15 @@ def audited_baseline(folder, meta, state):
 def assess(folder):
     strict=review.check(folder)
     result={'strict_audit':strict, 'app_idle':strict['verdict'], 'scope':'standard'}
-    if strict['errors']!=['failed boot']:
+    if 'failed boot' not in strict['errors']:
         return result
     result.update(scope='app_only_after_failed_boot',app_idle='invalid')
     try:
         meta=json.loads((folder/'supervisor.json').read_text())
         state=json.loads((folder/'status.json').read_text())
         result['pre_install_stabilization_s']=audited_baseline(folder,meta,state)
+        if strict['errors']!=['failed boot']:
+            return result
         result['app_idle']={'running':'running','complete':'complete'}.get(state['status'],'invalid')
     except (ValueError,RuntimeError,OSError,TypeError,KeyError,StopIteration) as exc:
         result['preparation_error']=str(exc) or type(exc).__name__

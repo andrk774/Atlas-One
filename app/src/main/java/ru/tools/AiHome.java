@@ -1,10 +1,7 @@
 package ru.tools;
 
 import android.content.*;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.*;
-import android.provider.OpenableColumns;
 import android.text.InputFilter;
 import android.view.*;
 import android.widget.*;
@@ -35,12 +32,11 @@ public final class AiHome extends AiSurface {
     static final String SKILL="Личный навык";
     int page=-1,source;
     String examples="",project="",draft="",query="",second="",markup="",url="",endpoint="",contents="",filename="Фрагмент";
-    String previous,backupName,selection="",exportData;
+    String previous,backupName,selection="";
     AiAudit last;
     AiDeveloper archive;
     final Map<String,String> edits=new HashMap<>();
     Runnable capture=()->{};
-    Consumer<Uri> imported;
     EditText editor;
     int provider(){return prefs.getInt("provider",0);}
     String model(){return prefs.getString("model."+provider(),PanelAi.MODELS[provider()]);}
@@ -80,6 +76,7 @@ public final class AiHome extends AiSurface {
     }
     void home(){
         hero(()->open(0));
+        tile(R.drawable.atlas_lab,p.accent,"Студия кода","Правки, ИИ-агенты, тесты и сборки",()->startActivity(new Intent(this,CodeStudio.class)));
         group("Рабочие инструменты");
         for(int i=1;i<NAMES.length;i++){
             if(i==6)group("Подключения и настройки");
@@ -442,37 +439,5 @@ public final class AiHome extends AiSurface {
             String host=val(address);
             task("Каталог MCP",()->new AiNet.Catalog().list(host),false);
         });
-    }
-    String displayName(Uri uri){
-        try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
-            if(c!=null&&c.moveToFirst()&&!c.isNull(0))return clip(c.getString(0).replaceAll("[/\\\\\\p{Cntrl}]","_"),180);
-        }catch(Exception ignored){}
-        return "Фрагмент";
-    }
-    @SuppressWarnings("deprecation") void pick(Consumer<Uri> callback){
-        imported=callback;
-        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),41);}
-        catch(ActivityNotFoundException e){toast("Нет приложения для открытия файлов");imported=null;}
-    }
-    @SuppressWarnings("deprecation") void export(String name,String text){
-        exportData=text;
-        try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-            .putExtra(Intent.EXTRA_TITLE,name),42);}
-        catch(ActivityNotFoundException e){toast("Нет приложения для сохранения");exportData=null;}
-    }
-    @SuppressWarnings("deprecation") @Override protected void onActivityResult(int code,int ok,Intent intent){
-        super.onActivityResult(code,ok,intent);
-        Consumer<Uri> callback=imported;String data=exportData;
-        imported=null;exportData=null;
-        if(ok!=RESULT_OK||intent==null||intent.getData()==null)return;
-        Uri uri=intent.getData();
-        if(!"content".equals(uri.getScheme())){toast("Нужен системный поставщик документов");return;}
-        if(code==41&&callback!=null)callback.accept(uri);
-        else if(code==42&&data!=null)work(()->{
-            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
-                require(out!=null,"Не удалось записать файл");out.write(bytes(data));
-            }return true;
-        },okWritten->toast("Файл сохранён"));
-        else toast("Выберите файл заново");
     }
 }
