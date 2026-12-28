@@ -28,6 +28,10 @@ public final class Knowledge extends AiSurface {
     volatile KnowledgeLink link;
     volatile int generation;
     boolean preparing;
+    final LocalModelSession localModel=new LocalModelSession();
+    int localGeneration;
+    boolean localRunning;
+    TextView localStop;
     String question="",lastAnswer="";
     List<Hit> matched=Collections.emptyList();
     int lang;
@@ -75,11 +79,27 @@ public final class Knowledge extends AiSurface {
         if(previous==null)finish();else previous.run();
     }
     @Override protected void onStop(){
+        cancelLocal();
         if(preparing||link!=null){busy=false;network();message("Передача завершена при выходе с экрана");}
         super.onStop();
     }
+    void cancelLocal(){localGeneration++;localModel.cancel();if(localStop!=null){localStop.setVisibility(View.GONE);localStop=null;}if(localRunning){localRunning=false;busy=false;message("Локальный запрос остановлен");}}
+    void localTask(java.util.concurrent.Callable<String> job,Consumer<String> done){
+        if(busy)return;
+        int token=++localGeneration;busy=true;localRunning=true;message("Локальная модель: запрос выполняется…");
+        TextView stop=button("Остановить запрос",false,()->{});
+        localStop=stop;
+        stop.setOnClickListener(v->cancelLocal());
+        if(!StudioUI.submit(this,()->{
+            String output;
+            try{output=job.call();}catch(Exception e){output=e instanceof AiNet.Problem?e.getMessage():"Локальная модель недоступна или запрос прерван. Проверьте порт llama-server.";}
+            String result=output;
+            runOnUiThread(()->{if(token!=localGeneration||isDestroyed()||isFinishing())return;busy=false;localRunning=false;stop.setVisibility(View.GONE);message("");done.accept(result);});
+        })){busy=false;localRunning=false;stop.setVisibility(View.GONE);}
+    }
     synchronized void stopServer(){preparing=false;generation++;if(link!=null){link.close();link=null;}}
     void page(String title,Runnable back){
+        if(localRunning)cancelLocal();
         stopServer();noteTitle=null;noteBody=null;draftId=null;previous=back;start(title);
     }
     void block(String text){
@@ -395,6 +415,10 @@ public final class Knowledge extends AiSurface {
     }
     void search(){
         page("Поиск и локальный ИИ",this::home);
+        try {
+            Class<?> probe=Class.forName("ru.tools.LocalModelProbe");
+            button("Сравнить локальные runtime (эксперимент)",false,()->startActivity(new Intent(this,probe)));
+        } catch(ClassNotFoundException ignored) { /* Only exists in the opt-in debug build. */ }
         EditText q=field("Ваш вопрос",question,2);
         hint("Поиск учитывает совпадение слов в заголовках и сохранённых текстах. Для PDF, EPUB, карт и ZIM учитываются названия. Текст EPUB и статей ZIM можно добавить отдельно. Для PDF с текстовым слоем доступно сохранение страницы с Android 15.");
         button("Искать на телефоне",true,()->{question=val(q);runSearch();});
@@ -420,6 +444,7 @@ public final class Knowledge extends AiSurface {
         if(evidence.isEmpty())hint("Совпали только названия файлов. Сохраните текст, чтобы задать вопрос по содержимому.");
         else{
             EditText port=field("Порт llama-server на телефоне",settings.getString("port","8080"),1);
+            button("Проверить готовность модели",false,()->localTask(()->localModel.health(val(port)),this::block));
             hint("Генерация требует запущенного llama.cpp с моделью. До четырёх фрагментов передаются только на 127.0.0.1. Проверьте, какой сервис принимает запрос.");
             List<Hit> sources=matched;
             button("Подготовить ответ с источниками",false,()->{
@@ -427,7 +452,7 @@ public final class Knowledge extends AiSurface {
                 String prompt=KnowledgeNet.prompt(question,evidence),number=val(port);
                 confirm("Передать локальной модели?",prompt,"Спросить",()->{
                     if(sources!=matched)return;
-                    work(()->KnowledgeNet.answer(KnowledgeNet.LOCAL,number,prompt),s->{
+                    localTask(()->localModel.answer(number,prompt),s->{
                         if(sources!=matched)return;
                         settings.edit().putString("port",number).apply();lastAnswer=s;search();
                     });
