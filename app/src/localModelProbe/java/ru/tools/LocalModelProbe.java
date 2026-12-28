@@ -38,7 +38,7 @@ public final class LocalModelProbe extends Activity {
         prompt=new EditText(this);prompt.setHint("Один запрос для обоих runtime");prompt.setText("Объясни назначение кэша в двух предложениях.");panel.addView(prompt);
         port=new EditText(this);port.setHint("Порт llama-server");port.setText("8080");panel.addView(port);
         button(panel,"Установить локальный файл .litertlm",()->{if(!busy)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),10);});
-        button(panel,"Удалить незавершённую копию",()->{if(!busy)new AlertDialog.Builder(this).setMessage("Удалить только временную копию от прерванной установки? Готовая модель сохранится.").setNegativeButton("Нет",null).setPositiveButton("Удалить",(d,w)->run(()->{java.nio.file.Files.deleteIfExists(new File(getFilesDir(),"probe-model.litertlm.part").toPath());return "Временная копия удалена";})).show();});
+        button(panel,"Удалить незавершённую копию",()->{if(!busy)new AlertDialog.Builder(this).setMessage("Удалить только временную копию от прерванной установки? Готовая модель сохранится.").setNegativeButton("Нет",null).setPositiveButton("Удалить",(d,w)->run(()->{ModelInstall.discardPartial(model);return "Временная копия удалена";})).show();});
         button(panel,"Память и установленная модель",()->show(memory()+"\nФайл: "+(model.isFile()?model.length()+" байт":"не установлен")+"\nLiteRT-LM: "+(engine==null?"выгружена":"готова")));
         button(panel,"Проверить llama-server",()->{String p=port.getText().toString();run(()->http.health(p));});
         button(panel,"Ответ llama-server",()->{String p=port.getText().toString(),q=prompt.getText().toString();run(()->llamaResult="Запрос: "+q+"\n"+http.streamedAnswer(p,q));});
