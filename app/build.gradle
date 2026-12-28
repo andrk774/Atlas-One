@@ -91,6 +91,13 @@ dependencies {
 }
 android.testOptions.unitTests.includeAndroidResources = true
 
+// Explicit local-runtime experiment; the additional engine never enters release APKs.
+if (providers.gradleProperty('atlasLocalModelProbe').getOrElse('false') == 'true') {
+    android.sourceSets.debug.java.srcDir('src/localModelProbe/java')
+    android.sourceSets.debug.manifest.srcFile('src/localModelProbe/AndroidManifest.xml')
+    dependencies.add('debugImplementation', 'com.google.ai.edge.litertlm:litertlm-android:0.18.1')
+}
+
 // Opt in on a separate, non-production device. Never packaged with regular debug or release builds.
 if (providers.gradleProperty("atlasDiagnostic").getOrElse("false") == "true") {
     android.sourceSets.debug.java.srcDir('src/diagnostic/java')
