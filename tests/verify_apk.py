@@ -42,7 +42,7 @@ badging=run("aapt2","dump","badging",apk)
 assert "package: name='ru.atlas.one'" in badging
 assert "minSdkVersion:'26'" in badging
 assert re.findall(r"^launchable-activity: name='([^']+)'",badging,re.M)==[launcher]
-assert "versionCode='50'" in badging and "versionName='0.43.1-preview'" in badging
+assert "versionCode='51'" in badging and "versionName='0.44-preview'" in badging
 print("Single launcher OK",launcher)
 classes=set()
 with zipfile.ZipFile(apk) as z:
@@ -115,7 +115,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='50' versionName='0.43.1-preview'" in badging
+    assert "versionCode='51' versionName='0.44-preview'" in badging
     assert {"ru.kadr."+name for name in "Creative Folio Restore CanvasLab ArtBoard Montage MoviePanel RunwayDesk".split()} <= classes
     assert {"ru.volna.ProMixer","ru.volna.MixState","ru.volna.MixTransport","ru.volna.MixScenes","ru.volna.MixEngine","ru.volna.MixShare"} <= classes
     assert {"ru.volna.SpeakerDesk","ru.volna.SpeakerLink","ru.volna.JblProfile","ru.volna.SceneCloud","ru.volna.PortableProfile"}<=classes
@@ -149,6 +149,8 @@ with zipfile.ZipFile(apk) as z:
     print("Bundled Device Center assets OK")
     assert "car-app-api.level" in z.namelist()
     print("ZIP CRC OK. Native libraries",dict(libs))
+for name in ("CutPlan","CutPreview","CutExtras","CutVoice","MoviePanel","MovieRender"):
+    assert "ru.kadr."+name in classes,name
 print("Distinct DEX classes",len(classes))
 manifest=run("aapt2","dump","xmltree",apk,"--file","AndroidManifest.xml")
 for c in sorted(entries|{launcher,"ru.tools.KnowledgeJob","ru.tools.CodeStudio","ru.tools.StudioSandbox","ru.volna.SpeakerDesk","ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.MathActivity","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):

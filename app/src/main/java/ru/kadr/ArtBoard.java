@@ -90,6 +90,10 @@ final class ArtBoard extends View {
         a.space(a.body,6);
         if(f.kind()==ANIM)frames();
         if(f.kind()==PHOTO)photo();
+        else if(f.kind()!=ANIM)a.strip(new String[]{"В видео","Отразить слой"},i->{
+            if(i==0)a.photoMovie();
+            else a.change("Отражение",()->set(f.layer(),"flip",!f.layer().optBoolean("flip")));
+        });
         if(f.kind()==DESIGN)design();
         a.strip(new String[]{BRUSHES[a.tool]+"  ▾",a.brush+" px","Слои · "+f.layers().length(),"+ Фото","+ Текст","Размер и поворот","Фон"},i->{
             if(i==0)a.menu("Инструмент",BRUSHES,n->{a.tool=n;rebuild();});
@@ -194,6 +198,17 @@ final class ArtBoard extends View {
             if(i==4)a.menu("Обрезка по центру · объединит слои",new String[]{"1 × 1","16 × 9","9 × 16","4 × 3"},n->a.change("Кадрирование",
                 ()->crop(f,new int[]{1,16,9,4}[n],new int[]{1,9,16,3}[n],false)));
             if(i==5)a.change("Поворот холста",()->crop(f,1,1,true));
+        });
+        a.strip(new String[]{"Автосвет","Баланс","Отразить","В видео","Сброс цвета"},i->{
+            if(i==0)a.change("Автосвет",()->CutExtras.autoLight(f));
+            if(i==1)a.sliders("Баланс белого",new String[]{"Температура","Оттенок"},new int[][]{
+                {-100,100,l.optInt("warm")},{-100,100,l.optInt("tone")}},
+                v->a.change("Баланс",()->{set(l,"warm",v[0]);set(l,"tone",v[1]);}));
+            if(i==2)a.change("Отражение",()->set(l,"flip",!l.optBoolean("flip")));
+            if(i==3)a.photoMovie();
+            if(i==4)a.change("Сброс цвета",()->{
+                for(String key:new String[]{"light","contrast","filter","sat","warm","tone"})l.remove(key);
+            });
         });
     }
     void frames(){
