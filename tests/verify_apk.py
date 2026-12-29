@@ -38,11 +38,12 @@ run("zipalign","-c","4",apk)
 print("SHA-256",sha(apk))
 print("Bytes",apk.stat().st_size)
 print("APK signatures v2, v3 and zipalign OK")
+print("Model offsets",run(sys.executable,"-B","tools/neural48/models.py","--verify",apk).strip())
 badging=run("aapt2","dump","badging",apk)
 assert "package: name='ru.atlas.one'" in badging
 assert "minSdkVersion:'26'" in badging
 assert re.findall(r"^launchable-activity: name='([^']+)'",badging,re.M)==[launcher]
-assert "versionCode='51'" in badging and "versionName='0.44-preview'" in badging
+assert "versionCode='57'" in badging and "versionName='0.49.1-preview'" in badging
 print("Single launcher OK",launcher)
 classes=set()
 with zipfile.ZipFile(apk) as z:
@@ -62,6 +63,14 @@ with zipfile.ZipFile(apk) as z:
     assert "org.jsoup.Jsoup" in classes
     assert z.read("assets/licenses/jsoup.txt")==pathlib.Path("app/src/main/assets/licenses/jsoup.txt").read_bytes()
     print("Atlas AI, jsoup and license present")
+    assert {"ru.atlas.one.net."+name for name in ("Analyzer","MonitorService","Packet","Relay","Pcap","Trace","Rules","Frames")} <= classes
+    assert {"ru.fraza.translate."+x for x in ("TranslatorActivity","Cloud46","Photo46","Subtitles46","TranslateShare46","Engine46","Offline47","Neural48","Inference48","Opus48","MadTokenizer49","Native48","Tokenizer48")} <= classes
+    assert {"com.google.mlkit.nl.translate.Translation","com.google.mlkit.nl.languageid.LanguageIdentification","com.googlecode.tesseract.android.TessBaseAPI"} <= classes
+    assert "assets/tflite_langid.tflite.jpg" in z.namelist()
+    for abi in libs:
+        for so in ("libtranslate_jni.so","liblanguage_id_l2c_jni.so","libtesseract.so","libleptonica.so"):
+            assert "lib/"+abi+"/"+so in z.namelist()
+    print("Translator, ML Kit, OCR, speech and file activities present")
     assert "ru.atlas.one.MathActivity" in classes
     for asset in pathlib.Path("app/src/main/assets/math").iterdir():
         assert z.read("assets/math/"+asset.name)==asset.read_bytes()
@@ -115,7 +124,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='51' versionName='0.44-preview'" in badging
+    assert "versionCode='57' versionName='0.49.1-preview'" in badging
     assert {"ru.kadr."+name for name in "Creative Folio Restore CanvasLab ArtBoard Montage MoviePanel RunwayDesk".split()} <= classes
     assert {"ru.volna.ProMixer","ru.volna.MixState","ru.volna.MixTransport","ru.volna.MixScenes","ru.volna.MixEngine","ru.volna.MixShare"} <= classes
     assert {"ru.volna.SpeakerDesk","ru.volna.SpeakerLink","ru.volna.JblProfile","ru.volna.SceneCloud","ru.volna.PortableProfile"}<=classes
@@ -153,7 +162,18 @@ for name in ("CutPlan","CutPreview","CutExtras","CutVoice","MoviePanel","MovieRe
     assert "ru.kadr."+name in classes,name
 print("Distinct DEX classes",len(classes))
 manifest=run("aapt2","dump","xmltree",apk,"--file","AndroidManifest.xml")
-for c in sorted(entries|{launcher,"ru.tools.KnowledgeJob","ru.tools.CodeStudio","ru.tools.StudioSandbox","ru.volna.SpeakerDesk","ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.MathActivity","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
+nodes=re.split(r'(?m)^\s*E: (?:activity|service|receiver|provider|activity-alias) ',manifest)
+def component(name):
+    found=[n for n in nodes if '"'+name+'"' in n]
+    assert len(found)==1, name
+    return found[0]
+vpn=component("ru.atlas.one.net.MonitorService")
+assert '"android.permission.BIND_VPN_SERVICE"' in vpn
+assert '"android.net.VpnService"' in vpn and '"android.net.VpnService.SUPPORTS_ALWAYS_ON"' in vpn
+assert re.search(r'SUPPORTS_ALWAYS_ON[^\n]*\n[^\n]*:value[^=]*=false',vpn)
+assert re.search(r':exported[^=]*=false',component("ru.atlas.one.net.Analyzer"))
+print("Local VPN service permission, opt-in mode and private analyzer OK")
+for c in sorted(entries|{launcher,"ru.atlas.one.net.Analyzer","ru.atlas.one.net.MonitorService","ru.tools.KnowledgeJob","ru.tools.CodeStudio","ru.tools.StudioSandbox","ru.volna.SpeakerDesk","ru.atlas.one.FolderAudit","ru.atlas.one.BatchVision","ru.unity.ManagedService","ru.volna.LightJob","ru.volna.Car","ru.marshrut.StopsService","ru.kadr.Capture","ru.tools.Guard","ru.torrent.Transfer","ru.paket.ApkViewer","ru.atlas.one.EditorLimitProvider","ru.atlas.one.LimitsActivity","ru.torrent.Automation","ru.torrent.Watch","ru.unity.TextureActivity","ru.lab.ParseService","ru.atlas.one.MathActivity","ru.atlas.one.JavaCenter","ru.atlas.one.JavaPlay","ru.atlas.one.JavaSandbox","ru.atlas.one.JavaShare"}):
     assert c in classes and '"'+c+'"' in manifest,c
     print("Manifest + DEX OK",c)
 for suffix in ("assets","files","video","limits","javashare","math.camera"):

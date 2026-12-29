@@ -11,6 +11,8 @@ class Voice{
     final Player p;
     TextToSpeech speaker;String last="";boolean ready,busy;
     volatile boolean translate;
+    private int generation;
+    void cancelTranslation(){translate=busy=false;batch=-1;generation++;}
     long batch=-1;
     Voice(Player player){p=player;}
     void menu(){
@@ -25,12 +27,12 @@ class Voice{
                     p.hint(ready?"Читаю текущие строки. Для перевода включите перевод речи.":"Установите русский голос Android");
                 });return;
             }
-            if(i==1&&translate){translate=false;return;}
+            if(i==1&&translate){cancelTranslation();return;}
             String server=p.prefs().getString("server","");
             if(!p.frames.local()||server.isEmpty()){p.hint("Выберите локальное видео и настройте сервер Волны");return;}
             new ru.tools.FieldDialog(p).setTitle("Передать данные?").setMessage((i==1?"Звук по 20 секунд во время просмотра":"Видео до 30 секунд и 640×480 для создания копии")+" → "+server)
                 .setPositiveButton("Отправить",(d,n)->{
-                    if(i==1){batch=-1;translate=true;}
+                    if(i==1){p.panel.cancelTranslations(false);translate=true;}
                     else p.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4").putExtra(Intent.EXTRA_TITLE,"Volna-2x.mp4"),736);
                 }).setNegativeButton("Отмена",null).show();
         });
@@ -41,7 +43,7 @@ class Voice{
             last=text;if(!last.isEmpty())speaker.speak(last,TextToSpeech.QUEUE_FLUSH,null,"volna");
         }
         if(!translate||busy||pos<0||pos/16000==batch)return;
-        busy=true;batch=pos/16000;long offset=batch*16000;
+        busy=true;batch=pos/16000;long offset=batch*16000;final int revision=generation;
         new Thread(()->{
             File file=null;
             try{
@@ -54,8 +56,8 @@ class Voice{
                     JSONArray rows=new JSONObject(new String(Library.bytes(in,1000000),"UTF-8")).getJSONArray("rows");
                     for(int i=0;i<rows.length();i++){JSONArray row=rows.getJSONArray(i);lines.put(offset+row.getLong(0),row.getString(1));}
                 }finally{c.disconnect();}
-                p.runOnUiThread(()->{if(translate)p.panel.captions.lines.putAll(lines);busy=false;});
-            }catch(Exception e){p.runOnUiThread(()->{translate=busy=false;p.hint("Перевод недоступен");});}finally{if(file!=null)file.delete();}
+                p.runOnUiThread(()->{if(p.isDestroyed()||generation!=revision)return;if(translate)p.panel.captions.lines.putAll(lines);busy=false;});
+            }catch(Exception e){p.runOnUiThread(()->{if(p.isDestroyed()||generation!=revision)return;cancelTranslation();p.hint("Перевод недоступен");});}finally{if(file!=null)file.delete();}
         }).start();
     }
 }

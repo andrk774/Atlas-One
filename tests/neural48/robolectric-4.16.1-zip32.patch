@@ -1,0 +1,32 @@
+--- a/org/robolectric/res/android/FileMap.java
++++ b/org/robolectric/res/android/FileMap.java
+@@ -209 +209,2 @@
+-  static ImmutableMap<String, Long> guessDataOffsets(File zipFile, int length) {
++  static ImmutableMap<String, Long> guessDataOffsets(File zipFile, int zipLength) {
++    long length = Integer.toUnsignedLong(zipLength);
+@@ -219,2 +220,2 @@
+-      int endOfCdSize = Math.min(MAXIMUM_ZIP_EOCD_SIZE, length);
+-      int endofCdOffset = length - endOfCdSize;
++      int endOfCdSize = (int) Math.min(MAXIMUM_ZIP_EOCD_SIZE, length);
++      long endofCdOffset = length - endOfCdSize;
+@@ -225,2 +226,2 @@
+-      int centralDirOffset = findCentralDir(buffer);
+-      if (centralDirOffset == -1) {
++      long centralDirOffset = Integer.toUnsignedLong(findCentralDir(buffer));
++      if (centralDirOffset == 0xffffffffL) {
+@@ -229,3 +230,3 @@
+-        centralDirOffset = findCentralDir64(buffer);
+-      }
+-      int offset = centralDirOffset - endofCdOffset;
++        centralDirOffset = Integer.toUnsignedLong(findCentralDir64(buffer));
++      }
++      int offset = centralDirOffset < endofCdOffset ? -1 : Math.toIntExact(centralDirOffset - endofCdOffset);
+@@ -238 +239 @@
+-        final int cdSize = length - centralDirOffset;
++        final int cdSize = Math.toIntExact(length - centralDirOffset);
+@@ -259 +260 @@
+-        int relativeOffsetOfLocalFileHeader = readInt(buffer, offset + 42);
++        long relativeOffsetOfLocalFileHeader = Integer.toUnsignedLong(readInt(buffer, offset + 42));
+@@ -271 +272 @@
+-        int fileOffset =
++        long fileOffset =

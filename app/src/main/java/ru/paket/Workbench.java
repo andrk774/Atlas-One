@@ -183,7 +183,7 @@ final class Workbench {
             try{
                 try(InputStream in=h.getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(file)){
                     if(in==null)throw new IOException("Нет доступа");
-                    Main.copy(in,out,Math.min(1L<<30,file.getUsableSpace()-(32L<<20)));
+                    Main.copy(in,out,ApkSize.staging(file.getUsableSpace(),false));
                 }
                 PackageInfo info=h.pm.getPackageArchiveInfo(file.getPath(),0);
                 if(info==null)throw new IOException("Нужен APK с манифестом");

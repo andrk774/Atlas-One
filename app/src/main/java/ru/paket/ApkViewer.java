@@ -54,13 +54,13 @@ public final class ApkViewer extends Base {
         File file;
         if(uri!=null&&"content".equals(uri.getScheme())){
             file=temporary=File.createTempFile("viewer-",".apk",getCacheDir());
-            long space=getCacheDir().getUsableSpace()-(16L<<20);
+            long space=ApkSize.staging(getCacheDir().getUsableSpace(),false);
             try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(file)){
                 if(in==null)throw new IOException("Файл недоступен");
                 byte[] buffer=new byte[65536];int n;long size=0;
                 while((n=in.read(buffer))!=-1){
                     ApkIndex.alive();size+=n;
-                    if(size>1L<<30)throw new IOException("Открывайте отдельный APK до 1 ГиБ");
+                    if(size>ApkSize.MAX)throw new IOException("Открывайте отдельный APK до 3 ГиБ");
                     if(size>space)throw new IOException("Для временной копии APK недостаточно места");
                     out.write(buffer,0,n);
                 }

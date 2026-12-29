@@ -148,7 +148,15 @@ final class CutPlan {
         ByteArrayOutputStream out=new ByteArrayOutputStream();
         if(in==null)throw new IOException("Нет доступа к субтитрам");
         Base.copy(in,out,128*1024);
-        String doc=out.toString("UTF-8").replace("\ufeff","").replace("\r","").trim();
+        String doc;
+        try{
+            doc=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(out.toByteArray()))
+                .toString().replace("\r\n","\n").replace('\r','\n');
+        }catch(java.nio.charset.CharacterCodingException invalid){
+            throw new IOException("Сохраните субтитры в UTF-8",invalid);
+        }
+        if(doc.startsWith("\ufeff"))doc=doc.substring(1);
+        doc=doc.trim();
         List<JSONObject> cues=new ArrayList<>();
         int limit=ms(f);
         for(String block:doc.split("\\n[ \\t]*\\n+")){
@@ -158,6 +166,7 @@ final class CutPlan {
                 throw new IOException("Проверьте формат SRT (UTF-8) и длину строк до 180 знаков");
             long from=parse(m,1),to=parse(m,5);
             if(from>=to||to>limit)throw new IOException("Проверьте время субтитров и длину ролика");
+            if(cues.size()>=MAX_TITLES)throw new IOException("Допустимо до 60 подписей");
             cues.add(title(lines[1].trim(),(int)from,(int)to));
         }
         if(cues.size()+titles(f).length()>MAX_TITLES)throw new IOException("Допустимо до 60 подписей");
@@ -173,10 +182,11 @@ final class CutPlan {
         for(int i=0;i<cues.length();i++)sorted.add(cues.getJSONObject(i));
         sorted.sort(Comparator.comparingInt(c->c.optInt("at")));
         if(sorted.isEmpty())throw new IOException("Добавьте текст на дорожку");
+        int limit=ms(f);
+        for(JSONObject cue:sorted)if(cue.getInt("to")>limit)throw new IOException("Подпись выходит за конец видео");
         try(Writer w=new OutputStreamWriter(new FileOutputStream(file),StandardCharsets.UTF_8)){
             int n=0;
             for(JSONObject cue:sorted){
-                if(cue.optInt("to")>ms(f))throw new IOException("Подпись выходит за конец видео");
                 w.write(++n+"\n"+stamp(cue.getInt("at"))+" --> "+stamp(cue.getInt("to"))+"\n"+
                     cue.getString("text").replaceAll("\\n\\s*\\n","\n")+"\n\n");
             }

@@ -279,7 +279,9 @@ public class FilesActivity extends ru.tools.BackActivity {
         amount=text("",13,0xffc1d5df);labels.addView(amount);if(compact)info.addView(labels,FULL,AUTO);else flex(info,labels);
         storageAction=button("Сменить",true,this::places);info.addView(storageAction);storage.addView(info,FULL,AUTO);
         used=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        used.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));storage.addView(used,FULL,dp(12));
+        used.setProgressTintList(android.content.res.ColorStateList.valueOf(palette.accent));
+        used.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(palette.track()));
+        storage.addView(used,FULL,dp(12));
         commands.addView(storage,FULL,AUTO);gap(main,7);
         LinearLayout nav=box(true);
         back=button("↑",false,this::up);back.setTextSize(21);back.setContentDescription("На уровень вверх");nav.addView(back);gap(nav,10);

@@ -33,4 +33,13 @@ public class ArchiveMetricsTest {
     @Test public void sameContents()throws Exception{
         assertFalse(fixture("original",true).changes(fixture("original",true)).contains("≈ "));
     }
+
+    @Test public void keepsLongOffsetsAndReservesInstallationSpace(){
+        long full=2700234448L,free=2*full+(32L<<20);
+        assertEquals(full,ApkSize.staging(free,true));
+        assertEquals(full-1,ApkSize.staging(free-1,true));
+        assertEquals(full,ApkSize.staging(full+(32L<<20),false));
+        assertEquals(3L<<30,ApkSize.staging(Long.MAX_VALUE,false));
+        assertEquals(0,ApkSize.staging(1,true));
+    }
 }

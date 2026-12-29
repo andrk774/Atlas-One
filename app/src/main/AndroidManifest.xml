@@ -26,6 +26,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -52,6 +53,8 @@
     <uses-feature android:name="android.hardware.consumerir" android:required="false" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
     <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
         <package android:name="me.andreww7985.connectplus" />
         <package android:name="com.harman.ble.jbllink" />
         <package android:name="com.harman.jbl.pro.connect" />
@@ -109,6 +112,35 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="ru.atlas.one.math.camera" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/math_camera"/>
         </provider>
+        <activity android:name="ru.fraza.translate.TranslatorActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="ru.fraza.translate.TranslateShare46" android:label="Перевести во Фразе" android:exported="true" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <activity android:name="ru.fraza.translate.Subtitles46" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name="ru.fraza.translate.Photo46" android:exported="true" android:label="Перевести изображение или PDF" android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
+        </activity>
+        <activity android:name="ru.atlas.one.net.Analyzer" android:exported="false" />
+        <service android:name="ru.atlas.one.net.MonitorService" android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="true" android:foregroundServiceType="specialUse">
+            <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false" />
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User initiated local single-app VPN diagnostics and firewall" />
+        </service>
         <activity android:name="ru.atlas.one.Hub" android:exported="false" />
         <activity android:enableOnBackInvokedCallback="true" android:name="ru.atlas.one.DeviceCenter" android:exported="false" android:label="Центр устройств" android:windowSoftInputMode="adjustResize" />
         <service android:name="ru.volna.LightJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />

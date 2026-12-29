@@ -1,0 +1,234 @@
+atlas	nllb	kind	comment
+ab	-	none	Для этого языка в NLLB-200 нет метки.
+ace	ace_Latn	direct	Ачехский, латиница.
+ach	-	none	Для этого языка в NLLB-200 нет метки.
+af	afr_Latn	direct	Африкаанс, латиница.
+ak	aka_Latn	direct	Акан, латиница.
+alz	-	none	Для этого языка в NLLB-200 нет метки.
+am	amh_Ethi	direct	Амхарский, эфиопское письмо.
+ar	arb_Arab	variant	Литературный арабский, арабское письмо.
+as	asm_Beng	direct	Ассамский, бенгальское письмо.
+awa	awa_Deva	direct	Авадхи, деванагари.
+ay	ayr_Latn	variant	Центральный аймара, латиница.
+az	azj_Latn	variant	Северный азербайджанский, латиница.
+ba	bak_Cyrl	direct	Башкирский, кириллица.
+ban	ban_Latn	direct	Балийский, латиница.
+bbc	-	none	Для этого языка в NLLB-200 нет метки.
+be	bel_Cyrl	direct	Белорусский, кириллица.
+bem	bem_Latn	direct	Бемба, латиница.
+bew	-	none	Для этого языка в NLLB-200 нет метки.
+bg	bul_Cyrl	direct	Болгарский, кириллица.
+bho	bho_Deva	direct	Бходжпури, деванагари.
+bik	-	none	Для этого языка в NLLB-200 нет метки.
+bm	bam_Latn	direct	Бамбара, латиница.
+bn	ben_Beng	direct	Бенгальский, бенгальское письмо.
+bo	bod_Tibt	direct	Тибетский, тибетское письмо.
+br	-	none	Для этого языка в NLLB-200 нет метки.
+brx	-	none	Для этого языка в NLLB-200 нет метки.
+bs	bos_Latn	direct	Боснийский, латиница.
+bts	-	none	Для этого языка в NLLB-200 нет метки.
+btx	-	none	Для этого языка в NLLB-200 нет метки.
+bua	-	none	Для этого языка в NLLB-200 нет метки.
+ca	cat_Latn	direct	Каталанский, латиница.
+ce	-	none	Для этого языка в NLLB-200 нет метки.
+ceb	ceb_Latn	direct	Себуано, латиница.
+cgg	-	none	Для этого языка в NLLB-200 нет метки.
+chm	-	none	Для этого языка в NLLB-200 нет метки.
+ckb	ckb_Arab	direct	Центральнокурдский, арабское письмо.
+cnh	-	none	Для этого языка в NLLB-200 нет метки.
+co	-	none	Для этого языка в NLLB-200 нет метки.
+crh	crh_Latn	variant	Только латиница. Нет кириллицы.
+crs	-	none	Для этого языка в NLLB-200 нет метки.
+cs	ces_Latn	direct	Чешский, латиница.
+cv	-	none	Для этого языка в NLLB-200 нет метки.
+cy	cym_Latn	direct	Валлийский, латиница.
+da	dan_Latn	direct	Датский, латиница.
+de	deu_Latn	direct	Немецкий, латиница.
+din	dik_Latn	variant	Юго-западный динка, латиница.
+doi	-	none	Для этого языка в NLLB-200 нет метки.
+dov	-	none	Нет метки dov. Не подменять сходным названием языка.
+dsb	-	none	Для этого языка в NLLB-200 нет метки.
+dv	-	none	Для этого языка в NLLB-200 нет метки.
+dz	dzo_Tibt	direct	Дзонг-кэ, тибетское письмо.
+ee	ewe_Latn	direct	Эве, латиница.
+el	ell_Grek	direct	Греческий, греческое письмо.
+en	eng_Latn	direct	Английский, латиница.
+en-GB	eng_Latn	variant	Английский, латиница. Региональная норма не гарантирована.
+en-US	eng_Latn	variant	Английский, латиница. Региональная норма не гарантирована.
+eo	epo_Latn	direct	Эсперанто, латиница.
+es	spa_Latn	direct	Испанский, латиница.
+es-MX	spa_Latn	variant	Испанский, латиница. Региональная норма не гарантирована.
+et	est_Latn	direct	Эстонский, латиница.
+eu	eus_Latn	direct	Баскский, латиница.
+fa	pes_Arab	variant	Иранский персидский, арабское письмо.
+ff	fuv_Latn	variant	Нигерийский фульфульде, латиница.
+fi	fin_Latn	direct	Финский, латиница.
+fil	tgl_Latn	variant	Тагальский по соответствию CLDR. Отдельной метки филиппинского нет.
+fj	fij_Latn	direct	Фиджи, латиница.
+fo	fao_Latn	direct	Фарерский, латиница.
+fr	fra_Latn	direct	Французский, латиница.
+fr-CA	fra_Latn	variant	Французский, латиница. Региональная норма не гарантирована.
+fr-FR	fra_Latn	variant	Французский, латиница. Региональная норма не гарантирована.
+fy	-	none	Для этого языка в NLLB-200 нет метки.
+ga	gle_Latn	direct	Ирландский, латиница.
+gaa	-	none	Для этого языка в NLLB-200 нет метки.
+gd	gla_Latn	direct	Гэльский, латиница.
+gl	glg_Latn	direct	Галисийский, латиница.
+gn	grn_Latn	direct	Гуарани, латиница.
+gom	-	none	Гоанский конкани отсутствует.
+gu	guj_Gujr	direct	Гуджарати, письмо гуджарати.
+ha	hau_Latn	direct	Хауса, латиница.
+haw	-	none	Для этого языка в NLLB-200 нет метки.
+he	heb_Hebr	direct	Иврит, еврейское письмо.
+hi	hin_Deva	direct	Хинди, деванагари.
+hil	-	none	Для этого языка в NLLB-200 нет метки.
+hmn	-	none	Для этого языка в NLLB-200 нет метки.
+hne	hne_Deva	direct	Чхаттисгархи, деванагари.
+hr	hrv_Latn	direct	Хорватский, латиница.
+hrx	-	none	Для этого языка в NLLB-200 нет метки.
+hsb	-	none	Для этого языка в NLLB-200 нет метки.
+ht	hat_Latn	direct	Гаитянский, латиница.
+hu	hun_Latn	direct	Венгерский, латиница.
+hy	hye_Armn	direct	Армянский, армянское письмо.
+id	ind_Latn	direct	Индонезийский, латиница.
+ig	ibo_Latn	direct	Игбо, латиница.
+ikt	-	none	Для этого языка в NLLB-200 нет метки.
+ilo	ilo_Latn	direct	Илоко, латиница.
+is	isl_Latn	direct	Исландский, латиница.
+it	ita_Latn	direct	Итальянский, латиница.
+iu	-	none	Для этого языка в NLLB-200 нет метки.
+iu-Latn	-	none	Нет инуктитута на латинице.
+ja	jpn_Jpan	direct	Японский, японское письмо.
+jv	jav_Latn	direct	Яванский, латиница.
+ka	kat_Geor	direct	Грузинский, грузинское письмо.
+kha	-	none	Для этого языка в NLLB-200 нет метки.
+kk	kaz_Cyrl	direct	Казахский, кириллица.
+km	khm_Khmr	direct	Кхмерский, кхмерское письмо.
+kmr	kmr_Latn	direct	Курманджи, латиница.
+kn	kan_Knda	direct	Каннада, письмо каннада.
+ko	kor_Hang	direct	Корейский, хангыль.
+kri	-	none	Для этого языка в NLLB-200 нет метки.
+ks	kas_Arab	direct	Кашмири, арабское письмо.
+ktu	-	none	Китуба отсутствует. Конго и китуба имеют разные коды.
+ku	kmr_Latn	variant	Курманджи, латиница.
+ky	kir_Cyrl	direct	Киргизский, кириллица.
+la	-	none	Для этого языка в NLLB-200 нет метки.
+lb	ltz_Latn	direct	Люксембургский, латиница.
+lg	lug_Latn	direct	Ганда, латиница.
+li	lim_Latn	direct	Лимбургский, латиница.
+lij	lij_Latn	direct	Лигурский, латиница.
+lmo	lmo_Latn	direct	Ломбардский, латиница.
+ln	lin_Latn	direct	Лингала, латиница.
+lo	lao_Laoo	direct	Лаосский, лаосское письмо.
+lt	lit_Latn	direct	Литовский, латиница.
+ltg	ltg_Latn	direct	Латгальский, латиница.
+lug	lug_Latn	direct	Ганда, латиница.
+luo	luo_Latn	direct	Луо, латиница.
+lus	lus_Latn	direct	Мизо, латиница.
+lv	lvs_Latn	variant	Стандартный латышский, латиница.
+lzh	-	none	Классический китайский отсутствует. Традиционные иероглифы не определяют язык.
+mag	mag_Deva	direct	Магахи, деванагари.
+mai	mai_Deva	direct	Майтхили, деванагари.
+mak	-	none	Для этого языка в NLLB-200 нет метки.
+mg	plt_Latn	variant	Малагасийский Центрального нагорья, латиница.
+mi	mri_Latn	direct	Маори, латиница.
+min	min_Latn	direct	Минангкабау, латиница.
+mk	mkd_Cyrl	direct	Македонский, кириллица.
+ml	mal_Mlym	direct	Малаялам, письмо малаялам.
+mn	khk_Cyrl	variant	Халха-монгольский, кириллица.
+mn-Cyrl	khk_Cyrl	variant	Халха-монгольский, кириллица.
+mn-Mong	-	none	Нет традиционной монгольской письменности. Есть только кириллица.
+mni	mni_Beng	direct	Манипурский, бенгальское письмо.
+mni-Mtei	-	none	Нет письма мейтей-маек. Есть только бенгальское письмо.
+mr	mar_Deva	direct	Маратхи, деванагари.
+ms	zsm_Latn	variant	Стандартный малайский, латиница.
+ms-Arab	-	none	Нет малайского на джави. Есть только латиница.
+mt	mlt_Latn	direct	Мальтийский, латиница.
+mww	-	none	Для этого языка в NLLB-200 нет метки.
+my	mya_Mymr	direct	Бирманский, бирманское письмо.
+nb	nob_Latn	direct	Норвежский букмол, латиница.
+ne	npi_Deva	variant	Непальский в узком значении, деванагари.
+new	-	none	Для этого языка в NLLB-200 нет метки.
+nl	nld_Latn	direct	Нидерландский, латиница.
+no	nob_Latn	variant	Норвежский букмол, латиница.
+nr	-	none	Для этого языка в NLLB-200 нет метки.
+nso	nso_Latn	direct	Северный сото, латиница.
+nus	nus_Latn	direct	Нуэр, латиница.
+ny	nya_Latn	direct	Ньянджа, латиница.
+nya	nya_Latn	direct	Чичева, латиница.
+oc	oci_Latn	direct	Окситанский, латиница.
+om	gaz_Latn	variant	Западно-центральный оромо, латиница.
+or	ory_Orya	variant	Одиа в узком значении, письмо ория.
+otq	-	none	Для этого языка в NLLB-200 нет метки.
+pa	pan_Guru	direct	Панджаби, гурмукхи.
+pa-Arab	-	none	Нет панджаби на шахмукхи. Есть только гурмукхи.
+pag	pag_Latn	direct	Пангасинан, латиница.
+pam	-	none	Для этого языка в NLLB-200 нет метки.
+pap	pap_Latn	direct	Папьяменто, латиница.
+pl	pol_Latn	direct	Польский, латиница.
+prs	prs_Arab	direct	Дари, арабское письмо.
+ps	pbt_Arab	variant	Южный пушту, арабское письмо.
+pt	por_Latn	direct	Португальский, латиница.
+pt-BR	por_Latn	variant	Португальский, латиница. Региональная норма не гарантирована.
+pt-PT	por_Latn	variant	Португальский, латиница. Региональная норма не гарантирована.
+qu	quy_Latn	variant	Кечуа Аякучо, латиница.
+rn	run_Latn	direct	Рунди, латиница.
+ro	ron_Latn	direct	Румынский, латиница.
+rom	-	none	Для этого языка в NLLB-200 нет метки.
+ru	rus_Cyrl	direct	Русский, кириллица.
+run	run_Latn	direct	Рунди, латиница.
+rw	kin_Latn	direct	Киньяруанда, латиница.
+sa	san_Deva	direct	Санскрит, деванагари.
+sat	sat_Beng	variant	Только бенгальское письмо. Нет ол-чики.
+scn	scn_Latn	direct	Сицилийский, латиница.
+sd	snd_Arab	direct	Синдхи, арабское письмо.
+sg	sag_Latn	direct	Санго, латиница.
+shn	shn_Mymr	direct	Шанский, бирманское письмо.
+si	sin_Sinh	direct	Сингальский, сингальское письмо.
+sk	slk_Latn	direct	Словацкий, латиница.
+sl	slv_Latn	direct	Словенский, латиница.
+sm	smo_Latn	direct	Самоанский, латиница.
+sn	sna_Latn	direct	Шона, латиница.
+so	som_Latn	direct	Сомали, латиница.
+sq	als_Latn	variant	Тоскский албанский, латиница.
+sr	srp_Cyrl	direct	Сербский, кириллица.
+sr-Cyrl	srp_Cyrl	direct	Сербский (кириллица), кириллица.
+sr-Latn	-	none	Нет сербского на латинице. Есть только кириллица.
+ss	ssw_Latn	direct	Свази, латиница.
+st	sot_Latn	direct	Южный сото, латиница.
+su	sun_Latn	direct	Сунданский, латиница.
+sv	swe_Latn	direct	Шведский, латиница.
+sw	swh_Latn	variant	Суахили в узком значении, латиница.
+szl	szl_Latn	direct	Силезский, латиница.
+ta	tam_Taml	direct	Тамильский, тамильское письмо.
+te	tel_Telu	direct	Телугу, письмо телугу.
+tet	-	none	Для этого языка в NLLB-200 нет метки.
+tg	tgk_Cyrl	direct	Таджикский, кириллица.
+th	tha_Thai	direct	Тайский, тайское письмо.
+ti	tir_Ethi	direct	Тигринья, эфиопское письмо.
+tk	tuk_Latn	direct	Туркменский, латиница.
+tl	tgl_Latn	direct	Тагалог, латиница.
+tlh-Latn	-	none	Нет клингонского на латинице.
+tlh-Piqd	-	none	Нет клингонского с письмом пикад.
+tn	tsn_Latn	direct	Тсвана, латиница.
+to	-	none	Для этого языка в NLLB-200 нет метки.
+tr	tur_Latn	direct	Турецкий, латиница.
+ts	tso_Latn	direct	Тсонга, латиница.
+tt	tat_Cyrl	direct	Татарский, кириллица.
+ty	-	none	Для этого языка в NLLB-200 нет метки.
+ug	uig_Arab	direct	Уйгурский, арабское письмо.
+uk	ukr_Cyrl	direct	Украинский, кириллица.
+ur	urd_Arab	direct	Урду, арабское письмо.
+uz	uzn_Latn	variant	Северный узбекский, латиница.
+vi	vie_Latn	direct	Вьетнамский, латиница.
+xh	xho_Latn	direct	Коса, латиница.
+yi	ydd_Hebr	variant	Восточный идиш, еврейское письмо.
+yo	yor_Latn	direct	Йоруба, латиница.
+yua	-	none	Для этого языка в NLLB-200 нет метки.
+yue	yue_Hant	direct	Кантонский, традиционные иероглифы.
+zh	zho_Hans	direct	Китайский, упрощённые иероглифы.
+zh-CN	zho_Hans	variant	Китайский, упрощённые иероглифы. Региональная норма не гарантирована.
+zh-Hans	zho_Hans	direct	Китайский (упрощенная), упрощённые иероглифы.
+zh-Hant	zho_Hant	direct	Китайский (традиционная), традиционные иероглифы.
+zh-TW	zho_Hant	variant	Китайский, традиционные иероглифы. Региональная норма не гарантирована.
+zu	zul_Latn	direct	Зулу, латиница.

@@ -85,6 +85,7 @@ public final class SectionAppearance {
             SeekBar bar=(SeekBar)v;
             bar.setThumbTintList(ColorStateList.valueOf(accent));
             bar.setProgressTintList(ColorStateList.valueOf(accent));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(p.track()));
             return;
         }
         if(v instanceof ImageView){

@@ -20,6 +20,21 @@
     "permission": "",
     "target": ""
   },
+  "activity ru.fraza.translate.Photo46": {
+    "actions": [
+      "android.intent.action.SEND"
+    ],
+    "permission": "",
+    "target": ""
+  },
+  "activity ru.fraza.translate.TranslateShare46": {
+    "actions": [
+      "android.intent.action.PROCESS_TEXT",
+      "android.intent.action.SEND"
+    ],
+    "permission": "",
+    "target": ""
+  },
   "activity ru.torrent.Torrents": {
     "actions": [
       "android.intent.action.VIEW",
@@ -53,6 +68,13 @@
   "service ru.atlas.Routine": {
     "actions": [],
     "permission": "android.permission.BIND_JOB_SERVICE",
+    "target": ""
+  },
+  "service ru.atlas.one.net.MonitorService": {
+    "actions": [
+      "android.net.VpnService"
+    ],
+    "permission": "android.permission.BIND_VPN_SERVICE",
     "target": ""
   },
   "service ru.fraza.Reminder": {

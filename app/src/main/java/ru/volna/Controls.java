@@ -15,6 +15,13 @@ final class Controls {
     final List<String> urls=new ArrayList<>(),titles=new ArrayList<>();
     final List<JSONArray> entries=new ArrayList<>();
     TimedText captions=new TimedText();
+    final CaptionBridge46 bridge=new CaptionBridge46();
+    private int firstFile,secondFile;
+    void cancelTranslations(boolean clear){
+        translation=null;pending=false;batch=-1;
+        bridge.invalidate(clear);
+        if(p.voice!=null)p.voice.cancelTranslation();
+    }
     String captionKey;
     int captionDelay;
     void timing(){
@@ -50,15 +57,17 @@ final class Controls {
         }
     }
     void readSecond(Uri file){
+        final int version=++secondFile;
+        cancelTranslations(false);
         new Thread(()->{
             try(InputStream in=p.getContentResolver().openInputStream(file)){
                 TimedText text=TimedText.parse(new String(Library.bytes(in,3000000),"UTF-8"));
                 if(text.lines.isEmpty())throw new IOException();
                 p.runOnUiThread(()->{
-                    if(p.isDestroyed())return;
-                    second=text;secondKey="sub/"+Playlist.token(file.toString());secondDelay=p.prefs().getInt(secondKey,0);arrange();
+                    if(p.isDestroyed()||secondFile!=version)return;
+                    cancelTranslations(false);second=text;secondKey="sub/"+Playlist.token(file.toString());secondDelay=p.prefs().getInt(secondKey,0);arrange();
                 });
-            }catch(Exception bad){p.runOnUiThread(()->p.hint("Нужен файл SRT, VTT или LRC в UTF-8"));}
+            }catch(Exception bad){p.runOnUiThread(()->{if(!p.isDestroyed()&&secondFile==version)p.hint("Нужен файл SRT, VTT или LRC в UTF-8");});}
         }).start();
     }
     void dual(){
@@ -79,7 +88,7 @@ final class Controls {
                 }catch(NumberFormatException bad){p.hint("Проверьте число");}
             });
             if(i==5){
-                second=new TimedText();secondKey=null;inverted=false;arrange();p.lyric.setMaxHeight(Integer.MAX_VALUE);
+                secondFile++;cancelTranslations(false);second=new TimedText();secondKey=null;inverted=false;arrange();p.lyric.setMaxHeight(Integer.MAX_VALUE);
             }
         });
     }
@@ -157,6 +166,7 @@ final class Controls {
         if(!p.background&&p.player.isPlaying())Intelligence.translate(p,pos);
         if(!p.hidden&&!p.kids()){
             int track=p.player.getSpuTrack();
+            if(lastSpu!=Integer.MIN_VALUE&&track!=lastSpu)cancelTranslations(false);
             if(track!=lastSpu&&track>=0)p.player.setSpuDelay(p.prefs().getInt("spu/"+Playlist.token(p.uri.toString())+"/"+track,0)*1000L);
             lastSpu=track;
         }
@@ -165,8 +175,11 @@ final class Controls {
         p.secondLyric.setVisibility(other.isEmpty()?View.GONE:View.VISIBLE);
         String text=captions.current(pos-captionDelay);
         p.extra.tick(pos);p.voice.tick(pos,text);
-        String orig=p.extra.original.current(pos);
-        if(p.flag("dual")&&!orig.isEmpty()&&!orig.equals(text))text=orig+"\n"+text;
+        TimedText original=p.extra.original.lines.isEmpty()?captions:p.extra.original;
+        String orig=original.current(pos-captionDelay);
+        String local=bridge.current(original,pos-captionDelay);
+        if(!local.isEmpty()&&!local.equals(orig))text=orig+"\n"+local;
+        else if(p.flag("dual")&&!orig.isEmpty()&&!orig.equals(text))text=orig+"\n"+text;
         if(!text.contentEquals(p.lyric.getText()))p.lyric.setText(text);
         p.lyric.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
     }
@@ -201,7 +214,7 @@ final class Controls {
         });
     }
     void video(){
-        p.choose("Видео",new String[]{"Цвет, контраст и насыщенность","Кадр PNG","GIF • 3 секунды","Добавить закладку","Перейти к закладке","Заблокировать касания","Субтитры SRT / VTT / LRC","Найти сцену по тексту","Автопоиск субтитров в папке","Пауза эфира • TimeShift","ИИ и текст","Сдвиг выбранных субтитров","Две локальные дорожки"},i->{
+        p.choose("Видео",new String[]{"Цвет, контраст и насыщенность","Кадр PNG","GIF • 3 секунды","Добавить закладку","Перейти к закладке","Заблокировать касания","Субтитры SRT / VTT / LRC","Найти сцену по тексту","Автопоиск субтитров в папке","Пауза эфира • TimeShift","ИИ и текст","Сдвиг выбранных субтитров","Две локальные дорожки","Перевести текущую реплику","Перевод и экспорт SRT"},i->{
             if((p.kids()||p.hidden)&&i!=0&&i!=5&&i!=9){p.hint("Недоступно в этом режиме");return;}
             if(i==0)picture();
             if(i==1||i==2)p.frames.export(i==2);
@@ -212,6 +225,8 @@ final class Controls {
             if(i==8)try{p.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),33);}catch(Exception e){p.hint("Нет выбора папки");}
             if(i==9){if(p.player.isPlaying())p.player.pause();else p.playSelected();p.hint("Сдвиг зависит от потока и буфера LibVLC");}
             if(i==10)Intelligence.menu(p);if(i==11)timing();if(i==12)dual();
+            if(i==13)bridge.menu(p);
+            if(i==14)ru.fraza.translate.Subtitles46.open(p);
         });
     }
     void picture(){
@@ -283,6 +298,8 @@ final class Controls {
         });
     }
     void read(Uri data,boolean folder){
+        final int version=++firstFile;
+        cancelTranslations(false);
         new Thread(()->{
             try{
                 Uri file=data;
@@ -304,9 +321,9 @@ final class Controls {
                     TimedText text=TimedText.parse(new String(Library.bytes(in,3000000),"UTF-8"));
                     if(text.lines.isEmpty())throw new IOException();
                     String setting="sub/"+Playlist.token(file.toString());
-                    p.runOnUiThread(()->{captionKey=setting;captionDelay=p.prefs().getInt(setting,0);translation=null;p.extra.original.lines.clear();captions=text;p.hint("Текст загружен");});
+                    p.runOnUiThread(()->{if(p.isDestroyed()||firstFile!=version)return;cancelTranslations(true);captionKey=setting;captionDelay=p.prefs().getInt(setting,0);translation=null;p.extra.original.lines.clear();captions=text;p.hint("Текст загружен");});
                 }
-            }catch(Exception e){p.runOnUiThread(()->p.hint("Нужен файл SRT, VTT или LRC в UTF-8"));}
+            }catch(Exception e){p.runOnUiThread(()->{if(!p.isDestroyed()&&firstFile==version)p.hint("Нужен файл SRT, VTT или LRC в UTF-8");});}
         }).start();
     }
 }

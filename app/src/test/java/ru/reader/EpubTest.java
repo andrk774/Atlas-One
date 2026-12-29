@@ -23,4 +23,14 @@ public class EpubTest {
         String text=Epub.read(new File(System.getProperty("java.io.tmpdir")),new ByteArrayInputStream(bytes.toByteArray()));
         assertEquals("Один Два",text.trim().replaceAll("\\s+"," "));
     }
+    @Test public void extraDtdCannotHideBehindHtmlDoctype()throws Exception{
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        try(ZipOutputStream z=new ZipOutputStream(bytes)){
+            add(z,"META-INF/container.xml","<container><rootfile full-path='content.opf'/></container>");
+            add(z,"content.opf","<package><item id='a' href='a.xhtml' media-type='application/xhtml+xml'/><itemref idref='a'/></package>");
+            add(z,"a.xhtml","<!DOCTYPE html><!DOCTYPE html SYSTEM 'about:blank'><html><body>text</body></html>");
+        }
+        IOException ex=assertThrows(IOException.class,()->Epub.read(new File(System.getProperty("java.io.tmpdir")),new ByteArrayInputStream(bytes.toByteArray())));
+        assertTrue(ex.getMessage().contains("DTD"));
+    }
 }

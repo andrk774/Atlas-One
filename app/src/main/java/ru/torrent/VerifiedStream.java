@@ -15,7 +15,9 @@ final class VerifiedStream implements Closeable {
         this.part=part;this.file=file;this.block=block;this.pieces=pieces;
     }
     long contiguous(long position)throws IOException{
-        long cursor=Math.max(0,position);
+        if(position<0)throw new IOException("Некорректное смещение");
+        if(block<=0)throw new IOException("Неверная длина части");
+        long cursor=position;
         while(!closed&&cursor<part.size){
             long absolute=cursor+part.offset;
             if(!pieces.ready((int)(absolute/block)))break;
@@ -25,6 +27,7 @@ final class VerifiedStream implements Closeable {
     }
     int read(long pos,byte[] out,int offset,int length)throws IOException{
         if(pos<0||offset<0||length<0||length>out.length-offset)throw new IOException("Некорректный диапазон");
+        if(block<=0)throw new IOException("Неверная длина части");
         if(length==0)return 0;
         if(pos>=part.size)return -1;
         long global=part.offset+pos;int piece=(int)(global/block);

@@ -103,8 +103,9 @@ public final class Assets extends ContentProvider {
                 int status=h.getResponseCode();
                 if(status>=300&&status<400){dest=new URL(dest,h.getHeaderField("Location"));continue;}
                 if(status!=200)throw new IOException("HTTP "+status);
-                long total=0,len=h.getContentLengthLong(),max=Math.min(1L<<30,dir.getUsableSpace()/2-16777216L);
-                if(len>max||size>max)throw new IOException("Мало места или APK больше 1 ГиБ");
+                long total=0,len=h.getContentLengthLong(),max=ru.paket.ApkSize.staging(dir.getUsableSpace(),true);
+                if(max==0||len>max||size>max)throw new IOException("Мало места для загрузки и установки или APK больше 3 ГиБ");
+                if(size>=0&&len>=0&&size!=len)throw new IOException("Размер APK отличается от опубликованного");
                 if(len<0&&size<0&&sha.isEmpty())throw new IOException("Неизвестны размер и сумма файла");
                 ru.tools.Downloads.progress(0,len>=0?len:size);
                 MessageDigest digest=MessageDigest.getInstance("SHA-256");

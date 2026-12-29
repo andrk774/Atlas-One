@@ -235,4 +235,13 @@ public class Edit44Test {
         fixture(dir,cases,"quarter.mp4",true);
         Files.write(new File(dir,"edit44.json").toPath(),cases.toString().getBytes(StandardCharsets.UTF_8));
     }
+    @Test public void crOnlySrtAndInvalidUtf8()throws Exception{
+        movie(100,false);
+        String doc="1\r00:00:00,000 --> 00:00:01,000\rПривет\r\r2\r00:00:01,100 --> 00:00:02,000\rМир";
+        assertEquals(2,importSrt(f,new java.io.ByteArrayInputStream(doc.getBytes("UTF-8"))));
+        byte[] bad="1\n00:00:00,000 --> 00:00:01,000\nText".getBytes("UTF-8");
+        bad[bad.length-1]=(byte)255;
+        assertThrows(IOException.class,()->importSrt(f,new java.io.ByteArrayInputStream(bad)));
+        assertEquals(2,titles(f).length());
+    }
 }

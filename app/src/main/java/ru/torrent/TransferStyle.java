@@ -6,6 +6,7 @@ import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
 import ru.atlas.one.R;
+import ru.atlas.one.OnePalette;
 
 /** Native controls with the same ink, mint and pastel accents as the launcher. */
 final class TransferStyle {
@@ -45,8 +46,10 @@ final class TransferStyle {
     TextView action(String title,int res,boolean primary,Runnable work){
         TextView b=a.button(title,primary,work);
         if(a.getResources().getConfiguration().fontScale<=1.18f&&a.getResources().getConfiguration().screenWidthDp>=350){
-            Drawable d=a.getDrawable(res).mutate();d.setTint(primary?0xff0c1920:WHITE);d.setBounds(0,0,dp(19),dp(19));
-            b.setCompoundDrawables(d,null,null,null);b.setCompoundDrawablePadding(dp(6));
+            OnePalette palette=new OnePalette(a);
+            int tint=primary?OnePalette.foreground(palette.accent):palette.accent;
+            Drawable d=a.getDrawable(res).mutate();d.setTint(tint);d.setBounds(0,0,dp(19),dp(19));
+            b.setCompoundDrawablesRelative(d,null,null,null);b.setCompoundDrawablePadding(dp(6));
             b.setPadding(dp(12),dp(10),dp(12),dp(10));
         }
         return b;

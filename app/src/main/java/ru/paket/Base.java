@@ -53,7 +53,13 @@ abstract class Base extends ru.tools.BackActivity {
     }
     static long copy(InputStream in,OutputStream out,long limit)throws IOException{
         byte[] b=new byte[65536];int n;long total=0;
-        while((n=in.read(b))!=-1){total+=n;if(total>limit)throw new IOException("Недостаточно места или файл слишком большой");out.write(b,0,n);}
+        if(in==null)throw new IOException("Файл недоступен");
+        while((n=in.read(b))!=-1){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Копирование отменено");
+            if(n==0)throw new IOException("Поток не возвращает данные");
+            if(n>limit-total)throw new IOException("Недостаточно места или файл слишком большой");
+            total+=n;out.write(b,0,n);
+        }
         return total;
     }
     void menu(String title,String[] names,java.util.function.IntConsumer choose){

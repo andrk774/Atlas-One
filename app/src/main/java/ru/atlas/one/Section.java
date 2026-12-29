@@ -9,7 +9,7 @@ enum Section {
     PACKAGE("Пакет", ru.paket.Main.class, R.drawable.atlas_box, 0xC5ABFF, "установка приложений apk apks xapk подпись jadx java dex smali мастерская apktool сравнение сертификаты ресурсы манифест сборка"),
     CAPTURE("Кадр", ru.kadr.Main.class, R.drawable.atlas_record, 0xFFA49C, "запись экрана скриншоты монтаж видео микрофон качество проба fps творческая студия фоторедактор видеоредактор художник рисование слои дизайнер анимация gif коллаж ии runway проекты"),
     BRIDGE("Мост", ru.most.Main.class, R.drawable.atlas_transfer, 0x7BDCFF, "обмен передача файлов устройства"),
-    PHRASE("Фраза", ru.fraza.Main.class, R.drawable.atlas_phrase, 0xF4ABDF, "словари слова карточки перевод уроки ии локальный поиск"),
+    PHRASE("Фраза", ru.fraza.Main.class, R.drawable.atlas_phrase, 0xF4ABDF, "словари слова карточки перевод переводчик языки переводчик фото речь офлайн OCR PDF SRT уроки ии локальный поиск"),
     RELEASES("Релизы", ru.reliz.Main.class, R.drawable.atlas_releases, 0xA2DF9A, "обновления github gitlab версии"),
     READER("Читатель", ru.reader.Main.class, R.drawable.atlas_book, 0xFFD089, "книги текст чтение озвучивание epub заметки закладки"),
     DISK("Носитель", ru.nositel.Main.class, R.drawable.atlas_disk, 0x9DBBFF, "диск память хранение размер файлы хеш sha256 sha-256"),

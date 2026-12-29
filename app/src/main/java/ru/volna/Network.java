@@ -21,31 +21,44 @@ final class Network {
             else address(h,null);
         });
     }
+    static boolean webdav(String url){
+        if(!Playlist.valid(url))return false;
+        URI target=URI.create(url);
+        return "https".equalsIgnoreCase(target.getScheme())&&target.getRawUserInfo()==null&&target.getFragment()==null;
+    }
+    static boolean active(Home h){
+        return !h.isFinishing()&&!h.isDestroyed()&&!h.kids()&&h.profile==h.getSharedPreferences("account",0).getInt("profile",0);
+    }
     static void address(Home h,String name){
         h.ask(name==null?"Адрес файла JSON":"Записать JSON с заменой файла","https://…",url->{
-            if(!url.startsWith("https://")||!Playlist.valid(url)){h.hint("Требуется адрес HTTPS");return;}
+            if(!active(h))return;
+            if(!webdav(url)){h.hint("Нужен HTTPS-адрес без логина, пароля и фрагмента");return;}
             new Thread(()->{
+                HttpURLConnection c=null;
                 try{
-                    HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+                    if(!active(h))return;
+                    c=(HttpURLConnection)new URL(url).openConnection();
                     c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setInstanceFollowRedirects(false);
                     if(name==null){
+                        if(c.getResponseCode()!=200)throw new IOException();
                         JSONArray arr;
                         try(InputStream in=c.getInputStream()){arr=new JSONArray(new String(Library.bytes(in,4000000),"UTF-8"));}
                         List<Playlist.Item> items=new ArrayList<>();
                         for(int i=0;i<arr.length();i++){
                             JSONArray r=arr.getJSONArray(i);if(Playlist.valid(r.getString(1)))items.add(new Playlist.Item(r.getString(0),r.getString(1),r.getString(2)));
                         }
-                        h.runOnUiThread(()->{if(!h.isDestroyed()&&!h.kids())Library.saveNamed(h,items);});
+                        h.runOnUiThread(()->{if(active(h))Library.saveNamed(h,items);});
                     }else{
                         JSONArray rows=new JSONArray();
                         for(Playlist.Item item:h.read("mix:"+name))if(Playlist.valid(item.url))rows.put(new JSONArray().put(item.title).put(item.url).put(item.group));
-                        if(rows.length()==0)throw new IOException();
+                        if(rows.length()==0||!active(h))throw new IOException();
                         c.setRequestMethod("PUT");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
                         try(OutputStream out=c.getOutputStream()){out.write(rows.toString().getBytes("UTF-8"));}
                         if(c.getResponseCode()/100!=2)throw new IOException();
-                        h.runOnUiThread(()->h.hint("Сетевые ссылки сохранены на сервере"));
+                        h.runOnUiThread(()->{if(active(h))h.hint("Сетевые ссылки сохранены на сервере");});
                     }
-                }catch(Exception ex){h.runOnUiThread(()->h.hint("Проверьте адрес, доступ к файлу и наличие сетевых ссылок"));}
+                }catch(Exception ex){h.runOnUiThread(()->{if(active(h))h.hint("Проверьте адрес, доступ к файлу и наличие сетевых ссылок");});}
+                finally{if(c!=null)c.disconnect();}
             }).start();
         });
     }

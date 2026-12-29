@@ -56,10 +56,11 @@ public final class Epub {
         if(item==null||item.isDirectory())throw new IOException("В EPUB отсутствует документ");
         if(item.getSize()<0||item.getSize()>remaining)throw new IOException("Текст EPUB больше 4 МБ");
         String body=Desk.text(zip.getInputStream(item));remaining-=item.getSize();
-        if(body.contains("<!ENTITY")||body.contains("<!DOCTYPE")&&!body.contains("<!DOCTYPE html>"))
+        body=body.replace("<!DOCTYPE html>","");
+        if(body.contains("<!ENTITY")||body.contains("<!DOCTYPE"))
             throw new IOException("Описание DTD не поддерживается");
         XmlPullParser x=Xml.newPullParser();
-        x.setInput(new StringReader(body.replace("<!DOCTYPE html>","").replace("&nbsp;"," ")));
+        x.setInput(new StringReader(body.replace("&nbsp;"," ")));
         return x;
     }
     private String text(NavigableMap<Integer,Integer> chapters,Notes notes)throws Exception{

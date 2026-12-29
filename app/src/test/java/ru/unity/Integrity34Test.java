@@ -14,4 +14,9 @@ public class Integrity34Test {
         assertTrue(SceneView.outside(1.005f,.8f));
         assertFalse(SceneView.outside(0,1));
     }
+
+    @Test public void titleDoesNotSplitUnicodeLetter(){
+        String prefix="a".repeat(71);
+        assertEquals(prefix,UnityExport.safe(prefix+"\uD801\uDC00"));
+    }
 }

@@ -14,6 +14,22 @@ public class Guard extends Application implements Application.ActivityLifecycleC
     }
     final Set<Activity> unlocked=Collections.newSetFromMap(new WeakHashMap<>());
     final Map<Activity,CancellationSignal> asking=new WeakHashMap<>();
+    private final Map<Activity,Integer> previousVisibility=new WeakHashMap<>();
+    private void hide(Activity a){
+        View view=a.findViewById(android.R.id.content);
+        if(view==null)return;
+        previousVisibility.putIfAbsent(a,view.getVisibility());
+        view.setVisibility(View.INVISIBLE);
+    }
+    private void restore(Activity a){
+        Integer previous=previousVisibility.remove(a);
+        View view=a.findViewById(android.R.id.content);
+        if(previous!=null&&view!=null&&view.getVisibility()==View.INVISIBLE)view.setVisibility(previous);
+    }
+    private void cancelPrompt(Activity a){
+        CancellationSignal signal=asking.remove(a);
+        if(signal!=null)signal.cancel();
+    }
     public void onActivityCreated(Activity a,Bundle b){}
     public static void font(View v,String family){
         if(v instanceof android.widget.TextView){
@@ -30,24 +46,27 @@ public class Guard extends Application implements Application.ActivityLifecycleC
         ru.atlas.one.SectionAppearance.install(a);
         int choice=getSharedPreferences("atlas.one.launcher",0).getInt("font",0);
         if(choice>0&&choice<4)font(a.findViewById(android.R.id.content),new String[]{"sans-serif","serif","sans-serif-condensed","monospace"}[choice]);
-        if(Build.VERSION.SDK_INT<28||!Hub.prefs(a).getBoolean("lock",false)||unlocked.contains(a)||asking.containsKey(a))return;
-        View content=a.findViewById(android.R.id.content);content.setVisibility(View.INVISIBLE);
+        if(Build.VERSION.SDK_INT<28||!Hub.prefs(a).getBoolean("lock",false)){
+            cancelPrompt(a);unlocked.remove(a);restore(a);return;
+        }
+        if(unlocked.contains(a)||asking.containsKey(a))return;
+        hide(a);
         a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         CancellationSignal signal=new CancellationSignal();asking.put(a,signal);
-        new BiometricPrompt.Builder(a).setTitle("Доступ • Unlock").setNegativeButton("Закрыть",a.getMainExecutor(),(x,n)->a.finish()).build()
+        new BiometricPrompt.Builder(a).setTitle("Доступ • Unlock").setNegativeButton("Закрыть",a.getMainExecutor(),(x,n)->{if(asking.remove(a,signal))a.finish();}).build()
             .authenticate(signal,a.getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r){
-                    if(asking.remove(a)!=signal||a.isDestroyed())return;
-                    unlocked.add(a);content.setVisibility(View.VISIBLE);
+                    if(!asking.remove(a,signal)||a.isDestroyed()||a.isFinishing())return;
+                    unlocked.add(a);restore(a);
                 }
-                public void onAuthenticationError(int e,CharSequence msg){if(asking.remove(a)==signal)a.finish();}
+                public void onAuthenticationError(int e,CharSequence msg){if(asking.remove(a,signal))a.finish();}
             });
     }
     public void onActivityStopped(Activity a){
-        unlocked.remove(a);CancellationSignal s=asking.remove(a);if(s!=null)s.cancel();
-        if(Hub.prefs(a).getBoolean("lock",false))a.findViewById(android.R.id.content).setVisibility(View.INVISIBLE);
+        unlocked.remove(a);cancelPrompt(a);
+        if(Build.VERSION.SDK_INT>=28&&Hub.prefs(a).getBoolean("lock",false))hide(a);
     }
-    public void onActivityDestroyed(Activity a){unlocked.remove(a);asking.remove(a);}
+    public void onActivityDestroyed(Activity a){unlocked.remove(a);cancelPrompt(a);previousVisibility.remove(a);}
     public void onActivityPaused(Activity a){ru.atlas.one.LocalHealth.leave(a);}
     public void onActivityResumed(Activity a){ru.atlas.one.LocalHealth.enter(a);}
     public void onActivitySaveInstanceState(Activity a,Bundle b){}

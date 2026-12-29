@@ -13,7 +13,7 @@ import java.io.*;
 
 public class Sstv extends Activity {
     LinearLayout main;ImageView image;TextView status;Button save,mic,wav;
-    Spinner picker,channel; Robot36.Mode mode; Uri incoming;
+    Spinner picker,channel; Uri incoming;
     Bitmap bitmap;volatile Thread job;boolean listening;
     int dp(int n){return (int)(n*getResources().getDisplayMetrics().density);}
     TextView label(String s,int size,int color){
@@ -61,6 +61,7 @@ public class Sstv extends Activity {
     }
     public void onRequestPermissionsResult(int code,String[] names,int[] result){
         super.onRequestPermissionsResult(code,names,result);
+        if(code!=4||isFinishing()||isDestroyed())return;
         if(result.length>0&&result[0]==0)start(null);else status.setText("Микрофон недоступен. Выберите WAV.");
     }
     protected void onActivityResult(int code,int result,Intent data){
@@ -94,12 +95,11 @@ public class Sstv extends Activity {
         if(job!=null)return;
         final int audioChannel=channel.getSelectedItemPosition();channel.setEnabled(false);
         if(uri!=null)incoming=uri;
-        mode=(Robot36.Mode)picker.getSelectedItem();picker.setEnabled(false);listening=uri==null;bitmap=null;image.setImageDrawable(null);
+        final Robot36.Mode selected=(Robot36.Mode)picker.getSelectedItem();picker.setEnabled(false);listening=uri==null;bitmap=null;image.setImageDrawable(null);
         status.setText(listening?"Слушаю эфир…":"Декодирование WAV…");
         mic.setText("Остановить");wav.setEnabled(false);save.setEnabled(false);
         job=new Thread(()->{
             Thread owner=Thread.currentThread();
-            Robot36.Mode selected=mode;
             final long[] last={0};
             Robot36.Listener listener=(pixels,rows)->{
                 long now=SystemClock.uptimeMillis();
@@ -107,13 +107,13 @@ public class Sstv extends Activity {
                 last[0]=now;
                 runOnUiThread(()->{
                 if(job!=owner)return;
-                bitmap=Bitmap.createBitmap(pixels,mode.w,mode.h,Bitmap.Config.ARGB_8888);image.setImageBitmap(bitmap);
-                status.setText("Принято строк • "+rows+" / "+mode.h);
+                bitmap=Bitmap.createBitmap(pixels,selected.w,selected.h,Bitmap.Config.ARGB_8888);image.setImageBitmap(bitmap);
+                status.setText("Принято строк • "+rows+" / "+selected.h);
                 });
             };
             try{
                 Robot36 r;
-                if(uri==null)r=listen(listener);
+                if(uri==null)r=listen(listener,selected);
                 else try(InputStream in=getContentResolver().openInputStream(uri)){
                     if(in==null)throw new IOException();
                     r=Robot36.wav(in,listener,selected,audioChannel);
@@ -122,7 +122,7 @@ public class Sstv extends Activity {
                         runOnUiThread(()->{if(job==owner){bitmap=Bitmap.createBitmap(finalPixels,selected.w,selected.h,Bitmap.Config.ARGB_8888);image.setImageBitmap(bitmap);}});
                     }
                 }
-                runOnUiThread(()->{if(job==owner){idle(r.rows==0?"Сигнал SSTV не обнаружен":r.rows==mode.h?"Кадр принят":"Неполный кадр • "+r.rows+" / "+mode.h);
+                runOnUiThread(()->{if(job==owner){idle(r.rows==0?"Сигнал SSTV не обнаружен":r.rows==selected.h?"Кадр принят":"Неполный кадр • "+r.rows+" / "+selected.h);
                     if(r.losses>0)new ru.tools.FieldDialog(this).setTitle("Интервалы синхронизации").setMessage("Удлинённых интервалов · "+r.losses+" (первые 10)"+r.gaps).setPositiveButton("Закрыть",null).show();
                 }});
             }catch(EOFException truncated){
@@ -130,7 +130,7 @@ public class Sstv extends Activity {
             }catch(Exception ex){runOnUiThread(()->{if(job==owner)idle(uri==null?"Проверьте доступ к микрофону":"Не удалось прочитать WAV PCM 16 бит");});}
         });job.start();
     }
-    Robot36 listen(Robot36.Listener listener)throws IOException{
+    Robot36 listen(Robot36.Listener listener,Robot36.Mode mode)throws IOException{
         int rate=16000,mono=AudioFormat.CHANNEL_IN_MONO,fmt=AudioFormat.ENCODING_PCM_16BIT;
         if(AudioRecord.getMinBufferSize(rate,mono,fmt)<1)rate=44100;
         AudioRecord rec=new AudioRecord(MediaRecorder.AudioSource.MIC,rate,mono,fmt,Math.max(16384,AudioRecord.getMinBufferSize(rate,mono,fmt)*2));

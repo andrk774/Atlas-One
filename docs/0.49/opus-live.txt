@@ -1,0 +1,27 @@
+Моя сестра вчера оставила свой синий блокнот на кухненском столе.
+ATX460ZX https://example.org 📚
+Tomorrow afternoon we'll ride our bicycle to the new library.
+ab	+abk	Ахәыҷы аб	Subtree
+ach	+b:ach	Litino gukwano buk.	The child's book.
+bik	+p:bcl	Saen nindo ibinugtak an sakong pulang sapatos?	Where did you put my red shoes?
+br	+bre	Ar bugel e lenn ur levr er gardenn.	The child is reading a book in the garden.
+chm	+mhr	Тыча-влак ӧрдыжыште кнага луде.	Your friends have read the book to you.
+cnh	+b:cnh	Ngakchia nih cauk kha an rel.	The children read the book.
+co	+b:cos	I bambini hè chì ghjornu un libri.	That's why the kids are taking a book.
+crs	+p:crs	Mersi.	Thank you.
+cv	+chv	Ачасем садра кӗнеке вуласа параҫҫӗ.	The children read to me from the Bible.
+dsb	+b:dsb	Dźěle cytaju knihu.	I read the book.
+fy	+fry	De kinders lêzen in boek yn de tuin.	The children read a book in the garden.
+gaa	+p:gaa	Obaanyɛ oye nakai fɔfɔi lɛ eko.	You can eat that flower.
+hil	+hil	Ang kabataan nagabasa sing libro sa hardin.	Children are reading books in the garden.
+hsb	+hsb	Dlaća čitaja knih w horje.	He's reading books up there.
+la	+lat_Latn	filii leguntur librum in horto.	The children read the book in the garden.
+lzh	+lzh	孩子們在花園讀一本書。	The children read a book in the garden.
+nr	+b:nbl	Abantwana bafunda incwadi.	The children read the book.
+pam	+b:pam	Basasan da ring anak ing metung a libru.	They read the children in a book.
+rom	+rom	Le glate jinen ek klishka ande sado sado.	The children of the
+sr-Latn	+srp_Latn	Deca èita knjigu u vrt.	The kids are reading the book in the garden.
+to	+ton	‘ Oku lau ‘ e he fānaú ha tohi ‘ i he ngoue.	The children read a book on the farm.
+ty	+tah	Te taio nei te mau tamarii i te hoê buka i roto i te ô.	Children are reading a book in the gift.
+yua	+b:yua	Le x chʼúupaloʼobaʼ ku xokʼoʼob jun pʼéel libro.	The younger sisters wrote a book.
+Base catalog 200 / 233, generated both ways 23 / 23

@@ -44,7 +44,7 @@ final class ArchiveMetrics {
             }
         }
         sha=hex(digest.digest());
-        long budget=1L<<30,names=0;
+        long compressedBudget=1L<<30,storedBudget=Math.min(size,ApkSize.MAX),names=0;
         try(ZipFile zip=new ZipFile(file)){
             if(zip.size()>60000)throw new IOException("Слишком много записей APK");
             Enumeration<? extends ZipEntry> entries=zip.entries();
@@ -59,6 +59,9 @@ final class ArchiveMetrics {
                 else if(path.startsWith("lib/")&&path.endsWith(".so"))group=nativeFiles;
                 else if(path.startsWith("res/")||path.startsWith("assets/")||path.equals("resources.arsc")||path.equals("AndroidManifest.xml"))group=resources;
                 else continue;
+                // Large offline models are stored as-is. Keep the original 1 GiB cap for inflated data.
+                boolean stored=e.getMethod()==ZipEntry.STORED;
+                long budget=stored?storedBudget:compressedBudget;
                 if(e.getSize()<0||e.getSize()>budget||group.containsKey(path))throw new IOException("Превышен лимит распаковки или дублируется путь");
                 CRC32 crc=new CRC32();
                 long total=0;
@@ -71,6 +74,7 @@ final class ArchiveMetrics {
                     }
                 }
                 if(total!=e.getSize()||crc.getValue()!=e.getCrc())throw new IOException("Ошибка CRC при чтении APK");
+                if(stored)storedBudget=budget;else compressedBudget=budget;
                 group.put(path,hex(digest.digest()));
                 if(group==dex){dexBytes+=total;countDex(header,total);}
                 if(group==resources)resourceBytes+=total;

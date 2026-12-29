@@ -1,0 +1,328 @@
+Атлас One · встроенный словарь 0.47
+Словарная база составлена из нескольких открытых источников и редакционных переводов. Сводная адаптированная таблица распространяется по CC BY-SA 4.0. Лицензии отдельных источников сохраняются. Варианты одного языка могут использовать общую лексику. При сопоставлении через английский возможны расхождения значений. Отдельные примеры содержат разговорную лексику.
+
+Фразы Tatoeba · имена авторов и идентификаторы исходных предложений находятся в assets/licenses/tatoeba47.bin. Это сжатый gzip текст в формате TSV. Словари используют общий номер понятия. Для чтения записей и атрибуции в исходниках есть tools/read_offline47.py.
+
+Atlas One · Offline lexicon · Словарный слой
+
+Адаптированная выборка таблиц переводов английского Викисловаря.
+Авторы · участники English Wiktionary, https://en.wiktionary.org/
+Исходная статья и история для каждого второго поля таблицы
+https://en.wiktionary.org/wiki/{English_title}
+https://en.wiktionary.org/w/index.php?title={English_title}&action=history
+В адресах пробелы заменяются на подчёркивания. Длинные таблицы переводов могут
+находиться на подстранице /translations. Для каждого термина использована
+соответствующая заглавная форма.
+
+Снимок enwiktionary от 01.10.2026, извлечён 30.10.2026 проектом Kaikki.org
+с помощью Wiktextract (Tatu Ylonen и соавторы).
+https://kaikki.org/dictionary/English/
+https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz
+SHA-256 архива 4d03b6cba283744756c57ff661c2c6cbfe34fcf8ff513a966576cf7d97e91a99
+https://github.com/tatuylonen/wiktextract
+
+Лицензия производной словарной таблицы CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+Внесены изменения. Отобраны слова, короткие выражения и преобладающие
+значения, сокращены варианты, нормализованы обозначения языков, письменность,
+ударения и знаки. Различия региональных вариантов могут не учитываться.
+Переводы предоставляются без гарантии точности и требуют проверки в контексте.
+
+
+Tatoeba • community sentence pairs
+Source https://tatoeba.org/en/downloads
+Original sentence URL https://tatoeba.org/en/sentences/show/{id}
+Extracted from the 2026-12-26 release:
+https://downloads.tatoeba.org/exports/links.tar.bz2
+https://downloads.tatoeba.org/exports/sentences_detailed.tar.bz2
+
+The retained text pairs are attributed to individual Tatoeba contributors
+by sentence ID. Licensed under Creative Commons Attribution 2.0 France.
+https://creativecommons.org/licenses/by/2.0/fr/
+The contributors do not endorse this application. This offline subset
+filters and ranks directly linked short phrases, omits many sentences,
+and groups matches by language and by a normalized English pivot.
+A match between two non-English texts via a common English key need not
+appear in the original dataset as a direct translation.
+
+
+Atlas One — additional basic vocabulary, curated lexical pairs
+
+This supplementary list consists of isolated terms and short expressions, not a machine translation model. It includes manually written and adapted entries. Languages, dialects, transliterations and grammatical forms can vary. Numbers are isolated forms. Several Bantu languages require different agreement prefixes depending on the noun. The entries have not been reviewed by speakers of all varieties.
+
+Source materials for comparison and adaptation
+• Wichmann, Søren, Eric W. Holman, Cecil H. Brown, Matthew S. Dryer, and Qibin Ran (eds.). 2025. The ASJP Database (version 21). CLDF version v21, https://github.com/lexibank/asjp and https://asjp.clld.org. Selected lexical matches were consulted for ach, alz, bbc, bts, btx, dov, ikt, ktu, otq and yua. No automatic inclusion of ASJP phonetic transcriptions. For dov, DOMBE (domb1246), source 2303, de Luna, Kathryn. 2008. Collecting Food, Cultivating Persons. For ikt, Kangiryuarmiutun.
+• Greenhill, S.J., Blust, R. & Gray, R.D. 2008. The Austronesian Basic Vocabulary Database: From Bioinformatics to Lexomics. Evolutionary Bioinformatics 4, 271–283. CLDF release from 2026, https://github.com/lexibank/abvd. Vocabulary references include Makassar (166), Toba Batak (188), Hiligaynon (193), Pangasinan (405), Karo Batak (661).
+• Chan, Eugene (ed.). 2019. Numeral Systems of the World's Languages (curated). https://lingweb.eva.mpg.de/channumerals, CLDF https://github.com/numeralbank/numerals. Used to check basic counts in ach, alz, bbc, bts, btx, cnh, hil, hne, kha, lus, mak, mni, mww, nya and prs.
+These three CLDF resources are available under the Creative Commons Attribution 4.0 International license, https://creativecommons.org/licenses/by/4.0/. Adaptations include selection, shortening, spelling normalization, removal of transcription details and mapping to English concepts.
+• Hunsrik language and geography labels from Unicode CLDR, common/main/hrx.xml. Draft status unconfirmed. https://github.com/unicode-org/cldr. See included Unicode License v3 below.
+• Klingon Latin-script words manually entered, pIqaD rendered using the ConScript Unicode Registry private-use assignments, https://www.evertype.com/standards/csur/klingon.html. PUA characters are not part of the standard Unicode repertoire. The Atlas Piqd font is a subset of GNU Unifont CSUR 16.0.04 (see OFL.txt).
+• ny and nya refer to Chichewa, rn and run to Kirundi. The generic Hmong entry hmn uses White Hmong (mww) in the Romanized Popular Alphabet. These aliases do not represent additional independent languages.
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2001–2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+----------------------------------------------------------------------
+
+Additional Licenses
+
+This section contains software notices and/or additional terms for
+licensed components included within the CLDR repository.
+
+----------------------------------------------------------------------
+
+Unicode Technical Standard #35, Unicode Common Locale Data & Rules (CLDR)
+made available in this repository is protected by copyright, and
+permission must be obtained from Unicode, Inc. prior to any
+reproduction, modification, or other use not permitted by the Unicode
+Terms of Use <https://www.unicode.org/copyright.html>. Specifically, you
+may make copies of this publication and may annotate and translate it
+solely for personal or internal business purposes and not for public
+distribution, provided that any such permitted copies and modifications
+fully reproduce all copyright and other legal notices contained in the
+original. You may not make copies of or modifications to this
+publication for public distribution, or incorporate it in whole or in
+part into any product or publication without the express written
+permission of Unicode. Notwithstanding the foregoing, you may within
+this repository provide comments and propose changes to this standard
+and may make copies/forks solely for such purposes provided that you
+reproduce this copyright notice and these terms of use in any such
+copy/fork.
+
+
+pIqaD · часть латинских фраз транслитерирована в знаки CSUR.
+Numeralbank · Chan (2019), https://github.com/numeralbank/numerals · отдельные числительные сверены с записями.
+Wikidata · CC0 1.0 · https://www.wikidata.org/wiki/Wikidata:Licensing
+Q10884 Q11460 Q144 Q146 Q16 Q183 Q1860 Q197 Q230 Q283 Q3947 Q39816 Q405 Q43 Q45 Q47041 Q525 Q5287 Q55 Q729 Q756 Q7889 Q7944 Q8425 Q8502 Q8513
+
+Unicode CLDR 49.1.0 · https://cldr.unicode.org/
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2001–2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+----------------------------------------------------------------------
+
+Additional Licenses
+
+This section contains software notices and/or additional terms for
+licensed components included within the CLDR repository.
+
+----------------------------------------------------------------------
+
+Unicode Technical Standard #35, Unicode Common Locale Data & Rules (CLDR)
+made available in this repository is protected by copyright, and
+permission must be obtained from Unicode, Inc. prior to any
+reproduction, modification, or other use not permitted by the Unicode
+Terms of Use <https://www.unicode.org/copyright.html>. Specifically, you
+may make copies of this publication and may annotate and translate it
+solely for personal or internal business purposes and not for public
+distribution, provided that any such permitted copies and modifications
+fully reproduce all copyright and other legal notices contained in the
+original. You may not make copies of or modifications to this
+publication for public distribution, or incorporate it in whole or in
+part into any product or publication without the express written
+permission of Unicode. Notwithstanding the foregoing, you may within
+this repository provide comments and propose changes to this standard
+and may make copies/forks solely for such purposes provided that you
+reproduce this copyright notice and these terms of use in any such
+copy/fork.
+
+Atlas Piqd Regular
+
+This is a renamed glyph subset of GNU Unifont CSUR 16.0.04.
+https://unifoundry.com/pub/unifont/unifont-16.0.04/font-builds/unifont_csur-16.0.04.otf
+
+Copyright © 1998-2025 Roman Czyborra, Paul Hardy, Qianqian Fang, Andrew Miller, Johnnie Weaver, David Corbett, Nils Moskopp, Rebecca Bettencourt, Ho-Seok Ee, et al.
+
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+
+PREAMBLE
+
+The goals of the Open Font License (OFL) are to stimulate
+worldwide development of collaborative font projects,
+to support the font creation efforts
+of academic and linguistic communities,
+and to provide a free and open framework
+in which fonts may be shared and improved
+in partnership with others.
+
+The OFL allows the licensed fonts to be used, studied,
+modified and redistributed freely
+as long as they are not sold by themselves.
+The fonts, including any derivative works,
+can be bundled, embedded,
+redistributed and/or sold with any software
+provided that any reserved names are not used
+by derivative works.
+The fonts and derivatives, however,
+cannot be released under any other type of license.
+The requirement for fonts to remain under this license
+does not apply to any document
+created using the fonts or their derivatives.
+
+DEFINITIONS
+
+"Font Software" refers to the set of files
+released by the Copyright Holder(s) under this license
+and clearly marked as such.
+This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such
+after the copyright statement(s).
+
+"Original Version" refers to the collection
+of Font Software components
+as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative
+made by adding to, deleting, or substituting --
+in part or in whole --
+any of the components of the Original Version,
+by changing formats
+or by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer,
+technical writer or other person
+who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+
+Permission is hereby granted, free of charge,
+to any person obtaining a copy of the Font Software,
+to use, study, copy, merge, embed, modify, redistribute,
+and sell modified and unmodified copies of the Font Software,
+subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions,
+may be sold by itself.
+
+2) Original or Modified Versions of the Font Software
+may be bundled, redistributed and/or sold with any software,
+provided that each copy contains the above copyright notice
+and this license.
+These can be included either as stand-alone text files,
+human-readable headers or in the appropriate
+machine-readable metadata fields within text or binary files
+as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use
+the Reserved Font Name(s)
+unless explicit written permission is granted
+by the corresponding Copyright Holder.
+This restriction only applies to the primary font name
+as presented to the users.
+
+4) The name(s) of the Copyright Holder(s)
+or the Author(s) of the Font Software
+shall not be used to promote,
+endorse or advertise any Modified Version,
+except to acknowledge the contribution(s)
+of the Copyright Holder(s) and the Author(s)
+or with their explicit written permission.
+
+5) The Font Software,
+modified or unmodified, in part or in whole,
+must be distributed entirely under this license,
+and must not be distributed under any other license.
+The requirement for fonts to remain under this license
+does not apply to any document
+created using the Font Software.
+
+TERMINATION
+
+This license becomes null and void
+if any of the above conditions are not met.
+
+DISCLAIMER
+
+THE FONT SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO
+ANY WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT,
+INCIDENTAL, OR CONSEQUENTIAL DAMAGES,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF THE USE OR INABILITY TO USE
+THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.

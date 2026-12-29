@@ -196,14 +196,27 @@ public final class LightActivity extends Screen {
     }
     private SeekBar slider(LinearLayout parent,int min,int max,IntConsumer set){
         SeekBar b=new SeekBar(this);b.setMin(min);b.setMax(max);b.setProgress(min);
-        b.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
-        b.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        ru.atlas.one.OnePalette palette=new ru.atlas.one.OnePalette(this);
+        // A framework track can retain a translucent shape even with an opaque background tint.
+        LayerDrawable line=new LayerDrawable(new Drawable[]{
+                new ColorDrawable(palette.track()),
+                new ClipDrawable(new ColorDrawable(palette.accent),Gravity.START,ClipDrawable.HORIZONTAL)});
+        line.setId(0,android.R.id.background);
+        line.setId(1,android.R.id.progress);
+        for(int i=0;i<2;i++){
+            line.setLayerHeight(i,dp(3));
+            line.setLayerGravity(i,Gravity.FILL_HORIZONTAL|Gravity.CENTER_VERTICAL);
+        }
+        b.setProgressDrawable(line);
+        b.setThumbTintList(android.content.res.ColorStateList.valueOf(palette.accent));
+        b.setProgressTintList(android.content.res.ColorStateList.valueOf(palette.accent));
+        b.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(palette.track()));
         b.setContentDescription(min==1900?"Температура белого":parent==list?"Регулировка":"Параметр сцены");
         b.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar b,int n,boolean user){if(user&&!updating)set.accept(n);}
             public void onStartTrackingTouch(SeekBar b){}
             public void onStopTrackingTouch(SeekBar b){}
-        });parent.addView(b,FULL,dp(43));return b;
+        });parent.addView(b,FULL,dp(48));return b;
     }
     void sync(){
         List<String> group=store.targets(selected);

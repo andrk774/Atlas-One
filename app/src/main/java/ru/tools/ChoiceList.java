@@ -36,10 +36,15 @@ public final class ChoiceList extends BaseAdapter {
     }
     public ChoiceList colors(int[] swatches){colors=swatches;return this;}
     public ChoiceList density(int minDp,int sp){height=Math.max(48,minDp);size=sp;return this;}
-    String searchText(int i){
+    // Carry the active group forward once, even when thousands of rows share one heading.
+    String[] searchKeys(){
+        String[] keys=new String[values.length];
         String group="";
-        if(headings!=null)for(int k=i;k>=0;k--)if(!TextUtils.isEmpty(headings[k])){group=headings[k];break;}
-        return (group+" "+(names==null?"":names[i])+" "+values[i]).toLowerCase(java.util.Locale.ROOT);
+        for(int i=0;i<values.length;i++){
+            if(headings!=null&&!TextUtils.isEmpty(headings[i]))group=headings[i];
+            keys[i]=(group+" "+(names==null?"":names[i])+" "+values[i]).toLowerCase(java.util.Locale.ROOT);
+        }
+        return keys;
     }
     public int getCount(){return values.length;}
     public CharSequence getItem(int i){return values[i];}

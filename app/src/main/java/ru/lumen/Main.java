@@ -33,7 +33,7 @@ public class Main extends Activity{
         String[] models={"Скелет","Орбиты","Двойная спираль"};
         title.setText(models[0]+"   ▾");title.setFocusable(true);
         title.setOnClickListener(v->new ru.tools.FieldDialog(this).setTitle("Модель").setItems(models,(d,n)->{
-            mode=n;title.setText(models[n]+"   ▾");scope.invalidate();
+            mode=n;scope.setContentDescription(models[mode]);title.setText(models[n]+"   ▾");scope.invalidate();
         }).show());
         TextView batch=text("Распознать фотографии  •  офлайн",15,mint);batch.setFocusable(true);batch.setMinHeight(dp(48));
         batch.setOnClickListener(v->new ru.tools.FieldDialog(this).setTitle("Распознавание без сети")
@@ -41,7 +41,7 @@ public class Main extends Activity{
                 if(n==0)startActivity(new android.content.Intent(this,ru.atlas.one.Hub.class).putExtra("action","CAMERA"));
                 else startActivity(new android.content.Intent(this,ru.atlas.one.BatchVision.class));
             }).show());root.addView(batch,-1,-2);
-        scope=new Scope();root.addView(scope,new LinearLayout.LayoutParams(-1,0,1));
+        scope=new Scope();scope.setContentDescription(models[mode]);root.addView(scope,new LinearLayout.LayoutParams(-1,0,1));
         status=text("Модель 01     •     Готово",15,white);root.addView(status,-1,dp(44));
         LinearLayout controls=new LinearLayout(this);
         for(int i=0;i<3;i++){
@@ -49,7 +49,7 @@ public class Main extends Activity{
             key.setFocusable(true);key.setContentDescription(new String[]{"Предыдущий кадр","Редактор позы","Следующий кадр"}[i]);
             key.setOnClickListener(v->{
                 if(sweep!=null)sweep.cancel();
-                if(action==1){mode=0;title.setText(models[0]+"   ▾");setFrame(frame);editPose();}
+                if(action==1){mode=0;scope.setContentDescription(models[mode]);title.setText(models[0]+"   ▾");setFrame(frame);editPose();}
                 else setFrame(frame+action-1);
             });
             controls.addView(key,new LinearLayout.LayoutParams(0,dp(48),1));
@@ -74,8 +74,9 @@ public class Main extends Activity{
         });setContentView(root);
         if(state!=null){
             int[] saved=state.getIntArray("joints");
-            if(saved!=null&&saved.length==4)System.arraycopy(saved,0,pose,0,4);
-            mode=state.getInt("model");title.setText(models[mode]+"   ▾");setFrame(state.getInt("frame"));
+            if(saved!=null&&saved.length==4)for(int i=0;i<4;i++)pose[i]=Math.max(0,Math.min(LIMITS[i],saved[i]));
+            mode=state.getInt("model");if(mode<0||mode>=models.length)mode=0;
+            scope.setContentDescription(models[mode]);title.setText(models[mode]+"   ▾");setFrame(state.getInt("frame"));
         }
     }
     @Override protected void onSaveInstanceState(Bundle bundle){
@@ -137,7 +138,7 @@ public class Main extends Activity{
     protected void onDestroy(){if(sweep!=null)sweep.cancel();super.onDestroy();}
     class Scope extends View{
         final Paint p=new Paint(3);float f;
-        Scope(){super(Main.this);p.setStrokeCap(Paint.Cap.ROUND);setContentDescription("Рисованная модель скелета");}
+        Scope(){super(Main.this);p.setStrokeCap(Paint.Cap.ROUND);}
         void line(Canvas c,int x,int y,int u,int v,int width){
             p.setStrokeWidth(width);c.drawLine(x,y,u,v,p);
         }

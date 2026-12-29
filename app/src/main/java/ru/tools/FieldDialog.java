@@ -25,8 +25,7 @@ public final class FieldDialog extends AlertDialog.Builder {
         final String[] keys;
         int count;
         SearchChoices(ChoiceList choices){
-            source=choices;rows=new int[choices.getCount()];keys=new String[rows.length];
-            for(int k=0;k<rows.length;k++)keys[k]=choices.searchText(k);
+            source=choices;rows=new int[choices.getCount()];keys=choices.searchKeys();
             filter("");
         }
         void filter(String text){

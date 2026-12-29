@@ -13,7 +13,7 @@ import org.json.*;
 final class Intelligence {
     static void menu(Player p){
         p.choose("ИИ • "+Provider.names[Provider.current(p)],new String[]{"Провайдер и ключ API","Создать субтитры по звуку","Перевести субтитры на русский","Краткое содержание по субтитрам","Найти сцену по описанию","Определить музыку по фрагменту","Перевод во время просмотра","Подавить шум • сохранить M4A","Остановить перевод"},i->{
-            if(i==8){p.panel.translation=null;p.panel.pending=false;p.hint("Перевод остановлен");return;}
+            if(i==8){p.panel.cancelTranslations(false);p.hint("Перевод остановлен");return;}
             if(i==0){Provider.choose(p);return;}
             Provider api=new Provider(p,Provider.current(p));
             if((i==1&&(api.id==2||api.id==3||api.id==5||api.id==6))||i==5||i==7)api=new Provider(p,0);
@@ -31,7 +31,7 @@ final class Intelligence {
                         return;
                     }
                     if(i==4)p.ask("Опишите сцену","Кто-то ищет поезд",q->run(p,selected,i,q));
-                    else if(i==6){p.panel.translation=selected;p.panel.pending=false;p.panel.batch=-1;translate(p,p.player.getTime());}
+                    else if(i==6){p.panel.cancelTranslations(false);p.panel.translation=selected;p.panel.pending=false;p.panel.batch=-1;translate(p,p.player.getTime());}
                     else run(p,selected,i,"");
                 }).setNegativeButton("Отмена",null).show();
         });
@@ -68,10 +68,12 @@ final class Intelligence {
     static void run(Player p,Provider api,int kind,String query){
         String base=api.url;
         final String task=new String[]{"","transcribe","translate","summary","search","identify","translate"}[kind];
-        final long position=p.player.getTime();
+        final long position=Math.max(0,p.player.getTime()-(kind==6?p.panel.captionDelay:0));
         final TimedText captions=p.panel.captions;
-        final TreeMap<Long,String> copy=new TreeMap<>(kind==6?captions.lines.subMap(Math.max(0,position-10000),true,position+60000,true):captions.lines);
-        if(kind!=6){p.panel.translation=null;p.panel.pending=false;}
+        final TimedText source=(kind==2||kind==6)&&!p.extra.original.lines.isEmpty()?p.extra.original:captions;
+        final TreeMap<Long,String> copy=new TreeMap<>(kind==6?source.lines.subMap(Math.max(0,position-10000),true,position+60000,true):source.lines);
+        if(kind!=6)p.panel.cancelTranslations(false);
+        final int revision=p.panel.bridge.revision();
         if(kind!=6)p.hint("Обработка…");
         new Thread(()->{
             File temp=null;
@@ -105,14 +107,14 @@ final class Intelligence {
                 try(InputStream in=c.getInputStream()){response=new JSONObject(new String(Library.bytes(in,8000000),"UTF-8"));}
                 }
                 p.runOnUiThread(()->{
-                    if(p.isDestroyed()||p.panel.captions!=captions||(kind==6&&p.panel.translation!=api))return;
+                    if(p.isDestroyed()||p.panel.bridge.revision()!=revision||p.panel.captions!=captions||(kind==6&&p.panel.translation!=api))return;
                     p.panel.pending=false;
                     try{
                         if(kind==3||kind==5)new ru.tools.FieldDialog(p).setTitle(kind==3?"Содержание":"Музыка").setMessage(response.getString("text")).setPositiveButton("ОК",null).show();
                         else if(kind==4)p.player.setTime(response.getLong("time"));
                         else{
                             JSONArray rows=response.getJSONArray("rows");
-                            if(kind==1){captions.lines.clear();p.extra.original.lines.clear();}else if((kind==2||kind==6)&&p.extra.original.lines.isEmpty())p.extra.original.lines.putAll(captions.lines);
+                            if(kind==1){p.panel.cancelTranslations(true);captions.lines.clear();p.extra.original.lines.clear();}else if((kind==2||kind==6)&&p.extra.original.lines.isEmpty())p.extra.original.lines.putAll(captions.lines);
                             for(int j=0;j<rows.length();j++){
                                 JSONArray row=rows.getJSONArray(j);captions.lines.put(row.getLong(0),row.getString(1));
                             }
@@ -121,7 +123,7 @@ final class Intelligence {
                         }
                     }catch(Exception ex){p.hint("Ответ сервера не распознан");}
                 });
-            }catch(Exception ex){p.runOnUiThread(()->{p.panel.translation=null;p.panel.pending=false;p.hint(ex instanceof ru.tools.AiRoute.Offline||ex instanceof Provider.Failure?ex.getMessage():"Проверьте провайдера, формат ответа, модель и размер данных");});}
+            }catch(Exception ex){p.runOnUiThread(()->{if(p.isDestroyed()||p.panel.bridge.revision()!=revision||p.panel.captions!=captions||(kind==6&&p.panel.translation!=api))return;p.panel.translation=null;p.panel.pending=false;p.hint(ex instanceof ru.tools.AiRoute.Offline||ex instanceof Provider.Failure?ex.getMessage():"Проверьте провайдера, формат ответа, модель и размер данных");});}
             finally{if(temp!=null)temp.delete();}
         }).start();
     }

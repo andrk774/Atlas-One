@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [main, preview-0.32, preview-0.32.1, preview-0.33, preview-0.34, preview-0.35, preview-0.35.1, preview-0.36, preview-0.37, preview-0.38, preview-0.39, preview-0.39.1, preview-0.40, preview-0.41, preview-0.42, preview-0.43, preview-0.43.1, preview-0.44]
+    branches: [main, preview-0.32, preview-0.32.1, preview-0.33, preview-0.34, preview-0.35, preview-0.35.1, preview-0.36, preview-0.37, preview-0.38, preview-0.39, preview-0.39.1, preview-0.40, preview-0.41, preview-0.42, preview-0.43, preview-0.43.1, preview-0.44, preview-0.45, preview-0.46, preview-0.47, preview-0.48, preview-0.49, preview-0.49.1]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -26,8 +26,10 @@ jobs:
         run: |
           python3 tests/release_guard.py
           python3 tests/test_release_guard.py
+          python3 -B tools/read_offline47.py --check
           node tests/math/engine.test.js
           node tests/math/linear.test.js
+          node tests/studio-fields.js
       - name: Check Android SDK 37.2
         run: |
           set -euo pipefail
@@ -37,10 +39,14 @@ jobs:
       - name: Compile app and run local tests
         run: |
           python3 -m pip install numpy Pillow
+          python3 -B tools/neural48/models.py --download-at-build
           python3 -B tests/test_soak_report.py
           (cd tests/idle032 && python3 -B -m unittest discover)
           (cd tests/device && python3 -B -m unittest discover)
           ./gradlew --no-daemon -PatlasVariant=${{ matrix.variant }} :app:assembleDebug :app:testDebugUnitTest \
+            --tests 'ru.*491Test' --tests 'ru.atlas.one.ThemeAudit' --tests 'ru.sstv.Robot36Test' --tests 'ru.atlas.Inputs37Test' \
+            --tests 'ru.kadr.Edit44Test' --tests 'ru.lumen.PoseTest' --tests 'ru.marshrut.GpxTest' --tests 'ru.nositel.ImageReaderTest' \
+            --tests 'ru.paket.ArchiveMetricsTest' --tests 'ru.reader.EpubTest' --tests 'ru.torrent.TransferDetailsTest' \
             --tests 'ru.*35Test' --tests 'ru.*34Test' --tests 'ru.*33Test' --tests ru.atlas.one.GuestSessionTest --tests ru.torrent.MobileBudgetTest \
             --tests ru.most.ResumeRangeTest --tests ru.torrent.QueueForecastTest --tests ru.torrent.DownloadControlsTest \
             --tests ru.volna.RepeatedHourTest --tests ru.volna.LightConfirmationTest \
@@ -55,7 +61,7 @@ jobs:
             --tests ru.marshrut.NavigationTest --tests ru.fraza.NeighborsTest \
             --tests ru.fraza.LocalLanguageTest --tests ru.marshrut.FootPathsTest --tests ru.unity.LinksTest --tests ru.atlas.one.Release27Test --tests ru.reliz.Compatibility27Test --tests ru.torrent.AgeTest --tests ru.atlas.one.DeviceCenterTest --tests ru.atlas.one.ChoiceTest \
             --tests ru.tools.Choices36Test --tests ru.atlas.one.Design36Test --tests ru.atlas.Trail36Test \
-            --tests 'ru.*431Test' --tests ru.tools.Knowledge43Test --tests ru.tools.KnowledgeUi43Test --tests ru.tools.Studio42Test --tests ru.tools.StudioUi42Test --tests ru.tools.AtlasAi41Test --tests ru.kadr.Creative40Test --tests ru.volna.Playback36Test --tests ru.most.Nearby36Test --tests ru.reliz.Filters36Test
+            --tests 'ru.*431Test' --tests ru.tools.Knowledge43Test --tests ru.tools.KnowledgeUi43Test --tests ru.tools.Studio42Test --tests ru.tools.StudioUi42Test --tests ru.tools.AtlasAi41Test --tests ru.atlas.one.net.Network45Test --tests 'ru.*46Test' --tests 'ru.*47Test' --tests 'ru.*48Test' --tests ru.kadr.Creative40Test --tests ru.volna.Playback36Test --tests ru.most.Nearby36Test --tests ru.reliz.Filters36Test
       - name: Verify build
         run: |
           set -euo pipefail
@@ -64,7 +70,9 @@ jobs:
           variant=${{ matrix.variant }}
           extra=()
           if [[ $variant == arm64 ]]; then extra+=(--arm64); fi
+          python3 -B tools/neural48/models.py --verify "$apk"
           python3 tests/check_pages.py "$apk" "${extra[@]}"
+          python3 -B tools/read_offline47.py --apk "$apk" --check
           python3 tests/release_guard.py --apk "$apk" --variant "$variant"
           cp "$apk" "Atlas-One-$variant-debug.apk"
           sha256sum "Atlas-One-$variant-debug.apk" > "Atlas-One-$variant-debug.sha256"

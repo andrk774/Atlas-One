@@ -83,7 +83,7 @@ final class Library {
     }
     static boolean link(String s){
         try{
-            URI u=new URI(s);return "https".equalsIgnoreCase(u.getScheme())&&u.getHost()!=null&&u.getUserInfo()==null;
+            URI u=new URI(s);return "https".equalsIgnoreCase(u.getScheme())&&u.getHost()!=null&&u.getUserInfo()==null&&u.getPort()!=0&&u.getPort()<=65535;
         }catch(Exception e){return false;}
     }
     static JSONArray rows(SharedPreferences store){
@@ -204,7 +204,11 @@ final class Library {
             try{
                 conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(7000);conn.setReadTimeout(12000);
                 int code=conn.getResponseCode();
-                if(code>=300&&code<400){url=new URL(new URL(url),conn.getHeaderField("Location")).toString();continue;}
+                if(code==301||code==302||code==303||code==307||code==308){
+                    String target=conn.getHeaderField("Location");
+                    if(target==null||target.trim().isEmpty())throw new IOException("Нет адреса перенаправления");
+                    url=new URL(new URL(url),target).toString();continue;
+                }
                 if(code!=200)throw new IOException("Лента недоступна");
                 try(InputStream in=conn.getInputStream()){return parse(bytes(in,2097152),feedId);}
             }finally{conn.disconnect();}
@@ -226,7 +230,8 @@ final class Library {
                     if("guid".equals(name))guid=p.nextText().trim();
                     if("enclosure".equals(name)){
                         String type=p.getAttributeValue(null,"type"),src=p.getAttributeValue(null,"url");
-                        if((type==null||type.startsWith("audio/"))&&link(src))url=src;
+                        if(src!=null)src=src.trim();
+                        if((type==null||type.trim().toLowerCase(Locale.ROOT).startsWith("audio/"))&&link(src))url=src;
                     }
                 }
             }else if(p.getEventType()==XmlPullParser.END_TAG&&"item".equals(name)&&depth==p.getDepth()){

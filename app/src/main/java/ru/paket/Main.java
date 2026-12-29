@@ -288,7 +288,7 @@ public class Main extends Base {
         try{
             try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
                 if(in==null)throw new IOException("Файл недоступен");
-                copy(in,out,Math.min(1L<<30,temp.getUsableSpace()-(32L<<20)));
+                copy(in,out,ApkSize.staging(temp.getUsableSpace(),false));
             }
             PackageInfo p=pm.getPackageArchiveInfo(temp.getPath(),flags()|Workbench.componentFlags());
             if(p==null)throw new IOException("Не удалось прочитать APK");

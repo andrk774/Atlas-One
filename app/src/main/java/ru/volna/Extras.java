@@ -181,7 +181,7 @@ class Extras {
             }
             if(i==3)p.prefs().edit().putBoolean("dual",!p.flag("dual")).apply();
             if(i==4){
-                long ms=p.player.getTime();String text=original.current(ms);if(text.isEmpty())text=p.panel.captions.current(ms);
+                long ms=p.player.getTime(),at=ms-p.panel.captionDelay;String text=original.current(at);if(text.isEmpty())text=p.panel.captions.current(at);
                 if(text.isEmpty()){p.hint("Нужна активная строка субтитров");return;}
                 Intent it=new Intent("ru.fraza.ADD").setClassName("ru.atlas.one","ru.fraza.Main").putExtra("phrase",text).putExtra("ms",ms);
                 if("content".equals(p.uri.getScheme()))it.setData(p.uri).addFlags(65);

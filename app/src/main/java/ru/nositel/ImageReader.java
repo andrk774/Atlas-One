@@ -27,11 +27,15 @@ final class ImageReader {
     }
     static Result digest(InputStream in,int buffer,BooleanSupplier cancel)throws Exception{
         require(in);
+        if(buffer<=0||buffer>BLOCK)throw new IOException("Некорректный размер буфера");
+        check(cancel);
         Result result=new Result();
         byte[] data=new byte[buffer];
         MessageDigest md=MessageDigest.getInstance("SHA-256");
         for(int n;(n=in.read(data))!=-1;){
-            check(cancel);result.length+=n;md.update(data,0,n);
+            check(cancel);
+            if(n==0)throw new IOException("Поток не возвращает данные");
+            result.length+=n;md.update(data,0,n);
         }
         result.sha=hex(md.digest());
         return result;
@@ -82,13 +86,15 @@ final class ImageReader {
         MessageDigest md=MessageDigest.getInstance("SHA-256");
         byte[] buf=new byte[BLOCK],old=new byte[32];
         long pos=0;int changed=0,blocks=0;
-        boolean oldEnd=prior==null,newEnd=false;
+        boolean oldEnd=prior==null,newEnd=false,shortBlock=false;
         StringBuilder ranges=new StringBuilder();
         while(true){
             int n=newEnd?0:fill(in,buf,cancel);
             newEnd=n<BLOCK;
             int before=oldEnd?0:prior.readInt();
             if(before<0||before>BLOCK)throw new IOException("Неверная длина блока");
+            if(shortBlock&&before!=0)throw new IOException("Неполный блок допустим только в конце карты");
+            shortBlock=before>0&&before<BLOCK;
             oldEnd=before==0;
             if(n==0&&before==0)break;
             if(++blocks>LIMIT)throw new IOException("Превышен предел карты 4 ТиБ");

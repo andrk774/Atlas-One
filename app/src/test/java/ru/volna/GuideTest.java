@@ -45,4 +45,15 @@ public class GuideTest{
         }
         assertEquals(0L,Guide.stamp("20250230000000 +0000"));
     }
+    @Test public void invalidStreamPortRejected(){
+        assertFalse(Playlist.valid("https://radio.example:65536/a"));
+        assertFalse(Playlist.valid("https://radio.example:0/a"));
+        assertTrue(Playlist.valid("https://radio.example:8443/a"));
+    }
+    @Test public void webdavOnlyUsesSecureDestinations(){
+        assertTrue(Network.webdav("https://example.org/atlas"));
+        assertFalse(Network.webdav("https://user:pass@example.org/list"));
+        assertFalse(Network.webdav("https://example.org/list#fragment"));
+        assertFalse(Network.webdav("http://example.org/list"));
+    }
 }

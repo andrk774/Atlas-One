@@ -54,7 +54,7 @@ final class Provider {
     }
     static void choose(Screen s){
         if(s.kids())return;
-        if(s instanceof Player)((Player)s).panel.translation=null;
+        if(s instanceof Player)((Player)s).panel.cancelTranslations(false);
         Drop.show(s,null,"Провайдер ИИ",names,current(s),i->new Provider(s,i).edit(s));
     }
     void edit(Screen s){

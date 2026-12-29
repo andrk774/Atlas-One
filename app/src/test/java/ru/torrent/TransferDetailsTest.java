@@ -24,6 +24,7 @@ public class TransferDetailsTest {
             public boolean ready(int i){return i!=2;}
             public void request(int i){fail();}
         });
+        assertThrows(IOException.class,()->stream.contiguous(-1));
         assertEquals(17,stream.contiguous(0));assertEquals(10,stream.contiguous(7));assertEquals(0,stream.contiguous(17));
     }
     @Test public void copyVerifiesWithoutOverwritingExistingTarget()throws Exception{

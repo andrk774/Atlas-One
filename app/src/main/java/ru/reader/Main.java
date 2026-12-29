@@ -19,6 +19,10 @@ public class Main extends Desk {
         });
         key(ru.atlas.one.R.drawable.bt_play,"Воспроизведение / пауза",()->{if(playing)stop();else speak();});
         key(ru.atlas.one.R.drawable.bt_folder,"Полки, кодировка, голос и перевод",tools::menu);
+        key(ru.atlas.one.R.drawable.atlas_phrase,"Перевести абзац",()->{
+            if(rows.length==0){say("Откройте книгу");return;}
+            translateRange(0,rows[pos].length(),false);
+        });
         key(ru.atlas.one.R.drawable.bt_paper,"Абзацы",()->paragraphs(pos));
         key(ru.atlas.one.R.drawable.one_search,"Найти в книге",()->ask("Слово или фраза","",v->{
             String[] document=rows;
@@ -54,13 +58,16 @@ public class Main extends Desk {
             return false;
         });
         content.setCustomSelectionActionModeCallback(new android.view.ActionMode.Callback(){
-            public boolean onCreateActionMode(android.view.ActionMode mode,android.view.Menu m){m.add(0,7732,0,"Во Фразу");m.add(0,7733,1,"Поделиться цитатой");return true;}
+            public boolean onCreateActionMode(android.view.ActionMode mode,android.view.Menu m){m.add(0,7734,0,"Перевести");m.add(0,7732,1,"Во Фразу");m.add(0,7733,1,"Поделиться цитатой");return true;}
             public boolean onPrepareActionMode(android.view.ActionMode mode,android.view.Menu m){return false;}
             public void onDestroyActionMode(android.view.ActionMode mode){}
             public boolean onActionItemClicked(android.view.ActionMode mode,android.view.MenuItem item){
-                if(item.getItemId()!=7732&&item.getItemId()!=7733)return false;
+                if(item.getItemId()!=7732&&item.getItemId()!=7733&&item.getItemId()!=7734)return false;
                 int a=content.getSelectionStart(),b=content.getSelectionEnd();String s=content.getText().toString();
                 if(a<0||b<0||a==b)return false;
+                if(item.getItemId()==7734){
+                    mode.finish();translateRange(Math.min(a,b),Math.max(a,b),true);return true;
+                }
                 String selection=s.substring(Math.min(a,b),Math.max(a,b));
                 if(item.getItemId()==7733){
                     final String chapter=chapters.containsKey(pos)?" · Глава "+chapters.get(pos):"";
@@ -107,6 +114,27 @@ public class Main extends Desk {
     @Override public void onConfigurationChanged(android.content.res.Configuration config){
         super.onConfigurationChanged(config);
         if(content!=null)formatText();
+    }
+    private Runnable restoreExcerpt;
+    void translateRange(int from,int to,boolean restoreSelection){
+        if(pos<0||pos>=rows.length||from<0||to>rows[pos].length()||to<=from)return;
+        if(to-from>3500){say("Выделите фрагмент до 3500 символов");return;}
+        final int paragraph=pos;final String[] document=rows;
+        android.view.ViewParent parent=content.getParent();
+        while(parent!=null&&!(parent instanceof ScrollView))parent=parent.getParent();
+        ScrollView scroll=(ScrollView)parent;
+        int y=scroll==null?0:scroll.getScrollY();
+        stop();
+        restoreExcerpt=()->{
+            if(isDestroyed()||isFinishing()||rows!=document||pos!=paragraph)return;
+            if(restoreSelection&&content.getText() instanceof android.text.Spannable&&to<=content.length())
+                android.text.Selection.setSelection((android.text.Spannable)content.getText(),from,to);
+            if(scroll!=null)scroll.scrollTo(0,y);
+        };
+        try{
+            ru.fraza.translate.TranslatorActivity.open(this,document[paragraph].substring(from,to),
+                    "",0,loaded,paragraph,chapters.getOrDefault(paragraph,0));
+        }catch(RuntimeException error){restoreExcerpt=null;say("Переводчик недоступен");}
     }
     boolean untilChapter;
     static String markKey(String uri){return "marks."+uri+".";}
@@ -260,8 +288,9 @@ public class Main extends Desk {
     protected void onResume(){
         super.onResume();tools.resumed=true;tools.startTime();
         if(!playing&&rows.length>0){
-            if(!loaded.equals(get("doc"))&&!get("doc").isEmpty()){load(Uri.parse(get("doc")));return;}
+            if(!loaded.equals(get("doc"))&&!get("doc").isEmpty()){restoreExcerpt=null;load(Uri.parse(get("doc")));return;}
             pos=Math.max(0,Math.min(rows.length-1,prefs.getInt(loaded,pos)));render();
+            if(restoreExcerpt!=null){content.post(restoreExcerpt);restoreExcerpt=null;}
         }
     }
     void speak(){

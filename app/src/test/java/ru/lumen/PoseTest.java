@@ -22,4 +22,13 @@ public class PoseTest {
             assertArrayEquals(new int[]{14,66,0,0},activity.pose);
         }
     }
+    @Test public void staleSavedModelFallsBackAndClampsJoints(){
+        android.os.Bundle state=new android.os.Bundle();
+        state.putInt("model",98);state.putIntArray("joints",new int[]{-1,300,500,6});
+        try(org.robolectric.android.controller.ActivityController<Main> c=Robolectric.buildActivity(Main.class).create(state).start().resume()){
+            Main a=c.get();
+            assertEquals(0,a.mode);assertEquals(0,a.pose[0]);assertEquals(Main.LIMITS[1],a.pose[1]);
+            assertTrue(a.scope.getContentDescription().toString().contains("Скелет"));
+        }
+    }
 }

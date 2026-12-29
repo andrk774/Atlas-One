@@ -25,11 +25,14 @@ public final class SettingsTransfer extends SheetPage {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         showPage("Копия настроек","AES-256-GCM · Пароль от 12 символов. Сохраните его отдельно. В копию не входят аккаунты, ключи, журнал и файлы.");
         home=include("Оформление и расположение плиток");
         rules=include("Сценарии и расписания");
         password=new EditText(this);
         password.setHint("Пароль архива");password.setTextColor(0xff202938);password.setHintTextColor(0xff52627d);
+        password.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        password.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         password.setSaveEnabled(false);password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         ru.tools.Fields.paper(password);
         page.addView(password);

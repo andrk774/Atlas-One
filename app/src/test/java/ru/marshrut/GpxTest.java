@@ -20,4 +20,12 @@ public class GpxTest {
     @Test(expected=java.io.IOException.class) public void rejectDoctype()throws Exception{
         Gpx.toGeo("<!DOCTYPE gpx><gpx/>");
     }
+    @Test public void utf8BomPreservesTimestampsAndSeparateSegments()throws Exception{
+        String first="<trkseg><trkpt lat='10' lon='5'><time>2024-02-02T00:00:00Z</time></trkpt></trkseg>";
+        String second="<trkseg><trkpt lat='20' lon='5'/></trkseg>";
+        JSONArray rows=Main.preview("\ufeff<gpx><trk>"+first+second+"</trk></gpx>","[]").rows;
+        assertEquals(2,rows.length());
+        assertNotEquals(Long.MIN_VALUE,Gpx.time(rows.getJSONArray(0)));
+        assertFalse(Gpx.linked(rows.getJSONArray(0),rows.getJSONArray(1)));
+    }
 }

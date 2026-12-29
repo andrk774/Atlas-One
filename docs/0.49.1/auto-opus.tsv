@@ -1,0 +1,47 @@
+id	code	direction	engine	status	literal	missing	output
+1	ab	from-en	builtin47	OK	false	0	Уи cыҧcықәаpа ауп.
+1	ab	to-en	builtin47	OK	false	0	I really like it.
+3	ach	from-en	builtin47	OK	false	0	akuri
+3	ach	to-en	builtin47	OK	false	0	dove
+18	bik	from-en	builtin47	OK	false	0	arsobispo
+18	bik	to-en	builtin47	OK	false	0	archbishop
+22	br	from-en	builtin47	OK	false	0	C'hoarezed oc'h?
+22	br	to-en	builtin47	OK	false	0	Are you sisters?
+26	chm	from-en	builtin47	OK	false	0	Мый шыжым йӧратем.
+26	chm	to-en	builtin47	OK	false	0	I love autumn.
+28	cnh	from-en	builtin47	OK	false	0	nga
+28	cnh	to-en	builtin47	OK	false	0	fish
+29	co	from-en	builtin47	OK	false	0	Duva hè u pane?
+29	co	to-en	builtin47	OK	false	0	Where is the bread?
+31	crs	from-en	builtin47	OK	false	0	ser
+31	crs	to-en	builtin47	OK	false	0	sister
+33	cv	from-en	builtin47	OK	false	0	Тата тепӗр ӗҫ шыраса тупатӑп.
+33	cv	to-en	builtin47	OK	false	0	I'll find another job.
+38	dsb	from-en	builtin47	OK	false	0	Śpa jo była śamna.
+38	dsb	to-en	builtin47	OK	false	0	The room was dark.
+56	fy	from-en	builtin47	OK	false	0	De appel falt net fier fan de beam.
+56	fy	to-en	builtin47	OK	false	0	Like breeds like.
+58	gaa	from-en	builtin47	OK	false	0	Wɔmiiya shihilɛ mli.
+58	gaa	to-en	builtin47	OK	false	0	We're getting into position.
+66	hil	from-en	builtin47	OK	false	0	Hadlok siya madulaan kwarta.
+66	hil	to-en	builtin47	OK	false	0	She's afraid of losing money.
+69	hsb	from-en	builtin47	OK	false	0	Dobra rada je droha.
+69	hsb	to-en	builtin47	OK	false	0	Good advice is expensive.
+89	la	from-en	builtin47	OK	false	0	Lava manus, quaeso.
+89	la	to-en	builtin47	OK	false	0	Wash your hands, please.
+103	lzh	from-en	builtin47	OK	false	0	巨能其容？
+103	lzh	to-en	builtin47	OK	false	0	How can you stand it?
+122	nr	from-en	builtin47	OK	false	0	umma
+122	nr	to-en	builtin47	OK	false	0	mother
+132	pam	from-en	builtin47	OK	false	0	Minurán masikán nabéngi.
+132	pam	to-en	builtin47	OK	false	0	It rained hard last night.
+143	rom	from-en	builtin47	OK	false	0	Xav sigo.
+143	rom	to-en	builtin47	OK	false	0	I eat fast.
+162	sr-Latn	from-en	builtin47	OK	false	0	Zbog tebe sam došao.
+162	sr-Latn	to-en	builtin47	OK	false	0	You're the reason I came.
+177	to	from-en	builtin47	OK	false	0	Mālō ‘aupito!
+177	to	to-en	builtin47	OK	false	0	Thanks a lot!
+181	ty	from-en	builtin47	OK	false	0	ua here vau ia oe!
+181	ty	to-en	builtin47	OK	false	0	I love you!
+190	yua	from-en	builtin47	OK	false	0	Bix a pat k’aaba’.
+190	yua	to-en	builtin47	OK	false	0	What is your nickname?

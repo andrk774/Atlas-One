@@ -25,3 +25,6 @@ keystore.properties
 .env
 .env.*
 test-host/build/
+
+# Generated neural weights are distributed in the signed APK.
+/app/src/main/assets/neural48/*.atlas48

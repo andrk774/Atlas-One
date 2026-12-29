@@ -1,0 +1,234 @@
+﻿Код;Язык;Нейроперевод;Метка;Соответствие;Примечание;Проба с английского;Результат;Обратный перевод на английский
+ab;Абхазский;OPUS через английский, экспериментально;abk;direct;Абхазский. Точность низкая.;The children are reading a book in the garden.;Ахәыҷқәа абаҳчаҿы ашәҟәы рыԥхьоит.;Our children are reading to us on the back of a book.
+ace;Ачехский;NLLB-200;ace_Latn;direct;Ачехский, латиница.;The children are reading a book in the garden.;Aneuk-aneuk teungoh baca saboh kitab di taman.;And the children were in the garden, and they read a book.
+ach;Ачоли;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+af;Африкаанс;NLLB-200;afr_Latn;direct;Африкаанс, латиница.;The children are reading a book in the garden.;Die kinders lees 'n boek in die tuin.;The children are reading a book in the garden.
+ak;Акан;NLLB-200;aka_Latn;direct;Акан, латиница.;The children are reading a book in the garden.;Mmofra no rekenkan nhoma bi wɔ turo no mu.;The children are reading a book in the garden.
+alz;Алур;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+am;Амхарский;NLLB-200;amh_Ethi;direct;Амхарский, эфиопское письмо.;The children are reading a book in the garden.;ልጆች በአትክልቱ ውስጥ መጽሐፍ እያነበቡ ነው።;children are reading a book in the garden.
+ar;Арабский;NLLB-200;arb_Arab;variant;Литературный арабский, арабское письмо.;The children are reading a book in the garden.;الأطفال يقرأون كتاباً في الحديقة.;The kids are reading a book in the garden.
+as;Ассамский;NLLB-200;asm_Beng;direct;Ассамский, бенгальское письмо.;The children are reading a book in the garden.;শিশুসকলে বাগানত এখন কিতাপ পঢ়ি আছে।;Children are reading a book in the garden.
+awa;Авадхи;NLLB-200;awa_Deva;direct;Авадхи, деванагари.;The children are reading a book in the garden.;बच्चा बगिया मा एक किताब पढ़त अहैं।;Children are reading a book in the garden.
+ay;Аймара;NLLB-200;ayr_Latn;variant;Центральный аймара, латиница.;The children are reading a book in the garden.;Wawanakax panqar yapun mä qillqat ullart'asipki.;The children are in the garden, and they read a book.
+az;Азербайджанский;NLLB-200;azj_Latn;variant;Северный азербайджанский, латиница.;The children are reading a book in the garden.;Uşaqlar bağçada bir kitab oxuyurlar.;Children are reading a book in the garden.
+ba;Башкирский;NLLB-200;bak_Cyrl;direct;Башкирский, кириллица.;The children are reading a book in the garden.;Балалар баҡсала китап уҡый.;She was reading books in kindergarten.
+ban;Балийский;NLLB-200;ban_Latn;direct;Балийский, латиница.;The children are reading a book in the garden.;Pianak-pianaké maosin buku ring taman.;The children were reading books in the garden.
+bbc;Батакский тоба;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+be;Белорусский;NLLB-200;bel_Cyrl;direct;Белорусский, кириллица.;The children are reading a book in the garden.;Дзеці чытаюць кнігу ў садзе.;Children are reading a book in the garden.
+bem;Бемба;NLLB-200;bem_Latn;direct;Бемба, латиница.;The children are reading a book in the garden.;Abana balabelenga ibuuku mwi bala.;Children are reading a book in the garden.
+bew;Бетави;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+bg;Болгарский;NLLB-200;bul_Cyrl;direct;Болгарский, кириллица.;The children are reading a book in the garden.;Децата четат книга в градината.;The kids are reading a book in the garden.
+bho;Бходжпури;NLLB-200;bho_Deva;direct;Бходжпури, деванагари.;The children are reading a book in the garden.;लइका लोग बगीचा में एगो किताब पढ़ रहल बा.;Children are reading a book in the garden.
+bik;Бикольский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+bm;Бамбара;NLLB-200;bam_Latn;direct;Бамбара, латиница.;The children are reading a book in the garden.;Denmisɛnw bɛ kitabu dɔ kalan nakɔ kɔnɔ.;The children are reading a book in the garden.
+bn;Бенгальский;NLLB-200;ben_Beng;direct;Бенгальский, бенгальское письмо.;The children are reading a book in the garden.;বাচ্চারা বাগানে একটা বই পড়ছে।;Children are reading a book in the garden.
+bo;Тибетский;NLLB-200;bod_Tibt;direct;Тибетский, тибетское письмо.;The children are reading a book in the garden.;བྱིས་པ་ཚོ་ལྡུམ་ར་ནང་དེབ་ཞིག་ཀློག་བཞིན་འདུག;Children are reading a book in the garden.
+br;Бретонский;OPUS через английский, экспериментально;bre;direct;Бретонский.;The children are reading a book in the garden.;Ar bugel e lenn ur levr er gardenn.;The child is reading a book in the garden.
+brx;Бодо;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+bs;Боснийский;NLLB-200;bos_Latn;direct;Боснийский, латиница.;The children are reading a book in the garden.;Deca čitaju knjigu u vrtu.;Kids are reading a book in the garden.
+bts;Батакский сималунгун;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+btx;Батакский каро;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+bua;Бурятский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+ca;Каталанский;NLLB-200;cat_Latn;direct;Каталанский, латиница.;The children are reading a book in the garden.;Els nens estan llegint un llibre al jardí.;The children are reading a book in the garden.
+ce;Чеченский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+ceb;Себуано;NLLB-200;ceb_Latn;direct;Себуано, латиница.;The children are reading a book in the garden.;Ang mga bata nagbabasa ug usa ka libro sa tanaman.;The children are reading a garden book.
+cgg;Рукига;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+chm;Марийский;OPUS через английский, экспериментально;mhr;variant;Луговой марийский.;The children are reading a book in the garden.;Тыжвал ӧрдыжыште книга луде.;This is probably not a valid book.
+ckb;Центральнокурдский;NLLB-200;ckb_Arab;direct;Центральнокурдский, арабское письмо.;The children are reading a book in the garden.;منداڵەکان کتێبێک لە باخچەکەدا دەخوێننەوە.;The children are reading a book in the garden.
+cnh;Хакха-чин;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+co;Корсиканский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+crh;Крымско-татарский;NLLB-200;crh_Latn;variant;Только латиница. Нет кириллицы.;The children are reading a book in the garden.;Balalar bağçada kitap oqudılar.;The children read a book in the garden.
+crs;Сейшельский креольский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+cs;Чешский;NLLB-200;ces_Latn;direct;Чешский, латиница.;The children are reading a book in the garden.;Děti čtou knihu v zahradě.;Children are reading a book in the garden.
+cv;Чувашский;OPUS через английский, экспериментально;chv;direct;Чувашский.;The children are reading a book in the garden.;Ачасем садра кӗнеке вуласа параҫҫӗ.;Children read books in the classroom.
+cy;Валлийский;NLLB-200;cym_Latn;direct;Валлийский, латиница.;The children are reading a book in the garden.;Mae'r plant yn darllen llyfr yn y gardd.;The children are reading a book in the garden.
+da;Датский;NLLB-200;dan_Latn;direct;Датский, латиница.;The children are reading a book in the garden.;Børnene læser en bog i haven.;The children are reading a book in the garden.
+de;Немецкий;NLLB-200;deu_Latn;direct;Немецкий, латиница.;The children are reading a book in the garden.;Die Kinder lesen ein Buch im Garten.;The children are reading a book in the garden.
+din;Динка;NLLB-200;dik_Latn;variant;Юго-западный динка, латиница.;The children are reading a book in the garden.;Kɔc ke mïth aa kueen athör në gör yic.;The children were reading in the garden.
+doi;Догри;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+dov;Домбе;Нет;-;none;Нет метки dov. Не подменять сходным названием языка.;;;
+dsb;Нижнелужицкий;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+dv;Мальдивский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+dz;Дзонг-кэ;NLLB-200;dzo_Tibt;direct;Дзонг-кэ, тибетское письмо.;The children are reading a book in the garden.;ཨ་ལོ་ཚུ་གིས་ལྡུམ་ར་ནང་ དཔེ་ཆ་གཅིག་ལྷག་སྟེ་སྡོད་དོ་ཡོདཔ་ཨིན་མས།;Children are sitting in the garden reading a book.
+ee;Эве;NLLB-200;ewe_Latn;direct;Эве, латиница.;The children are reading a book in the garden.;Ðeviawo le agbalẽ xlẽm le abɔa me.;The children are reading a book in the garden.
+el;Греческий;NLLB-200;ell_Grek;direct;Греческий, греческое письмо.;The children are reading a book in the garden.;Τα παιδιά διαβάζουν ένα βιβλίο στον κήπο.;The kids are reading a book in the garden.
+en;Английский;NLLB-200;eng_Latn;direct;Английский, латиница.;Исходный язык пробы;;
+en-GB;Английский (Великобритания);NLLB-200;eng_Latn;variant;Английский, латиница. Региональная норма не гарантирована.;Исходный язык пробы;;
+en-US;Английский (Соединенные Штаты);NLLB-200;eng_Latn;variant;Английский, латиница. Региональная норма не гарантирована.;Исходный язык пробы;;
+eo;Эсперанто;NLLB-200;epo_Latn;direct;Эсперанто, латиница.;The children are reading a book in the garden.;La infanoj legas libron en la ĝardeno.;The children are reading a book in the garden.
+es;Испанский;NLLB-200;spa_Latn;direct;Испанский, латиница.;The children are reading a book in the garden.;Los niños están leyendo un libro en el jardín.;The children are reading a book in the garden.
+es-MX;Испанский (Мексика);NLLB-200;spa_Latn;variant;Испанский, латиница. Региональная норма не гарантирована.;The children are reading a book in the garden.;Los niños están leyendo un libro en el jardín.;The children are reading a book in the garden.
+et;Эстонский;NLLB-200;est_Latn;direct;Эстонский, латиница.;The children are reading a book in the garden.;Lapsed loevad aeda.;The kids are reading the garden.
+eu;Баскский;NLLB-200;eus_Latn;direct;Баскский, латиница.;The children are reading a book in the garden.;Umeak lorategian liburu bat irakurtzen ari dira.;The kids are reading a book in the garden.
+fa;Персидский;NLLB-200;pes_Arab;variant;Иранский персидский, арабское письмо.;The children are reading a book in the garden.;بچه ها در باغ کتابی می خوانند.;Kids are reading in the garden.
+ff;Фулах;NLLB-200;fuv_Latn;variant;Нигерийский фульфульде, латиница.;The children are reading a book in the garden.;Sukaaɓe ɗon janngina defte nder lambu.;The children are reading books in the garden.
+fi;Финский;NLLB-200;fin_Latn;direct;Финский, латиница.;The children are reading a book in the garden.;Lapset lukevat puutarhassa kirjaa.;The kids are reading a book in the garden.
+fil;Филиппинский;NLLB-200;tgl_Latn;variant;Тагальский по соответствию CLDR. Отдельной метки филиппинского нет.;The children are reading a book in the garden.;Nagbabasa ng isang libro ang mga bata sa hardin.;Children in the garden are reading a book.
+fj;Фиджи;NLLB-200;fij_Latn;direct;Фиджи, латиница.;The children are reading a book in the garden.;Era wilika tiko e dua na ivola na gone ena were.;A child is reading a book in the garden.
+fo;Фарерский;NLLB-200;fao_Latn;direct;Фарерский, латиница.;The children are reading a book in the garden.;Børnini lesa eina bók í haganum.;The children are reading a book in the market.
+fr;Французский;NLLB-200;fra_Latn;direct;Французский, латиница.;The children are reading a book in the garden.;Les enfants lisent un livre dans le jardin.;The children are reading a book in the garden.
+fr-CA;Французский (Канада);NLLB-200;fra_Latn;variant;Французский, латиница. Региональная норма не гарантирована.;The children are reading a book in the garden.;Les enfants lisent un livre dans le jardin.;The children are reading a book in the garden.
+fr-FR;Французский (Франция);NLLB-200;fra_Latn;variant;Французский, латиница. Региональная норма не гарантирована.;The children are reading a book in the garden.;Les enfants lisent un livre dans le jardin.;The children are reading a book in the garden.
+fy;Западнофризский;OPUS через английский, экспериментально;fry;direct;Западнофризский.;The children are reading a book in the garden.;De kinders lêzen in boek yn de tuin.;The kids read a book in the garden.
+ga;Ирландский;NLLB-200;gle_Latn;direct;Ирландский, латиница.;The children are reading a book in the garden.;Tá na páistí ag léamh leabhar sa ghairdín.;The kids are reading a book in the garden.
+gaa;Га;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+gd;Гэльский;NLLB-200;gla_Latn;direct;Гэльский, латиница.;The children are reading a book in the garden.;Tha na cloinne a' leughadh leabhar san gàrradh.;The children are reading a book in the garden.
+gl;Галисийский;NLLB-200;glg_Latn;direct;Галисийский, латиница.;The children are reading a book in the garden.;Os nenos están lendo un libro no xardín.;The children are reading a book in the garden.
+gn;Гуарани;NLLB-200;grn_Latn;direct;Гуарани, латиница.;The children are reading a book in the garden.;Mitãnguéra olee peteĩ aranduka pe ñu ryepýpe.;Children read a book in the garden.
+gom;Конкани (гоанский);Нет;-;none;Гоанский конкани отсутствует.;;;
+gu;Гуджарати;NLLB-200;guj_Gujr;direct;Гуджарати, письмо гуджарати.;The children are reading a book in the garden.;બાળકો બગીચામાં એક પુસ્તક વાંચી રહ્યા છે.;Children are reading a book in the garden.
+ha;Хауса;NLLB-200;hau_Latn;direct;Хауса, латиница.;The children are reading a book in the garden.;Yara suna karanta littafi a cikin lambu.;Children are reading a book in the garden.
+haw;Гавайский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+he;Иврит;NLLB-200;heb_Hebr;direct;Иврит, еврейское письмо.;The children are reading a book in the garden.;הילדים קוראים ספר בגינה.;The kids are reading a book in the garden.
+hi;Хинди;NLLB-200;hin_Deva;direct;Хинди, деванагари.;The children are reading a book in the garden.;बच्चे बगीचे में एक किताब पढ़ रहे हैं।;Children are reading a book in the garden.
+hil;Хилигайнон;OPUS через английский, экспериментально;hil;direct;Хилигайнон.;The children are reading a book in the garden.;Ang kabataan nagabasa sing libro sa hardin.;The children read a book in the garden.
+hmn;Хмонг;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+hne;Чхаттисгархи;NLLB-200;hne_Deva;direct;Чхаттисгархи, деванагари.;The children are reading a book in the garden.;लइकामन बगइचा म एक किताब पढ़त हवंय।;Children are reading a book in the garden.
+hr;Хорватский;NLLB-200;hrv_Latn;direct;Хорватский, латиница.;The children are reading a book in the garden.;Djeca čitaju knjigu u vrtu.;Kids are reading a book in the garden.
+hrx;Хунсрюкский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+hsb;Верхнелужицкий;OPUS через английский, экспериментально;hsb;direct;Верхнелужицкий.;The children are reading a book in the garden.;Dlaća čitaja knih w horje.;He's reading books up.
+ht;Гаитянский;NLLB-200;hat_Latn;direct;Гаитянский, латиница.;The children are reading a book in the garden.;Timoun yo ap li yon liv nan jaden an.;Children are reading a book in the field.
+hu;Венгерский;NLLB-200;hun_Latn;direct;Венгерский, латиница.;The children are reading a book in the garden.;A gyerekek egy könyvet olvasnak a kertben.;The children are reading a book in the garden.
+hy;Армянский;NLLB-200;hye_Armn;direct;Армянский, армянское письмо.;The children are reading a book in the garden.;Երեխաները թաղամասում կարդում են գիրք:;The kids are reading a book in the neighborhood.
+id;Индонезийский;NLLB-200;ind_Latn;direct;Индонезийский, латиница.;The children are reading a book in the garden.;Anak-anak sedang membaca buku di taman.;The kids are reading books in the park.
+ig;Игбо;NLLB-200;ibo_Latn;direct;Игбо, латиница.;The children are reading a book in the garden.;Ụmụaka na-agụ akwụkwọ n'ogige.;Children are studying in the school.
+ikt;Инуиннактун;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+ilo;Илоко;NLLB-200;ilo_Latn;direct;Илоко, латиница.;The children are reading a book in the garden.;Adda agbasbasa dagiti ubbing iti maysa a libro iti hardin.;A child is reading a book in the garden.
+is;Исландский;NLLB-200;isl_Latn;direct;Исландский, латиница.;The children are reading a book in the garden.;Börnin lesa bók í garðinum.;The kids are reading a book in the garden.
+it;Итальянский;NLLB-200;ita_Latn;direct;Итальянский, латиница.;The children are reading a book in the garden.;I bambini leggono un libro nel giardino.;The children are reading a book in the garden.
+iu;Инуктитут;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+iu-Latn;Инуктитут (латиница);Нет;-;none;Нет инуктитута на латинице.;;;
+ja;Японский;NLLB-200;jpn_Jpan;direct;Японский, японское письмо.;The children are reading a book in the garden.;子どもたちは庭で本を読んでいる.;The children are reading books in the garden.
+jv;Яванский;NLLB-200;jav_Latn;direct;Яванский, латиница.;The children are reading a book in the garden.;Bocah-bocah lagi maca buku ing taman.;Children are reading a book in the park.
+ka;Грузинский;NLLB-200;kat_Geor;direct;Грузинский, грузинское письмо.;The children are reading a book in the garden.;ბავშვები ბაღში წიგნს კითხულობენ.;Children in the garden are reading a book.
+kha;Кхаси;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+kk;Казахский;NLLB-200;kaz_Cyrl;direct;Казахский, кириллица.;The children are reading a book in the garden.;Балалар бақта кітап оқиды.;Children are reading books in the garden.
+km;Кхмерский;NLLB-200;khm_Khmr;direct;Кхмерский, кхмерское письмо.;The children are reading a book in the garden.;កុមារ កំពុង អាន សៀវភៅ នៅ ក្នុង សួនច្បារ។;The children are reading a book in the garden.
+kmr;Курманджи;NLLB-200;kmr_Latn;direct;Курманджи, латиница.;The children are reading a book in the garden.;Zarok li baxçeyê pirtûk dixwînin.;Children are reading books in the garden.
+kn;Каннада;NLLB-200;kan_Knda;direct;Каннада, письмо каннада.;The children are reading a book in the garden.;ಮಕ್ಕಳು ಉದ್ಯಾನದಲ್ಲಿ ಪುಸ್ತಕವನ್ನು ಓದುತ್ತಿದ್ದಾರೆ.;Children are reading a book in the garden.
+ko;Корейский;NLLB-200;kor_Hang;direct;Корейский, хангыль.;The children are reading a book in the garden.;아이들은 정원에서 책을 읽고 있습니다.;Kids are reading books in the garden.
+kri;Крио;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+ks;Кашмири;NLLB-200;kas_Arab;direct;Кашмири, арабское письмо.;The children are reading a book in the garden.;بچک چھِ باغس منز کُنہِ کتابہِ پڑھان۔;A child is reading a book in the garden.
+ktu;Китуба;Нет;-;none;Китуба отсутствует. Конго и китуба имеют разные коды.;;;
+ku;Курдский;NLLB-200;kmr_Latn;variant;Курманджи, латиница.;The children are reading a book in the garden.;Zarok li baxçeyê pirtûk dixwînin.;Children are reading books in the garden.
+ky;Киргизский;NLLB-200;kir_Cyrl;direct;Киргизский, кириллица.;The children are reading a book in the garden.;Балдар бакчада китеп окуп жатышат.;Children are reading a book in the garden.
+la;Латинский;OPUS через английский, экспериментально;lat_Latn;direct;Латинский.;The children are reading a book in the garden.;filii legiunt librum in horto.;The children read the book in the garden.
+lb;Люксембургский;NLLB-200;ltz_Latn;direct;Люксембургский, латиница.;The children are reading a book in the garden.;D'Kanner liesen e Buch am Gaart.;The children are reading a book in the garden.
+lg;Ганда;NLLB-200;lug_Latn;direct;Ганда, латиница.;The children are reading a book in the garden.;Abaana basoma ekitabo mu lusuku.;Children are reading a book in a garden.
+li;Лимбургский;NLLB-200;lim_Latn;direct;Лимбургский, латиница.;The children are reading a book in the garden.;De kinder leze 'n boek in de tuin.;The children are reading a book in the garden.
+lij;Лигурский;NLLB-200;lij_Latn;direct;Лигурский, латиница.;The children are reading a book in the garden.;I zeneixi se lidan un libbro inta giardinetta.;Young people tie a book in the garden.
+lmo;Ломбардский;NLLB-200;lmo_Latn;direct;Ломбардский, латиница.;The children are reading a book in the garden.;I fiöi lè un libër in del giardin.;Children are a book in the garden.
+ln;Лингала;NLLB-200;lin_Latn;direct;Лингала, латиница.;The children are reading a book in the garden.;Bana bazali kotánga buku na elanga.;Children are reading a book in the garden.
+lo;Лаосский;NLLB-200;lao_Laoo;direct;Лаосский, лаосское письмо.;The children are reading a book in the garden.;ເດັກນ້ອຍກໍາລັງອ່ານປື້ມໃນສວນ.;The children are reading a book in the garden.
+lt;Литовский;NLLB-200;lit_Latn;direct;Литовский, латиница.;The children are reading a book in the garden.;Vaikai sode skaito knygą.;The children are reading a book in the garden.
+ltg;Латгальский;NLLB-200;ltg_Latn;direct;Латгальский, латиница.;The children are reading a book in the garden.;Bārni sātā lasīs gruomotu.;Children will read a book at home.
+lug;Ганда;NLLB-200;lug_Latn;direct;Ганда, латиница.;The children are reading a book in the garden.;Abaana basoma ekitabo mu lusuku.;Children are reading a book in a garden.
+luo;Луо;NLLB-200;luo_Latn;direct;Луо, латиница.;The children are reading a book in the garden.;Nyithindo somo buk e puodho.;Children are reading a book in the garden.
+lus;Мизо;NLLB-200;lus_Latn;direct;Мизо, латиница.;The children are reading a book in the garden.;Naupangte chuan huan chhungah lehkhabu an chhiar a.;Children are reading books in the garden.
+lv;Латышский;NLLB-200;lvs_Latn;variant;Стандартный латышский, латиница.;The children are reading a book in the garden.;Bērni dārzā lasīs grāmatu.;The kids are reading a book in the garden.
+lzh;Классический китайский;OPUS через английский, экспериментально;lzh;direct;Классический китайский. Качество отдельно не оценено.;The children are reading a book in the garden.;孩子們在花園讀一本書。;Children are reading a book in the garden.
+mag;Магахи;NLLB-200;mag_Deva;direct;Магахи, деванагари.;The children are reading a book in the garden.;बच्चा बगीचा में एगो किताब पढ़ रहल हई।;The child is reading a book in the garden.
+mai;Майтхили;NLLB-200;mai_Deva;direct;Майтхили, деванагари.;The children are reading a book in the garden.;बच्चा सभ बगान मे एकटा किताब पढ़ैत अछि।;Children are reading a book in the garden.
+mak;Макассарский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+mg;Малагасийский;NLLB-200;plt_Latn;variant;Малагасийский Центрального нагорья, латиница.;The children are reading a book in the garden.;Mamaky boky ao an-jaridaina ny ankizy.;Children are reading books in the garden.
+mi;Маори;NLLB-200;mri_Latn;direct;Маори, латиница.;The children are reading a book in the garden.;Kei te pānui ngā tamariki i tētahi pukapuka i te marae.;Children are reading a book in court.
+min;Минангкабау;NLLB-200;min_Latn;direct;Минангкабау, латиница.;The children are reading a book in the garden.;Anak-anak sadang mambaco buku di taman.;Children are reading books in the garden.
+mk;Македонский;NLLB-200;mkd_Cyrl;direct;Македонский, кириллица.;The children are reading a book in the garden.;Децата читаат книга во градината.;The kids are reading a book in the garden.
+ml;Малаялам;NLLB-200;mal_Mlym;direct;Малаялам, письмо малаялам.;The children are reading a book in the garden.;കുട്ടികൾ തോട്ടത്തിൽ ഒരു പുസ്തകം വായിക്കുന്നു.;Children are reading a book in the garden.
+mn;Монгольский;NLLB-200;khk_Cyrl;variant;Халха-монгольский, кириллица.;The children are reading a book in the garden.;Хүүхдүүд цэцэрлэгт ном уншиж байна.;The children are reading in the garden.
+mn-Cyrl;Монгольский (кириллица);NLLB-200;khk_Cyrl;variant;Халха-монгольский, кириллица.;The children are reading a book in the garden.;Хүүхдүүд цэцэрлэгт ном уншиж байна.;The children are reading in the garden.
+mn-Mong;Монгольский (традиционное письмо);Нет;-;none;Нет традиционной монгольской письменности. Есть только кириллица.;;;
+mni;Манипурский;NLLB-200;mni_Beng;direct;Манипурский, бенгальское письмо.;The children are reading a book in the garden.;অঙাংশীংনা বাগানদা লাইরিক অমা খনরি।;Children are picking a book in the garden.
+mni-Mtei;Манипури (мейтей-маек);Нет;-;none;Нет письма мейтей-маек. Есть только бенгальское письмо.;;;
+mr;Маратхи;NLLB-200;mar_Deva;direct;Маратхи, деванагари.;The children are reading a book in the garden.;मुले बागेत पुस्तक वाचत आहेत.;Children are reading a book in the garden.
+ms;Малайский;NLLB-200;zsm_Latn;variant;Стандартный малайский, латиница.;The children are reading a book in the garden.;Kanak-kanak sedang membaca buku di taman.;Kids are reading books in the garden.
+ms-Arab;Малайский (арабица);Нет;-;none;Нет малайского на джави. Есть только латиница.;;;
+mt;Мальтийский;NLLB-200;mlt_Latn;direct;Мальтийский, латиница.;The children are reading a book in the garden.;It-tfal qed jaqraw ktieb fil-ġnien.;The children are reading a book in the garden.
+mww;Белый хмонг;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+my;Бирманский;NLLB-200;mya_Mymr;direct;Бирманский, бирманское письмо.;The children are reading a book in the garden.;ကလေးတွေက ဥယျာဉ်ထဲမှာ စာအုပ်တစ်အုပ်ဖတ်နေတယ်။;Kids are reading a book in the garden.
+nb;Норвежский букмол;NLLB-200;nob_Latn;direct;Норвежский букмол, латиница.;The children are reading a book in the garden.;Barna leser en bok i hagen.;The children are reading a book in the garden.
+ne;Непальский;NLLB-200;npi_Deva;variant;Непальский в узком значении, деванагари.;The children are reading a book in the garden.;बच्चाहरू बगैंचामा एउटा किताब पढिरहेका छन्।;Children are reading a book in the garden.
+new;Неварский;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+nl;Нидерландский;NLLB-200;nld_Latn;direct;Нидерландский, латиница.;The children are reading a book in the garden.;De kinderen lezen een boek in de tuin.;The children are reading a book in the garden.
+no;Норвежский;NLLB-200;nob_Latn;variant;Норвежский букмол, латиница.;The children are reading a book in the garden.;Barna leser en bok i hagen.;The children are reading a book in the garden.
+nr;Южный ндебеле;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+nso;Северный сото;NLLB-200;nso_Latn;direct;Северный сото, латиница.;The children are reading a book in the garden.;Bana ba bala puku ka serapeng.;Children are reading a book in a garden.
+nus;Нуэр;NLLB-200;nus_Latn;direct;Нуэр, латиница.;The children are reading a book in the garden.;Ci̱ gaat ɛ kuɛn rɛy kakä.;The children were in the garden.
+ny;Ньянджа;NLLB-200;nya_Latn;direct;Ньянджа, латиница.;The children are reading a book in the garden.;Ana akuŵerenga buku m'munda.;Children are reading a book in the field.
+nya;Чичева;NLLB-200;nya_Latn;direct;Чичева, латиница.;The children are reading a book in the garden.;Ana akuŵerenga buku m'munda.;Children are reading a book in the field.
+oc;Окситанский;NLLB-200;oci_Latn;direct;Окситанский, латиница.;The children are reading a book in the garden.;Los enfants legisson un libre al jardin.;Children are reading a book in the garden.
+om;Оромо;NLLB-200;gaz_Latn;variant;Западно-центральный оромо, латиница.;The children are reading a book in the garden.;Ijoolleen mana keessatti kitaaba dubbisaa jiru.;Children are reading a book at home.
+or;Ория;NLLB-200;ory_Orya;variant;Одиа в узком значении, письмо ория.;The children are reading a book in the garden.;ପିଲାମାନେ ବଗିଚାରେ ଏକ ବହି ପଢ଼ୁଛନ୍ତି ।;Children are reading a book in the garden.
+otq;Керетарский отоми;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+pa;Панджаби;NLLB-200;pan_Guru;direct;Панджаби, гурмукхи.;The children are reading a book in the garden.;ਬੱਚੇ ਬਾਗ਼ ਵਿੱਚ ਇੱਕ ਕਿਤਾਬ ਪੜ੍ਹ ਰਹੇ ਹਨ।;Children are reading a book in the garden.
+pa-Arab;Панджаби (арабица);Нет;-;none;Нет панджаби на шахмукхи. Есть только гурмукхи.;;;
+pag;Пангасинан;NLLB-200;pag_Latn;direct;Пангасинан, латиница.;The children are reading a book in the garden.;Saray ugugaw et managbasa na libro diad hardin.;Children are reading a book in the garden.
+pam;Пампанга;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+pap;Папьяменто;NLLB-200;pap_Latn;direct;Папьяменто, латиница.;The children are reading a book in the garden.;E muchanan ta lesa un buki den e huerto.;The children read a book in the garden.
+pl;Польский;NLLB-200;pol_Latn;direct;Польский, латиница.;The children are reading a book in the garden.;Dzieci czytają książkę w ogrodzie.;The kids are reading a book in the garden.
+prs;Дари;NLLB-200;prs_Arab;direct;Дари, арабское письмо.;The children are reading a book in the garden.;بچه ها در باغ کتابی می خوانند.;Children are reading in the garden.
+ps;Пушту;NLLB-200;pbt_Arab;variant;Южный пушту, арабское письмо.;The children are reading a book in the garden.;ماشومان په باغ کې یو کتاب لوستل دي.;Children are reading a book in the garden.
+pt;Португальский;NLLB-200;por_Latn;direct;Португальский, латиница.;The children are reading a book in the garden.;As crianças estão lendo um livro no jardim.;The children are reading a book in the garden.
+pt-BR;Португальский (Бразилия);NLLB-200;por_Latn;variant;Португальский, латиница. Региональная норма не гарантирована.;The children are reading a book in the garden.;As crianças estão lendo um livro no jardim.;The children are reading a book in the garden.
+pt-PT;Португальский (Португалия);NLLB-200;por_Latn;variant;Португальский, латиница. Региональная норма не гарантирована.;The children are reading a book in the garden.;As crianças estão lendo um livro no jardim.;The children are reading a book in the garden.
+qu;Кечуа;NLLB-200;quy_Latn;variant;Кечуа Аякучо, латиница.;The children are reading a book in the garden.;Wawakunaqa huertapi huk librota leenku.;A child is reading a book in the garden.
+rn;Рунди;NLLB-200;run_Latn;direct;Рунди, латиница.;The children are reading a book in the garden.;Abana bariko barasoma igitabu mu murima.;Children are reading a book in the garden.
+ro;Румынский;NLLB-200;ron_Latn;direct;Румынский, латиница.;The children are reading a book in the garden.;Copiii citesc o carte în grădină.;The kids are reading a book in the garden.
+rom;Цыганский;OPUS через английский, экспериментально;rom;direct;Цыганский. Точность низкая.;The children are reading a book in the garden.;Le glate jinen ek klishka ande sado sado.;And the children of the fat cattle brought forth their young.
+ru;Русский;NLLB-200;rus_Cyrl;direct;Русский, кириллица.;The children are reading a book in the garden.;Дети читают книгу в саду.;Children are reading a book in the garden.
+run;Рунди;NLLB-200;run_Latn;direct;Рунди, латиница.;The children are reading a book in the garden.;Abana bariko barasoma igitabu mu murima.;Children are reading a book in the garden.
+rw;Киньяруанда;NLLB-200;kin_Latn;direct;Киньяруанда, латиница.;The children are reading a book in the garden.;Abana basoma igitabo mu busitani.;Children are reading a book in the garden.
+sa;Санскрит;NLLB-200;san_Deva;direct;Санскрит, деванагари.;The children are reading a book in the garden.;बालकाः बागात पुस्तकं पठन्ति ।;Children are reading books in the garden.
+sat;Сантали;NLLB-200;sat_Beng;variant;Только бенгальское письмо. Нет ол-чики.;The children are reading a book in the garden.;ᱜᱤᱫᱽᱨᱟᱹ ᱠᱚ ᱫᱚ ᱜᱚᱰᱮ ᱨᱮ ᱢᱤᱫ ᱯᱩᱛᱷᱤ ᱯᱟᱲᱦᱟᱣᱜ ᱠᱟᱱᱟ ᱾;Children are reading a book on the bed.
+scn;Сицилийский;NLLB-200;scn_Latn;direct;Сицилийский, латиница.;The children are reading a book in the garden.;I zitelli stanu à leghje un libru in u giardinu.;The children are reading a book in the garden.
+sd;Синдхи;NLLB-200;snd_Arab;direct;Синдхи, арабское письмо.;The children are reading a book in the garden.;ٻار باغ ۾ هڪ ڪتاب پڙهي رهيا آهن.;The Children's Garden ۾ They're reading a book.
+sg;Санго;NLLB-200;sag_Latn;direct;Санго, латиница.;The children are reading a book in the garden.;amolenge ayeke diko mbeni mbeti na yaka.;children reading a book in the field.
+shn;Шанский;NLLB-200;shn_Mymr;direct;Шанский, бирманское письмо.;The children are reading a book in the garden.;လုၵ်ႈဢွၼ်ႇၶဝ် ၽိုၼ်လိၵ်ႈဝႆႉၼႂ်းသူၼ်။;The children were writing in the garden.
+si;Сингальский;NLLB-200;sin_Sinh;direct;Сингальский, сингальское письмо.;The children are reading a book in the garden.;ළමයි උයනේ පොතක් කියවනවා.;The kids are reading a book in the garden.
+sk;Словацкий;NLLB-200;slk_Latn;direct;Словацкий, латиница.;The children are reading a book in the garden.;Deti čítajú knihu v záhrade.;The children are reading a book in the garden.
+sl;Словенский;NLLB-200;slv_Latn;direct;Словенский, латиница.;The children are reading a book in the garden.;Otroci v vrtu berejo knjigo.;The kids in the garden are reading a book.
+sm;Самоанский;NLLB-200;smo_Latn;direct;Самоанский, латиница.;The children are reading a book in the garden.;O loo faitau e tamaiti se tusi i le faatoʻaga.;Children are reading a book in the garden.
+sn;Шона;NLLB-200;sna_Latn;direct;Шона, латиница.;The children are reading a book in the garden.;Vana vari kuverenga bhuku mubindu.;Children are reading a book in the garden.
+so;Сомали;NLLB-200;som_Latn;direct;Сомали, латиница.;The children are reading a book in the garden.;Carruurtu waxay beerta ku akhrinayaan buug.;The children are reading a book in the garden.
+sq;Албанский;NLLB-200;als_Latn;variant;Тоскский албанский, латиница.;The children are reading a book in the garden.;Fëmijët po lexojnë një libër në kopsht.;The children are reading a book in the garden.
+sr;Сербский;NLLB-200;srp_Cyrl;direct;Сербский, кириллица.;The children are reading a book in the garden.;Деца читају књигу у врту.;Children are reading a book in the garden.
+sr-Cyrl;Сербский (кириллица);NLLB-200;srp_Cyrl;direct;Сербский (кириллица), кириллица.;The children are reading a book in the garden.;Деца читају књигу у врту.;Children are reading a book in the garden.
+sr-Latn;Сербский (латиница);OPUS через английский, экспериментально;srp_Latn;direct;Сербский, латиница.;The children are reading a book in the garden.;Deca èita knjigu u vrt.;Children are reading the book in the garden.
+ss;Свази;NLLB-200;ssw_Latn;direct;Свази, латиница.;The children are reading a book in the garden.;Bantfwana bafundza incwadzi ensimini.;Children are reading a book in the ministry.
+st;Южный сото;NLLB-200;sot_Latn;direct;Южный сото, латиница.;The children are reading a book in the garden.;Bana ba bala buka serapeng.;The children are reading a book in the garden.
+su;Сунданский;NLLB-200;sun_Latn;direct;Сунданский, латиница.;The children are reading a book in the garden.;Barudak keur maca buku di kebon.;Children are reading a book in the garden.
+sv;Шведский;NLLB-200;swe_Latn;direct;Шведский, латиница.;The children are reading a book in the garden.;Barnen läser en bok i trädgården.;The kids are reading a book in the garden.
+sw;Суахили;NLLB-200;swh_Latn;variant;Суахили в узком значении, латиница.;The children are reading a book in the garden.;Watoto wanasoma kitabu katika bustani.;Children are reading a book in the garden.
+szl;Силезский;NLLB-200;szl_Latn;direct;Силезский, латиница.;The children are reading a book in the garden.;Dzieciŏ czytajōm ksiōnżka we ogrodzie.;Children are reading a book in the garden.
+ta;Тамильский;NLLB-200;tam_Taml;direct;Тамильский, тамильское письмо.;The children are reading a book in the garden.;குழந்தைகள் தோட்டத்தில் ஒரு புத்தகத்தை படிக்கிறார்கள்.;Children are reading a book in the garden.
+te;Телугу;NLLB-200;tel_Telu;direct;Телугу, письмо телугу.;The children are reading a book in the garden.;పిల్లలు తోటలో ఒక పుస్తకాన్ని చదువుతున్నారు.;Children are reading a book in the garden.
+tet;Тетум;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+tg;Таджикский;NLLB-200;tgk_Cyrl;direct;Таджикский, кириллица.;The children are reading a book in the garden.;Кӯдакон дар боғ китоб мехонанд.;Children are reading in the garden.
+th;Тайский;NLLB-200;tha_Thai;direct;Тайский, тайское письмо.;The children are reading a book in the garden.;เด็กๆกําลังอ่านหนังสือในสวน;The kids are reading in the garden.
+ti;Тигринья;NLLB-200;tir_Ethi;direct;Тигринья, эфиопское письмо.;The children are reading a book in the garden.;እቶም ቈልዑ ኣብ ገነት ሓደ መጽሓፍ ይነብቡ።;The children are reading a book in paradise.
+tk;Туркменский;NLLB-200;tuk_Latn;direct;Туркменский, латиница.;The children are reading a book in the garden.;Çagalar bagda kitap okap otyrlar.;Children are sitting in the garden reading a book.
+tl;Тагалог;NLLB-200;tgl_Latn;direct;Тагалог, латиница.;The children are reading a book in the garden.;Nagbabasa ng isang libro ang mga bata sa hardin.;Children in the garden are reading a book.
+tlh-Latn;Клингонский (латиница);Нет;-;none;В проверке OPUS теряет смысл. Нейроперевод отключён.;;;
+tlh-Piqd;Клингонский (пикад);Нет;-;none;Нет клингонского с письмом пикад.;;;
+tn;Тсвана;NLLB-200;tsn_Latn;direct;Тсвана, латиница.;The children are reading a book in the garden.;Bana ba bala buka mo tshingwaneng.;Children are reading a book in the garden.
+to;Тонганский;OPUS через английский, экспериментально;ton;direct;Тонганский.;The children are reading a book in the garden.;‘ Oku lau ‘ e he fānaú ha tohi ‘ i he ngoue.;The children read a book in the garden.
+tr;Турецкий;NLLB-200;tur_Latn;direct;Турецкий, латиница.;The children are reading a book in the garden.;Çocuklar bahçede bir kitap okuyor.;The kids are reading a book in the garden.
+ts;Тсонга;NLLB-200;tso_Latn;direct;Тсонга, латиница.;The children are reading a book in the garden.;Vana va hlaya buku entangeni.;Children are reading a book in the garden.
+tt;Татарский;NLLB-200;tat_Cyrl;direct;Татарский, кириллица.;The children are reading a book in the garden.;Балалар бакчада китап укыйлар.;Children are reading a book in kindergarten.
+ty;Таитянский;OPUS через английский, экспериментально;tah;direct;Таитянский.;The children are reading a book in the garden.;Te taio nei te mau tamarii i te hoê buka i roto i te ô.;Children read a book in the gift.
+ug;Уйгурский;NLLB-200;uig_Arab;direct;Уйгурский, арабское письмо.;The children are reading a book in the garden.;بالىلار باغدا كىتاب ئوقۇۋاتىدۇ.;Children are reading books in the garden.
+uk;Украинский;NLLB-200;ukr_Cyrl;direct;Украинский, кириллица.;The children are reading a book in the garden.;Діти читають книгу в саді.;The children are reading a book in the garden.
+ur;Урду;NLLB-200;urd_Arab;direct;Урду, арабское письмо.;The children are reading a book in the garden.;بچے باغ میں ایک کتاب پڑھ رہے ہیں۔;Children are reading a book in the garden.
+uz;Узбекский;NLLB-200;uzn_Latn;variant;Северный узбекский, латиница.;The children are reading a book in the garden.;Bolalar bog'da kitob o'qiyotgan.;The children were reading a book in the garden.
+vi;Вьетнамский;NLLB-200;vie_Latn;direct;Вьетнамский, латиница.;The children are reading a book in the garden.;Trẻ em đang đọc sách trong vườn.;The children are reading in the garden.
+xh;Коса;NLLB-200;xho_Latn;direct;Коса, латиница.;The children are reading a book in the garden.;Abantwana bafunda incwadi egadini.;Children are reading a book in the garden.
+yi;Идиш;NLLB-200;ydd_Hebr;variant;Восточный идиш, еврейское письмо.;The children are reading a book in the garden.;די קינדער לייענען אַ בוך אין דעם גאָרטן.;The children are reading a book in the garden.
+yo;Йоруба;NLLB-200;yor_Latn;direct;Йоруба, латиница.;The children are reading a book in the garden.;Àwọn ọmọdé ń ka ìwé kan ní ọgbà.;Children are reading a book in the garden.
+yua;Юкатекский майя;Нет;-;none;Для этого языка в NLLB-200 нет метки.;;;
+yue;Кантонский;NLLB-200;yue_Hant;direct;Кантонский, традиционные иероглифы.;The children are reading a book in the garden.;細路喺花園讀書.;The kids are in the garden.
+zh;Китайский;NLLB-200;zho_Hans;direct;Китайский, упрощённые иероглифы.;The children are reading a book in the garden.;孩子们在花园里正在读一本书.;Children are reading a book in the garden.
+zh-CN;Китайский (Китай);NLLB-200;zho_Hans;variant;Китайский, упрощённые иероглифы. Региональная норма не гарантирована.;The children are reading a book in the garden.;孩子们在花园里正在读一本书.;Children are reading a book in the garden.
+zh-Hans;Китайский (упрощенная);NLLB-200;zho_Hans;direct;Китайский (упрощенная), упрощённые иероглифы.;The children are reading a book in the garden.;孩子们在花园里正在读一本书.;Children are reading a book in the garden.
+zh-Hant;Китайский (традиционная);NLLB-200;zho_Hant;direct;Китайский (традиционная), традиционные иероглифы.;The children are reading a book in the garden.;孩子們在花園裡讀書.;The children are studying in the garden.
+zh-TW;Китайский (Тайвань);NLLB-200;zho_Hant;variant;Китайский, традиционные иероглифы. Региональная норма не гарантирована.;The children are reading a book in the garden.;孩子們在花園裡讀書.;The children are studying in the garden.
+zu;Зулу;NLLB-200;zul_Latn;direct;Зулу, латиница.;The children are reading a book in the garden.;Izingane zifunda incwadi engadini.;Children are reading a book in the garden.

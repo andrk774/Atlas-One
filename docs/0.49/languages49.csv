@@ -1,0 +1,234 @@
+﻿Код;Язык;Обычная 0.49;Full 0.49;Метка или пара;Ограничения;Тестовый текст;Сырой результат;Перевод результата на английский
+ab;Абхазский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;abk;Абхазский. Точность низкая.;The children are reading a book in the garden.;Ахәыҷы аб;Subtree
+ace;Ачехский;NLLB;NLLB;ace_Latn;Ачехский, латиница.;;;
+ach;Ачоли;OPUS-MT Bible · вручную;OPUS-MT Bible · вручную;ach;Модель обучена на библейских текстах. В бытовых фразах часто меняет смысл и путает языки.;The children are reading a book.;Litino gukwano buk.;The child's book.
+af;Африкаанс;NLLB;NLLB;afr_Latn;Африкаанс, латиница.;;;
+ak;Акан;NLLB;NLLB;aka_Latn;Акан, латиница.;;;
+alz;Алур;Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+am;Амхарский;NLLB;NLLB;amh_Ethi;Амхарский, эфиопское письмо.;;;
+ar;Арабский;NLLB;NLLB;arb_Arab;Литературный арабский, арабское письмо.;;;
+as;Ассамский;NLLB;NLLB;asm_Beng;Ассамский, бенгальское письмо.;;;
+awa;Авадхи;NLLB;NLLB;awa_Deva;Авадхи, деванагари.;;;
+ay;Аймара;NLLB;NLLB;ayr_Latn;Центральный аймара, латиница.;;;
+az;Азербайджанский;NLLB;NLLB;azj_Latn;Северный азербайджанский, латиница.;;;
+ba;Башкирский;NLLB;NLLB;bak_Cyrl;Башкирский, кириллица.;;;
+ban;Балийский;NLLB;NLLB;ban_Latn;Балийский, латиница.;;;
+bbc;Батакский тоба;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+be;Белорусский;NLLB;NLLB;bel_Cyrl;Белорусский, кириллица.;;;
+bem;Бемба;NLLB;NLLB;bem_Latn;Бемба, латиница.;;;
+bew;Бетави;Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+bg;Болгарский;NLLB;NLLB;bul_Cyrl;Болгарский, кириллица.;;;
+bho;Бходжпури;NLLB;NLLB;bho_Deva;Бходжпури, деванагари.;;;
+bik;Бикольский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;bcl;Модель для центрального бикольского. Другие варианты могут отличаться.;Where did you put my red shoes?;Saen nindo ibinugtak an sakong pulang sapatos?;Where did you put my red shoes?
+bm;Бамбара;NLLB;NLLB;bam_Latn;Бамбара, латиница.;;;
+bn;Бенгальский;NLLB;NLLB;ben_Beng;Бенгальский, бенгальское письмо.;;;
+bo;Тибетский;NLLB;NLLB;bod_Tibt;Тибетский, тибетское письмо.;;;
+br;Бретонский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;bre;Бретонский.;The children are reading a book in the garden.;Ar bugel e lenn ur levr er gardenn.;The child is reading a book in the garden.
+brx;Бодо;Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+bs;Боснийский;NLLB;NLLB;bos_Latn;Боснийский, латиница.;;;
+bts;Батакский сималунгун;Словарь;MADLAD · вручную;bts;Пробная модель MADLAD. Для редких языков возможны повторы и подмена языка. Работает медленно.;The children are reading a book.;Anak-anak ma baca buku.;The kids are reading the books.
+btx;Батакский каро;Словарь;MADLAD · вручную;btx;Пробная модель MADLAD. Для редких языков возможны повторы и подмена языка. Работает медленно.;The children are reading a book.;Anak-anak e erbaca buku.;The children read the books.
+bua;Бурятский;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+ca;Каталанский;NLLB;NLLB;cat_Latn;Каталанский, латиница.;;;
+ce;Чеченский;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+ceb;Себуано;NLLB;NLLB;ceb_Latn;Себуано, латиница.;;;
+cgg;Рукига;Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+chm;Марийский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;mhr;Луговой марийский.;The children are reading a book in the garden.;Тыча-влак ӧрдыжыште кнага луде.;Your friends have read the book to you.
+ckb;Центральнокурдский;NLLB;NLLB;ckb_Arab;Центральнокурдский, арабское письмо.;;;
+cnh;Хакха-чин;OPUS-MT Bible · вручную;OPUS-MT Bible · вручную;cnh;Модель обучена на библейских текстах. В бытовых фразах часто меняет смысл и путает языки.;The children are reading a book.;Ngakchia nih cauk kha an rel.;The children read the book.
+co;Корсиканский;OPUS-MT Bible · вручную;OPUS-MT Bible · вручную;cos;Модель обучена на библейских текстах. В бытовых фразах часто меняет смысл и путает языки.;The children are reading a book.;I bambini hè chì ghjornu un libri.;That's why the kids are taking a book.
+crh;Крымско-татарский;NLLB;NLLB;crh_Latn;Только латиница. Нет кириллицы.;;;
+crs;Сейшельский креольский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;crs;Сейшельский креольский. Две отдельные модели для английского.;Thank you.;Mersi.;Thank you.
+cs;Чешский;NLLB;NLLB;ces_Latn;Чешский, латиница.;;;
+cv;Чувашский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;chv;Чувашский.;The children are reading a book in the garden.;Ачасем садра кӗнеке вуласа параҫҫӗ.;The children read to me from the Bible.
+cy;Валлийский;NLLB;NLLB;cym_Latn;Валлийский, латиница.;;;
+da;Датский;NLLB;NLLB;dan_Latn;Датский, латиница.;;;
+de;Немецкий;NLLB;NLLB;deu_Latn;Немецкий, латиница.;;;
+din;Динка;NLLB;NLLB;dik_Latn;Юго-западный динка, латиница.;;;
+doi;Догри;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+dov;Домбе;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+dsb;Нижнелужицкий;OPUS-MT Bible · вручную;OPUS-MT Bible · вручную;dsb;Модель обучена на библейских текстах. В бытовых фразах часто меняет смысл и путает языки.;The children are reading a book.;Dźěle cytaju knihu.;I read the book.
+dv;Мальдивский;Словарь;MADLAD · вручную;dv;Пробная модель MADLAD. Для редких языков возможны повторы и подмена языка. Работает медленно.;The children are reading a book.;ކުޑަކުދިން ފޮތެއް ކިޔަނީ.;Children's books.
+dz;Дзонг-кэ;NLLB;NLLB;dzo_Tibt;Дзонг-кэ, тибетское письмо.;;;
+ee;Эве;NLLB;NLLB;ewe_Latn;Эве, латиница.;;;
+el;Греческий;NLLB;NLLB;ell_Grek;Греческий, греческое письмо.;;;
+en;Английский;NLLB;NLLB;eng_Latn;Английский, латиница.;;;
+en-GB;Английский (Великобритания);NLLB;NLLB;eng_Latn;Английский, латиница. Региональная норма не гарантирована.;;;
+en-US;Английский (Соединенные Штаты);NLLB;NLLB;eng_Latn;Английский, латиница. Региональная норма не гарантирована.;;;
+eo;Эсперанто;NLLB;NLLB;epo_Latn;Эсперанто, латиница.;;;
+es;Испанский;NLLB;NLLB;spa_Latn;Испанский, латиница.;;;
+es-MX;Испанский (Мексика);NLLB;NLLB;spa_Latn;Испанский, латиница. Региональная норма не гарантирована.;;;
+et;Эстонский;NLLB;NLLB;est_Latn;Эстонский, латиница.;;;
+eu;Баскский;NLLB;NLLB;eus_Latn;Баскский, латиница.;;;
+fa;Персидский;NLLB;NLLB;pes_Arab;Иранский персидский, арабское письмо.;;;
+ff;Фулах;NLLB;NLLB;fuv_Latn;Нигерийский фульфульде, латиница.;;;
+fi;Финский;NLLB;NLLB;fin_Latn;Финский, латиница.;;;
+fil;Филиппинский;NLLB;NLLB;tgl_Latn;Тагальский по соответствию CLDR. Отдельной метки филиппинского нет.;;;
+fj;Фиджи;NLLB;NLLB;fij_Latn;Фиджи, латиница.;;;
+fo;Фарерский;NLLB;NLLB;fao_Latn;Фарерский, латиница.;;;
+fr;Французский;NLLB;NLLB;fra_Latn;Французский, латиница.;;;
+fr-CA;Французский (Канада);NLLB;NLLB;fra_Latn;Французский, латиница. Региональная норма не гарантирована.;;;
+fr-FR;Французский (Франция);NLLB;NLLB;fra_Latn;Французский, латиница. Региональная норма не гарантирована.;;;
+fy;Западнофризский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;fry;Западнофризский.;The children are reading a book in the garden.;De kinders lêzen in boek yn de tuin.;The children read a book in the garden.
+ga;Ирландский;NLLB;NLLB;gle_Latn;Ирландский, латиница.;;;
+gaa;Га;OPUS-MT · эксперимент;OPUS-MT · эксперимент;gaa;Га. Две отдельные модели для английского.;You can eat that flower.;Obaanyɛ oye nakai fɔfɔi lɛ eko.;You can eat that flower.
+gd;Гэльский;NLLB;NLLB;gla_Latn;Гэльский, латиница.;;;
+gl;Галисийский;NLLB;NLLB;glg_Latn;Галисийский, латиница.;;;
+gn;Гуарани;NLLB;NLLB;grn_Latn;Гуарани, латиница.;;;
+gom;Конкани (гоанский);Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+gu;Гуджарати;NLLB;NLLB;guj_Gujr;Гуджарати, письмо гуджарати.;;;
+ha;Хауса;NLLB;NLLB;hau_Latn;Хауса, латиница.;;;
+haw;Гавайский;Словарь;MADLAD · вручную;haw;Пробная модель MADLAD. Для редких языков возможны повторы и подмена языка. Работает медленно.;The children are reading a book.;Ke heluhelu nei nā keiki i kahi puke.;The children are reading a book.
+he;Иврит;NLLB;NLLB;heb_Hebr;Иврит, еврейское письмо.;;;
+hi;Хинди;NLLB;NLLB;hin_Deva;Хинди, деванагари.;;;
+hil;Хилигайнон;OPUS-MT · эксперимент;OPUS-MT · эксперимент;hil;Хилигайнон.;The children are reading a book in the garden.;Ang kabataan nagabasa sing libro sa hardin.;Children are reading books in the garden.
+hmn;Хмонг;Словарь;MADLAD · вручную;hmn;Пробная модель MADLAD. Для редких языков возможны повторы и подмена языка. Работает медленно.;The children are reading a book.;Cov menyuam tabtom nyeem ib phau ntawv.;The children are reading a book.
+hne;Чхаттисгархи;NLLB;NLLB;hne_Deva;Чхаттисгархи, деванагари.;;;
+hr;Хорватский;NLLB;NLLB;hrv_Latn;Хорватский, латиница.;;;
+hrx;Хунсрюкский;Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+hsb;Верхнелужицкий;OPUS-MT · эксперимент;OPUS-MT · эксперимент;hsb;Верхнелужицкий.;The children are reading a book in the garden.;Dlaća čitaja knih w horje.;He's reading books up there.
+ht;Гаитянский;NLLB;NLLB;hat_Latn;Гаитянский, латиница.;;;
+hu;Венгерский;NLLB;NLLB;hun_Latn;Венгерский, латиница.;;;
+hy;Армянский;NLLB;NLLB;hye_Armn;Армянский, армянское письмо.;;;
+id;Индонезийский;NLLB;NLLB;ind_Latn;Индонезийский, латиница.;;;
+ig;Игбо;NLLB;NLLB;ibo_Latn;Игбо, латиница.;;;
+ikt;Инуиннактун;Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+ilo;Илоко;NLLB;NLLB;ilo_Latn;Илоко, латиница.;;;
+is;Исландский;NLLB;NLLB;isl_Latn;Исландский, латиница.;;;
+it;Итальянский;NLLB;NLLB;ita_Latn;Итальянский, латиница.;;;
+iu;Инуктитут;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+iu-Latn;Инуктитут (латиница);Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+ja;Японский;NLLB;NLLB;jpn_Jpan;Японский, японское письмо.;;;
+jv;Яванский;NLLB;NLLB;jav_Latn;Яванский, латиница.;;;
+ka;Грузинский;NLLB;NLLB;kat_Geor;Грузинский, грузинское письмо.;;;
+kha;Кхаси;Словарь;MADLAD · вручную;kha;Пробная модель MADLAD. Для редких языков возможны повторы и подмена языка. Работает медленно.;The children are reading a book.;Ki khynnah ki la bta ia ka buku.;The children can read the book.
+kk;Казахский;NLLB;NLLB;kaz_Cyrl;Казахский, кириллица.;;;
+km;Кхмерский;NLLB;NLLB;khm_Khmr;Кхмерский, кхмерское письмо.;;;
+kmr;Курманджи;NLLB;NLLB;kmr_Latn;Курманджи, латиница.;;;
+kn;Каннада;NLLB;NLLB;kan_Knda;Каннада, письмо каннада.;;;
+ko;Корейский;NLLB;NLLB;kor_Hang;Корейский, хангыль.;;;
+kri;Крио;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+ks;Кашмири;NLLB;NLLB;kas_Arab;Кашмири, арабское письмо.;;;
+ktu;Китуба;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+ku;Курдский;NLLB;NLLB;kmr_Latn;Курманджи, латиница.;;;
+ky;Киргизский;NLLB;NLLB;kir_Cyrl;Киргизский, кириллица.;;;
+la;Латинский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;lat_Latn;Латинский.;The children are reading a book in the garden.;filii leguntur librum in horto.;The children read the book in the garden.
+lb;Люксембургский;NLLB;NLLB;ltz_Latn;Люксембургский, латиница.;;;
+lg;Ганда;NLLB;NLLB;lug_Latn;Ганда, латиница.;;;
+li;Лимбургский;NLLB;NLLB;lim_Latn;Лимбургский, латиница.;;;
+lij;Лигурский;NLLB;NLLB;lij_Latn;Лигурский, латиница.;;;
+lmo;Ломбардский;NLLB;NLLB;lmo_Latn;Ломбардский, латиница.;;;
+ln;Лингала;NLLB;NLLB;lin_Latn;Лингала, латиница.;;;
+lo;Лаосский;NLLB;NLLB;lao_Laoo;Лаосский, лаосское письмо.;;;
+lt;Литовский;NLLB;NLLB;lit_Latn;Литовский, латиница.;;;
+ltg;Латгальский;NLLB;NLLB;ltg_Latn;Латгальский, латиница.;;;
+lug;Ганда;NLLB;NLLB;lug_Latn;Ганда, латиница.;;;
+luo;Луо;NLLB;NLLB;luo_Latn;Луо, латиница.;;;
+lus;Мизо;NLLB;NLLB;lus_Latn;Мизо, латиница.;;;
+lv;Латышский;NLLB;NLLB;lvs_Latn;Стандартный латышский, латиница.;;;
+lzh;Классический китайский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;lzh;Классический китайский. Очень низкая точность в контрольной выборке.;The children are reading a book in the garden.;孩子們在花園讀一本書。;The children read a book in the garden.
+mag;Магахи;NLLB;NLLB;mag_Deva;Магахи, деванагари.;;;
+mai;Майтхили;NLLB;NLLB;mai_Deva;Майтхили, деванагари.;;;
+mak;Макассарский;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+mg;Малагасийский;NLLB;NLLB;plt_Latn;Малагасийский Центрального нагорья, латиница.;;;
+mi;Маори;NLLB;NLLB;mri_Latn;Маори, латиница.;;;
+min;Минангкабау;NLLB;NLLB;min_Latn;Минангкабау, латиница.;;;
+mk;Македонский;NLLB;NLLB;mkd_Cyrl;Македонский, кириллица.;;;
+ml;Малаялам;NLLB;NLLB;mal_Mlym;Малаялам, письмо малаялам.;;;
+mn;Монгольский;NLLB;NLLB;khk_Cyrl;Халха-монгольский, кириллица.;;;
+mn-Cyrl;Монгольский (кириллица);NLLB;NLLB;khk_Cyrl;Халха-монгольский, кириллица.;;;
+mn-Mong;Монгольский (традиционное письмо);Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+mni;Манипурский;NLLB;NLLB;mni_Beng;Манипурский, бенгальское письмо.;;;
+mni-Mtei;Манипури (мейтей-маек);Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+mr;Маратхи;NLLB;NLLB;mar_Deva;Маратхи, деванагари.;;;
+ms;Малайский;NLLB;NLLB;zsm_Latn;Стандартный малайский, латиница.;;;
+ms-Arab;Малайский (арабица);Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+mt;Мальтийский;NLLB;NLLB;mlt_Latn;Мальтийский, латиница.;;;
+mww;Белый хмонг;Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+my;Бирманский;NLLB;NLLB;mya_Mymr;Бирманский, бирманское письмо.;;;
+nb;Норвежский букмол;NLLB;NLLB;nob_Latn;Норвежский букмол, латиница.;;;
+ne;Непальский;NLLB;NLLB;npi_Deva;Непальский в узком значении, деванагари.;;;
+new;Неварский;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+nl;Нидерландский;NLLB;NLLB;nld_Latn;Нидерландский, латиница.;;;
+no;Норвежский;NLLB;NLLB;nob_Latn;Норвежский букмол, латиница.;;;
+nr;Южный ндебеле;OPUS-MT Bible · вручную;OPUS-MT Bible · вручную;nbl;Модель обучена на библейских текстах. В бытовых фразах часто меняет смысл и путает языки.;The children are reading a book.;Abantwana bafunda incwadi.;The children read the book.
+nso;Северный сото;NLLB;NLLB;nso_Latn;Северный сото, латиница.;;;
+nus;Нуэр;NLLB;NLLB;nus_Latn;Нуэр, латиница.;;;
+ny;Ньянджа;NLLB;NLLB;nya_Latn;Ньянджа, латиница.;;;
+nya;Чичева;NLLB;NLLB;nya_Latn;Чичева, латиница.;;;
+oc;Окситанский;NLLB;NLLB;oci_Latn;Окситанский, латиница.;;;
+om;Оромо;NLLB;NLLB;gaz_Latn;Западно-центральный оромо, латиница.;;;
+or;Ория;NLLB;NLLB;ory_Orya;Одиа в узком значении, письмо ория.;;;
+otq;Керетарский отоми;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+pa;Панджаби;NLLB;NLLB;pan_Guru;Панджаби, гурмукхи.;;;
+pa-Arab;Панджаби (арабица);Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+pag;Пангасинан;NLLB;NLLB;pag_Latn;Пангасинан, латиница.;;;
+pam;Пампанга;OPUS-MT Bible · вручную;OPUS-MT Bible · вручную;pam;Модель обучена на библейских текстах. В бытовых фразах часто меняет смысл и путает языки.;The children are reading a book.;Basasan da ring anak ing metung a libru.;They read the children in a book.
+pap;Папьяменто;NLLB;NLLB;pap_Latn;Папьяменто, латиница.;;;
+pl;Польский;NLLB;NLLB;pol_Latn;Польский, латиница.;;;
+prs;Дари;NLLB;NLLB;prs_Arab;Дари, арабское письмо.;;;
+ps;Пушту;NLLB;NLLB;pbt_Arab;Южный пушту, арабское письмо.;;;
+pt;Португальский;NLLB;NLLB;por_Latn;Португальский, латиница.;;;
+pt-BR;Португальский (Бразилия);NLLB;NLLB;por_Latn;Португальский, латиница. Региональная норма не гарантирована.;;;
+pt-PT;Португальский (Португалия);NLLB;NLLB;por_Latn;Португальский, латиница. Региональная норма не гарантирована.;;;
+qu;Кечуа;NLLB;NLLB;quy_Latn;Кечуа Аякучо, латиница.;;;
+rn;Рунди;NLLB;NLLB;run_Latn;Рунди, латиница.;;;
+ro;Румынский;NLLB;NLLB;ron_Latn;Румынский, латиница.;;;
+rom;Цыганский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;rom;Цыганский. Точность низкая.;The children are reading a book in the garden.;Le glate jinen ek klishka ande sado sado.;The children of the
+ru;Русский;NLLB;NLLB;rus_Cyrl;Русский, кириллица.;;;
+run;Рунди;NLLB;NLLB;run_Latn;Рунди, латиница.;;;
+rw;Киньяруанда;NLLB;NLLB;kin_Latn;Киньяруанда, латиница.;;;
+sa;Санскрит;NLLB;NLLB;san_Deva;Санскрит, деванагари.;;;
+sat;Сантали;NLLB;NLLB;sat_Beng;Только бенгальское письмо. Нет ол-чики.;;;
+scn;Сицилийский;NLLB;NLLB;scn_Latn;Сицилийский, латиница.;;;
+sd;Синдхи;NLLB;NLLB;snd_Arab;Синдхи, арабское письмо.;;;
+sg;Санго;NLLB;NLLB;sag_Latn;Санго, латиница.;;;
+shn;Шанский;NLLB;NLLB;shn_Mymr;Шанский, бирманское письмо.;;;
+si;Сингальский;NLLB;NLLB;sin_Sinh;Сингальский, сингальское письмо.;;;
+sk;Словацкий;NLLB;NLLB;slk_Latn;Словацкий, латиница.;;;
+sl;Словенский;NLLB;NLLB;slv_Latn;Словенский, латиница.;;;
+sm;Самоанский;NLLB;NLLB;smo_Latn;Самоанский, латиница.;;;
+sn;Шона;NLLB;NLLB;sna_Latn;Шона, латиница.;;;
+so;Сомали;NLLB;NLLB;som_Latn;Сомали, латиница.;;;
+sq;Албанский;NLLB;NLLB;als_Latn;Тоскский албанский, латиница.;;;
+sr;Сербский;NLLB;NLLB;srp_Cyrl;Сербский, кириллица.;;;
+sr-Cyrl;Сербский (кириллица);NLLB;NLLB;srp_Cyrl;Сербский (кириллица), кириллица.;;;
+sr-Latn;Сербский (латиница);OPUS-MT · эксперимент;OPUS-MT · эксперимент;srp_Latn;Сербский, латиница.;The children are reading a book in the garden.;Deca èita knjigu u vrt.;The kids are reading the book in the garden.
+ss;Свази;NLLB;NLLB;ssw_Latn;Свази, латиница.;;;
+st;Южный сото;NLLB;NLLB;sot_Latn;Южный сото, латиница.;;;
+su;Сунданский;NLLB;NLLB;sun_Latn;Сунданский, латиница.;;;
+sv;Шведский;NLLB;NLLB;swe_Latn;Шведский, латиница.;;;
+sw;Суахили;NLLB;NLLB;swh_Latn;Суахили в узком значении, латиница.;;;
+szl;Силезский;NLLB;NLLB;szl_Latn;Силезский, латиница.;;;
+ta;Тамильский;NLLB;NLLB;tam_Taml;Тамильский, тамильское письмо.;;;
+te;Телугу;NLLB;NLLB;tel_Telu;Телугу, письмо телугу.;;;
+tet;Тетум;Словарь;Словарь;-;На контрольных примерах модель искажала смысл или путала языки. Доступен словарь.;;;
+tg;Таджикский;NLLB;NLLB;tgk_Cyrl;Таджикский, кириллица.;;;
+th;Тайский;NLLB;NLLB;tha_Thai;Тайский, тайское письмо.;;;
+ti;Тигринья;NLLB;NLLB;tir_Ethi;Тигринья, эфиопское письмо.;;;
+tk;Туркменский;NLLB;NLLB;tuk_Latn;Туркменский, латиница.;;;
+tl;Тагалог;NLLB;NLLB;tgl_Latn;Тагалог, латиница.;;;
+tlh-Latn;Клингонский (латиница);Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+tlh-Piqd;Клингонский (пикад);Словарь;Словарь;-;Для этой записи нет проверенного нейроперевода. Доступен встроенный словарь.;;;
+tn;Тсвана;NLLB;NLLB;tsn_Latn;Тсвана, латиница.;;;
+to;Тонганский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;ton;Тонганский.;The children are reading a book in the garden.;‘ Oku lau ‘ e he fānaú ha tohi ‘ i he ngoue.;The children read a book on the farm.
+tr;Турецкий;NLLB;NLLB;tur_Latn;Турецкий, латиница.;;;
+ts;Тсонга;NLLB;NLLB;tso_Latn;Тсонга, латиница.;;;
+tt;Татарский;NLLB;NLLB;tat_Cyrl;Татарский, кириллица.;;;
+ty;Таитянский;OPUS-MT · эксперимент;OPUS-MT · эксперимент;tah;Таитянский.;The children are reading a book in the garden.;Te taio nei te mau tamarii i te hoê buka i roto i te ô.;Children are reading a book in the gift.
+ug;Уйгурский;NLLB;NLLB;uig_Arab;Уйгурский, арабское письмо.;;;
+uk;Украинский;NLLB;NLLB;ukr_Cyrl;Украинский, кириллица.;;;
+ur;Урду;NLLB;NLLB;urd_Arab;Урду, арабское письмо.;;;
+uz;Узбекский;NLLB;NLLB;uzn_Latn;Северный узбекский, латиница.;;;
+vi;Вьетнамский;NLLB;NLLB;vie_Latn;Вьетнамский, латиница.;;;
+xh;Коса;NLLB;NLLB;xho_Latn;Коса, латиница.;;;
+yi;Идиш;NLLB;NLLB;ydd_Hebr;Восточный идиш, еврейское письмо.;;;
+yo;Йоруба;NLLB;NLLB;yor_Latn;Йоруба, латиница.;;;
+yua;Юкатекский майя;OPUS-MT Bible · вручную;OPUS-MT Bible · вручную;yua;Модель обучена на библейских текстах. В бытовых фразах часто меняет смысл и путает языки.;The children are reading a book.;Le x chʼúupaloʼobaʼ ku xokʼoʼob jun pʼéel libro.;The younger sisters wrote a book.
+yue;Кантонский;NLLB;NLLB;yue_Hant;Кантонский, традиционные иероглифы.;;;
+zh;Китайский;NLLB;NLLB;zho_Hans;Китайский, упрощённые иероглифы.;;;
+zh-CN;Китайский (Китай);NLLB;NLLB;zho_Hans;Китайский, упрощённые иероглифы. Региональная норма не гарантирована.;;;
+zh-Hans;Китайский (упрощенная);NLLB;NLLB;zho_Hans;Китайский (упрощенная), упрощённые иероглифы.;;;
+zh-Hant;Китайский (традиционная);NLLB;NLLB;zho_Hant;Китайский (традиционная), традиционные иероглифы.;;;
+zh-TW;Китайский (Тайвань);NLLB;NLLB;zho_Hant;Китайский, традиционные иероглифы. Региональная норма не гарантирована.;;;
+zu;Зулу;NLLB;NLLB;zul_Latn;Зулу, латиница.;;;

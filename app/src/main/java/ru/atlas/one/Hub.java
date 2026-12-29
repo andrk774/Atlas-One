@@ -70,6 +70,7 @@ public final class Hub extends Activity {
         row(R.drawable.wifi_key,"Мои пароли","Шифрование на устройстве • Android Keystore",vault::unlock);
         row(R.drawable.atlas_files,"Файлы и SSH","Вкладки, зашифрованные копии, дубликаты и журнал",()->open(ru.atlas.FilesActivity.class));
         title("Сеть и диагностика");
+        row(R.drawable.wifi_history,"Сетевой анализатор","Трафик, правила и файлы PCAP",()->open(ru.atlas.one.net.Analyzer.class));
         row(R.drawable.wifi_health,"Отчёт диагностики","Сначала показать данные",()->PrivateReport.preview(this));
         row(R.drawable.wifi_history,"Расход трафика","Приложения за последние 24 часа",this::traffic);
         row(R.drawable.atlas_wifi,"Wi-Fi и DNS","Сигнал, диапазон и системный DNS",this::network);

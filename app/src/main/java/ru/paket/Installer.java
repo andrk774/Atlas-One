@@ -38,7 +38,8 @@ class Installer {
         return new ApkPart(file,name);
     }
     void stage(List<Uri> paths,boolean archive)throws Exception{
-        clear();number=0;temp=Files.createTempDirectory(h.getCacheDir().toPath(),"sets-").toFile();remaining=Math.min(2L<<30,temp.getUsableSpace()-(32L<<20));
+        clear();number=0;temp=Files.createTempDirectory(h.getCacheDir().toPath(),"sets-").toFile();remaining=ApkSize.staging(temp.getUsableSpace(),false);
+        if(archive||paths.size()>1)remaining=Math.min(remaining,SplitSet.LIMIT);
         Map<String,List<ApkPart>> groups=new LinkedHashMap<>();Set<String> names=new HashSet<>();
         for(Uri u:paths)try(InputStream in=h.getContentResolver().openInputStream(u)){
             if(!archive){

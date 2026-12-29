@@ -30,6 +30,7 @@ public class Main extends Desk {
     }
     static String check(SharedPreferences p){int n=Practice.due(p).length;return n==0?"":"Карточек для повторения • "+n;}
     void init(){
+        key(ru.atlas.one.R.drawable.atlas_phrase,"Переводчик • текст, фото, речь",()->ru.fraza.translate.TranslatorActivity.open(this,"","",0,"",0,0));
         info.setText("Запоминайте фразы из фильмов. После ответа карточка вернётся через 1, 3, 7, 14 или 30 дней.");
         key(ru.atlas.one.R.drawable.bt_clock,"Повторить сегодня",()->cards(true));key(ru.atlas.one.R.drawable.atlas_phrase,"Все карточки",()->cards(false));
         key(ru.atlas.one.R.drawable.bt_clock,"Колоды и дневная нагрузка",practice::decks);
@@ -293,6 +294,8 @@ public class Main extends Desk {
         if(source.startsWith("content://"))choices.add(book?"Найти перемещённую книгу":"Найти перемещённое видео");
         choices.add("Упражнения, обратная карточка и настройки");
         String label=row.optString(0);
+        if(!row.optString(8).isEmpty())label+="\n"+row.optString(8);
+        if(!row.optString(9).isEmpty())label+="\n"+row.optString(9);
         if(!book&&!source.isEmpty())label+="\n"+SourceLinks.label(source)+" • "+row.optLong(2)/1000+" с";
         menu(label,choices.toArray(new String[0]),i->{
             if(i==choices.size()-1){practice.card(k,row);return;}

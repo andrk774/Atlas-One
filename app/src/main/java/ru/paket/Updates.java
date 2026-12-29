@@ -47,7 +47,7 @@ final class Updates {
             }
             temp=File.createTempFile("review-", ".apk",h.getCacheDir());
             try(InputStream in=h.getContentResolver().openInputStream(u);OutputStream out=new FileOutputStream(temp)){
-                Main.copy(in,out,Math.min(1L<<30,h.getCacheDir().getUsableSpace()-16777216));
+                Main.copy(in,out,ApkSize.staging(h.getCacheDir().getUsableSpace(),false));
             }
             ApkPart part=new ApkPart(temp,r.file);r.pkg=part.pkg;r.version=part.version;
             Set<String> ids=part.certs(Build.VERSION.SDK_INT);

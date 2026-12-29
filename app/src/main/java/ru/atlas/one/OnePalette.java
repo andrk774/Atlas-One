@@ -53,6 +53,10 @@ public final class OnePalette {
         accent = dynamic?contrast(seed,card,window):dusk&&index==0?0xffc1adff:(light ? DAY : NIGHT)[index >= 0 && index < DAY.length ? index : 0];
     }
 
+    public int track(){
+        return ColorUtils.blendARGB(card,muted,light?.86f:.68f);
+    }
+
     static int systemSeed(Context c){
         if(android.os.Build.VERSION.SDK_INT>=31)
             return c.getColor(android.R.color.system_accent1_500);

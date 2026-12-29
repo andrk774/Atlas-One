@@ -36,6 +36,7 @@ public class ThemeAudit {
             OneTest.waitUi();
             assertFalse(section.label,a.isFinishing());
             ViewGroup root=a.findViewById(android.R.id.content);
+            if(section==Section.KNOWLEDGE)OneTest.awaitLibrary(root,section.label);
             OneTest.layout(root,392,780);
             assertTrue(section.label,root.getChildCount()>0);
             assertTrue(section.label,root.getChildAt(0).getMeasuredHeight()>0);
@@ -93,4 +94,10 @@ public class ThemeAudit {
     @Test public void light_DEVICES() throws Exception { open("Светлая","light",Section.DEVICES); }
     @Test public void dark_DEVICES() throws Exception { open("Тёмная","dark",Section.DEVICES); }
     @Test public void black_DEVICES() throws Exception { open("AMOLED","black",Section.DEVICES); }
+    @Test public void light_AI() throws Exception { open("Светлая","light",Section.AI); }
+    @Test public void dark_AI() throws Exception { open("Тёмная","dark",Section.AI); }
+    @Test public void black_AI() throws Exception { open("AMOLED","black",Section.AI); }
+    @Test public void light_KNOWLEDGE() throws Exception { open("Светлая","light",Section.KNOWLEDGE); }
+    @Test public void dark_KNOWLEDGE() throws Exception { open("Тёмная","dark",Section.KNOWLEDGE); }
+    @Test public void black_KNOWLEDGE() throws Exception { open("AMOLED","black",Section.KNOWLEDGE); }
 }

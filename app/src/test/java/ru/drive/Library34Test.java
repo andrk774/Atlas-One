@@ -30,4 +30,10 @@ public class Library34Test {
         Track a=new Track("1",BOOK,"content://a",null,-1),b=new Track("2",BOOK,"content://b",null,-1);
         assertEquals(Arrays.asList(b,a),DriveService.tripTracks(Arrays.asList(a,b),"[\""+b.id+"\",\""+a.id+"\"]"));
     }
+    @Test public void upperCaseAudioMimeAndPaddedAddressAreAccepted()throws Exception{
+        String rss="<rss><channel><item><title>Podcast</title><enclosure type='Audio/MPEG' url=' https://example.org/episode.mp3 '/></item></channel></rss>";
+        assertEquals("https://example.org/episode.mp3",parse(rss.getBytes("UTF-8")).get(0).getString(2));
+        assertFalse(link("https://example.org:99999/show"));
+        assertFalse(link("https://example.org:0/show"));
+    }
 }

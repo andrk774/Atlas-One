@@ -2,6 +2,7 @@ plugins { id 'com.android.application' version '9.5.3' }
 def armOnly = providers.gradleProperty('atlasVariant').getOrElse('universal') == 'arm64'
 android {
     namespace 'ru.atlas.one'
+    androidResources { noCompress += ['atlas48'] }
     compileSdk {
         version = release(37) { spec -> spec.minorApiLevel = 2 }
     }
@@ -19,8 +20,8 @@ android {
         if (armOnly) { ndk { abiFilters 'arm64-v8a' } }
         minSdk 26
         targetSdk 35
-        versionCode 51
-        versionName "0.44-preview"
+        versionCode 57
+        versionName "0.49.1-preview"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
@@ -39,6 +40,9 @@ def fingerprintStubs = tasks.register('fingerprintStubs', Jar) {
 }
 dependencies {
     compileOnly files(fingerprintStubs)
+    implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'com.google.mlkit:language-id:17.0.6'
+    implementation 'com.github.adaptech-cz.Tesseract4Android:tesseract4android:4.9.0'
     implementation files("libs/libSystem.Security.Cryptography.Native.Android.jar")
     implementation "com.google.ai.edge.litert:litert:1.4.1"
     implementation 'com.squareup.okhttp3:okhttp:3.14.9'

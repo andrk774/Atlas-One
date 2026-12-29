@@ -35,4 +35,13 @@ public class ImageReaderTest {
     @Test public void conflictInSingleImageList(){
         assertThrows(IOException.class,()->Main.sums("a".repeat(64)+" *image\n"+"b".repeat(64)+"  ./image","image"));
     }
+
+    @Test public void rejectNonFinalShortBlockAndInvalidBuffer(){
+        byte[] empty={};
+        assertThrows(IOException.class,()->ImageReader.digest(new ByteArrayInputStream(empty),0,()->false));
+        assertThrows(InterruptedIOException.class,()->ImageReader.digest(new ByteArrayInputStream(empty),1024,()->true));
+        byte[] map=new byte[76];map[3]=1;map[39]=1;
+        assertThrows(IOException.class,()->ImageReader.blocks(new ByteArrayInputStream(empty),null,
+            new DataInputStream(new ByteArrayInputStream(map)),()->false));
+    }
 }

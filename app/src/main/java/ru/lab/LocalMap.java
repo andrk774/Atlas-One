@@ -6,7 +6,7 @@ import java.util.zip.*;
 
 /** A static index over small text files. No execution, extraction or path resolution on disk. */
 final class LocalMap {
-    private static final Pattern IMPORT=Pattern.compile("^[ \\t]*(?:from[ \\t]+([.\\w]+)[ \\t]+import\\b|import[ \\t]+([^#;]+))");
+    private static final Pattern IMPORT=Pattern.compile("^[ \\t]*(?:from[ \\t]+([.\\w]+)[ \\t]+)?import[ \\t]+([^#;]+)");
     private static boolean reaches(Map<String,Set<String>> graph,String node,String target,Set<String> seen){
         if(node.equals(target))return true;
         if(!seen.add(node))return false;
@@ -36,9 +36,23 @@ final class LocalMap {
                 BufferedReader lines=new BufferedReader(new StringReader(LocalTools.utf8(b.toByteArray())));
                 for(String line;(line=lines.readLine())!=null;){
                     Matcher m=IMPORT.matcher(line);if(!m.find())continue;
-                    for(String token:(m.group(1)!=null?m.group(1):m.group(2)).split(",")){
-                        String name=token.trim().split("\\s+")[0];
-                        if(name.startsWith(".")&&!name.startsWith(".."))name=module.substring(0,module.lastIndexOf('.')+1)+name.substring(1);
+                    String from=m.group(1), prefix="";
+                    if(from!=null&&from.startsWith(".")){
+                        String pkg=path.endsWith("/__init__.py")?module:module.substring(0,Math.max(0,module.lastIndexOf('.')));
+                        int dots=1;
+                        while(dots<from.length()&&from.charAt(dots)=='.'&&!pkg.isEmpty()){
+                            pkg=pkg.substring(0,Math.max(0,pkg.lastIndexOf('.')));
+                            dots++;
+                        }
+                        if(pkg.isEmpty())continue;
+                        prefix=pkg+".";
+                        from=dots==from.length()?null:from.substring(dots);
+                    }
+                    String targets=from==null?m.group(2):from;
+                    if(targets.length()>65536)throw new IOException("Слишком длинная строка импорта");
+                    for(String token:targets.split(",")){
+                        if(token.trim().isEmpty())continue;
+                        String name=prefix+token.trim().split("\\s+",2)[0];
                         if(name.length()>160||!name.matches("[.\\w]+"))continue;
                         if(out.add(name)&&++edges>1200)throw new IOException("Более 1200 связей");
                     }

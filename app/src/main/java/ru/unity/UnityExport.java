@@ -24,7 +24,9 @@ final class UnityExport {
     static String safe(String name){
         String stem=name.replaceAll("[^\\p{L}\\p{N}_-]+","_");
         if(stem.isEmpty())return "Atlas";
-        return stem.substring(0,Math.min(72,stem.length()));
+        int end=Math.min(72,stem.length());
+        if(Character.isHighSurrogate(stem.charAt(end-1)))end--;
+        return stem.substring(0,end);
     }
     static void obj(Scene.Mesh mesh,File file)throws IOException{
         try(BufferedWriter out=new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file),StandardCharsets.UTF_8))){

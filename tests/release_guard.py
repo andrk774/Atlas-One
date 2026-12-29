@@ -74,12 +74,12 @@ def bom(z,variant):
             key=name.replace('$'+'{arch}',arch)
             deps.append({'type':'library','group':group,'name':key,'version':version,'purl':'pkg:maven/'+group+'/'+key+'@'+version})
     for n in sorted(z.namelist()):
-        if not (n.startswith('lib/') and n.endswith('.so') or n.startswith('assets/licenses/')):continue
+        if not (n.startswith('lib/') and n.endswith('.so') or n.startswith(('assets/licenses/','assets/neural48/'))):continue
         with z.open(n) as f:digest=filehash(f)
         deps.append({'type':'file','name':n,'hashes':[{'alg':'SHA-256','content':digest}]})
     return {'bomFormat':'CycloneDX','specVersion':'1.5','version':1,
-            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':'0.44-preview'},
-             'properties':[{'name':'atlas.scope','value':'Declared direct dependencies, native binaries and bundled license files'}]},'components':deps}
+            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':'0.49.1-preview'},
+             'properties':[{'name':'atlas.scope','value':'Declared direct dependencies, native binaries, translation models and bundled license files'}]},'components':deps}
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--apk',type=Path);parser.add_argument('--arm64',type=Path)

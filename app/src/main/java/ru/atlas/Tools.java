@@ -183,13 +183,36 @@ class Tools{
     static String read(File f,int n)throws Exception{
         try(InputStream in=new FileInputStream(f)){byte[] b=new byte[n];return new String(b,0,Math.max(0,in.read(b)),"UTF-8");}
     }
+    static String hexString(File f)throws IOException{
+        Ops.regular(f);
+        if(!f.isFile()||f.length()>65536)throw new IOException("Максимум 64 КиБ");
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        try(InputStream in=new FileInputStream(f)){Ops.pipe(in,bytes,65536);}
+        StringBuilder view=new StringBuilder(bytes.size()*3);
+        String alphabet="0123456789ABCDEF";
+        for(byte b:bytes.toByteArray())view.append(alphabet.charAt((b&255)>>>4)).append(alphabet.charAt(b&15)).append(' ');
+        return view.toString();
+    }
+    static byte[] hexBytes(String input)throws IOException{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        int high=-1;
+        for(int i=0;i<input.length();i++){
+            char c=input.charAt(i);
+            if(Character.isWhitespace(c))continue;
+            int nibble=c<=127?Character.digit(c,16):-1;
+            if(nibble<0)throw new IOException("Нужны пары HEX");
+            if(high<0)high=nibble;
+            else{
+                if(out.size()>=65536)throw new IOException("Максимум 64 КиБ");
+                out.write(high*16+nibble);high=-1;
+            }
+        }
+        if(high>=0)throw new IOException("Нужны пары HEX");
+        return out.toByteArray();
+    }
     void hex(File f){
-        h.task("HEX",()->{
-            if(f.length()>65536)throw new IOException("Максимум 64 КиБ");
-            StringBuilder s=new StringBuilder();for(byte b:Files.readAllBytes(f.toPath()))s.append(String.format(Locale.ROOT,"%02X ",b&255));return s.toString();
-        },s->h.ask("HEX • сохранить копию",s,t->h.task("Запись",()->{
-            String v=t.replaceAll("\\s","");if(!v.matches("([a-fA-F0-9]{2})*"))throw new IOException("Нужны пары HEX");
-            byte[] bytes=new byte[v.length()/2];for(int i=0;i<bytes.length;i++)bytes[i]=(byte)Integer.parseInt(v.substring(2*i,2*i+2),16);
+        h.task("HEX",()->hexString(f),s->h.ask("HEX • сохранить копию",s,t->h.task("Запись",()->{
+            byte[] bytes=hexBytes(t);
             return Files.write(Ops.child(h.dir,"hex-"+f.getName()).toPath(),bytes,java.nio.file.StandardOpenOption.CREATE_NEW);
         },ok->h.go(h.dir))));
     }

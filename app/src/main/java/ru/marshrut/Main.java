@@ -257,6 +257,7 @@ public class Main extends Desk {
     }
     static String point(double lat,double lon){return (lat+0.0)+","+(lon+0.0);}
     static Preview preview(String raw,String previous)throws Exception{
+        if(raw.startsWith("\ufeff"))raw=raw.substring(1);
         JSONObject doc=new JSONObject(Gpx.toGeo(raw));
         if(!"FeatureCollection".equals(doc.optString("type")))throw new IOException("Нужен GeoJSON FeatureCollection");
         JSONArray items=doc.getJSONArray("features"),old=new JSONArray(previous);

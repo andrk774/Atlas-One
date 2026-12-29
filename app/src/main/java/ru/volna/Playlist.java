@@ -31,7 +31,7 @@ final class Playlist {
     static boolean valid(String link) {
         try {
             URI u = new URI(link);
-            return u.getHost()!=null && Arrays.asList("http","https","rtsp","rtmp","udp","rtp","ftp","smb","ftps")
+            return u.getHost()!=null && u.getPort()!=0 && u.getPort()<=65535 && Arrays.asList("http","https","rtsp","rtmp","udp","rtp","ftp","smb","ftps")
                     .contains(u.getScheme().toLowerCase(Locale.ROOT));
         } catch (Exception e) { return false; }
     }

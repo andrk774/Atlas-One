@@ -168,7 +168,7 @@ public final class Robot36 {
         IOException format=new IOException("Нужен WAV PCM 16 бит, моно или стерео");
         if(in.readInt()!=0x52494646)throw format;
         in.readInt();if(in.readInt()!=0x57415645)throw format;
-        int channels=0,rate=0;
+        int channels=0,rate=0,metadataLeft=16*1024*1024;
         for(int chunks=0;chunks<2048;chunks++){
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
             int type=in.readInt(),size=Integer.reverseBytes(in.readInt());
@@ -192,8 +192,14 @@ public final class Robot36 {
                 }
                 r.finish();return r;
             }
-            if(size>16777216)throw format;
-            size+=size%2;while(size>0){int skipped=in.skipBytes(size);if(skipped==0)throw format;size-=skipped;}
+            if(size>metadataLeft)throw format;
+            size+=size%2;metadataLeft-=size;
+            while(size>0){
+                if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                int skipped=in.skipBytes(size);
+                if(skipped==0){in.readByte();skipped=1;}
+                size-=skipped;
+            }
         }
         throw format;
     }

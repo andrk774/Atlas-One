@@ -1,0 +1,30 @@
+Встроенный нейроперевод • Атлас One 0.49
+
+NLLB-200 distilled 600M, Meta AI, NLLB Team, 2022.
+https://huggingface.co/facebook/nllb-200-distilled-600M
+Лицензия Creative Commons Attribution-NonCommercial 4.0 International.
+https://creativecommons.org/licenses/by-nc/4.0/
+Текст в APK — assets/licenses/cc-by-nc-4.0.txt.
+Только некоммерческое использование. Модель предназначена для исследований. Перевод может содержать ошибки и пропуски. Для медицинских, юридических и других важных решений требуется проверка специалистом.
+
+OPUS-MT, Helsinki-NLP, University of Helsinki, Jörg Tiedemann et al.
+https://huggingface.co/Helsinki-NLP/opus-mt-en-mul
+https://huggingface.co/Helsinki-NLP/opus-mt-mul-en
+https://huggingface.co/Helsinki-NLP/opus-mt-en-gaa
+https://huggingface.co/Helsinki-NLP/opus-mt-gaa-en
+https://huggingface.co/Helsinki-NLP/opus-mt-en-crs
+https://huggingface.co/Helsinki-NLP/opus-mt-crs-en
+https://huggingface.co/Helsinki-NLP/opus-mt-en-bcl
+https://huggingface.co/Helsinki-NLP/opus-mt-bcl-en
+https://huggingface.co/Helsinki-NLP/opus-mt-tc-bible-big-mul-mul
+Лицензия Apache License 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+Текст в APK — assets/licenses/opus-apache-2.0.txt.
+Экспериментальные направления. Модель может неверно определять язык и искажать смысл.
+
+В сборке Full также доступна MADLAD-400 3B MT, Google, Kudugunta et al., 2023.
+https://huggingface.co/google/madlad400-3b-mt
+Лицензия Apache License 2.0. Файл GGUF Q2_K используется без изменения весов.
+
+Изменения для NLLB и OPUS
+Матрицы квантованы до INT8 по строкам. Общие веса хранятся один раз. Таблицы токенизации преобразованы для Java. Вычисления выполняет собственный модуль CPU. Языки и варианты перечислены в «Языки офлайн». Отсутствие интернет-соединения не влияет на работу встроенных моделей.

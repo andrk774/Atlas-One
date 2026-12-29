@@ -35,6 +35,10 @@ public class Player extends Screen {
     }
     protected void onActivityResult(int id,int result,android.content.Intent data){
         super.onActivityResult(id,result,data);
+        if(id==CaptionBridge46.ONE||id==CaptionBridge46.MANY){
+            if(panel!=null)panel.bridge.receive(this,id,result,data);
+            return;
+        }
         if(result!=RESULT_OK||data==null||player==null)return;
         if(id==32){panel.command(data);return;}
         if(data.getData()==null)return;
@@ -161,6 +165,10 @@ public class Player extends Screen {
         frames=new Frames(this,root);
         lyric=label("",18,0xffffffff);lyric.setGravity(Gravity.CENTER);lyric.setBackgroundColor(0x99000000);
         lyric.setVisibility(View.GONE);
+        if(!hidden&&!kids()){
+            lyric.setOnClickListener(v->panel.bridge.menu(this));
+            lyric.setPadding(dp(8),dp(5),dp(8),dp(5));
+        }
         FrameLayout.LayoutParams lines=new FrameLayout.LayoutParams(AUTO,AUTO,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         lines.bottomMargin=dp(148);root.addView(lyric,lines);
         secondLyric=label("",18,0xffffe4ab);secondLyric.setGravity(Gravity.CENTER);secondLyric.setBackgroundColor(0x99000000);
@@ -417,7 +425,7 @@ public class Player extends Screen {
                 String[] labels=new String[tracks.length];
                 for(int j=0;j<labels.length;j++)labels[j]=tracks[j].id==-1?"Отключить":tracks[j].name;
                 new ru.tools.FieldDialog(this).setTitle(i==1?"Звуковая дорожка":"Субтитры").setItems(labels,(a,n)->{
-                    if(i==1)player.setAudioTrack(tracks[n].id);else player.setSpuTrack(tracks[n].id);
+                    if(i==1)player.setAudioTrack(tracks[n].id);else if(player.setSpuTrack(tracks[n].id))panel.cancelTranslations(false);
                     SeriesLanguage.remember(this,tracks[n].id,i==1);
                 }).show();
             }
@@ -461,7 +469,7 @@ public class Player extends Screen {
         if(watchingOutput){unregisterReceiver(noisy);watchingOutput=false;}
         if(extra.played)Scenes.play(this,2);
         handler.removeCallbacksAndMessages(null);
-        if(voice!=null){voice.translate=false;voice.closeTts();}if(audio!=null)audio.release();
+        if(voice!=null){voice.cancelTranslation();voice.closeTts();}if(audio!=null)audio.release();
         if(remote!=null)remote.close();cast.release();frames.release();
         if(player!=null){
             player.setEventListener(null);player.stop();player.detachViews();player.release();player=null;
