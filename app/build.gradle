@@ -95,6 +95,14 @@ dependencies {
 }
 android.testOptions.unitTests.includeAndroidResources = true
 
+// Robolectric maps uncompressed neural assets into JVM byte arrays (up to 590 MiB).
+// These limits apply to the unit test worker only, never to the installed application.
+tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+    maxHeapSize = '4g'
+    maxParallelForks = 1
+    jvmArgs '-XX:+ExitOnOutOfMemoryError'
+}
+
 // Explicit local-runtime experiment; the additional engine never enters release APKs.
 if (providers.gradleProperty('atlasLocalModelProbe').getOrElse('false') == 'true') {
     android.sourceSets.debug.java.srcDir('src/localModelProbe/java')
