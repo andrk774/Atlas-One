@@ -1,0 +1,2 @@
+6266508c56f2b039bd0dcde6e67f0a8d22b1d417fb105baba45e78469b123df0  Atlas-One-arm64-v8a.apk
+743350e3acfea6bc163068b1487c28f8c6f2ee38e6b000338c605f5e53d0b0ff  Atlas-One-universal.apk
