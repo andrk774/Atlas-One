@@ -95,6 +95,8 @@ final class CanvasLab {
         ColorMatrix s=new ColorMatrix();s.setSaturation(l.optInt("sat",100)/100f);m.postConcat(s);
         float c=l.optInt("contrast",100)/100f,b=l.optInt("light",0)+128*(1-c);
         m.postConcat(new ColorMatrix(new float[]{c,0,0,0,b,0,c,0,0,b,0,0,c,0,b,0,0,0,1,0}));
+        float warm=l.optInt("warm")*.5f,tint=l.optInt("tone")*.36f;
+        m.postConcat(new ColorMatrix(new float[]{1,0,0,0,warm+tint*.5f,0,1,0,0,-tint,0,0,1,0,-warm+tint*.5f,0,0,0,1,0}));
         return m;
     }
     static void draw(Folio f,Canvas canvas,JSONObject l)throws Exception{
@@ -103,7 +105,7 @@ final class CanvasLab {
         float scale=l.optInt("scale",100)/100f;
         canvas.save();
         canvas.translate(w*(.5f+l.optInt("x")/100f),h*(.5f+l.optInt("y")/100f));
-        canvas.rotate(l.optInt("angle"));canvas.scale(scale,scale);
+        canvas.rotate(l.optInt("angle"));canvas.scale(l.optBoolean("flip")?-scale:scale,scale);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         p.setColor(l.optInt("color",Color.WHITE));p.setAlpha(l.optInt("alpha",100)*255/100);
         p.setColorFilter(new ColorMatrixColorFilter(matrix(l)));

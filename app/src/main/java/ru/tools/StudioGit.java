@@ -22,7 +22,7 @@ final class StudioGit {
         return repo.newBuilder().addPathSegments("actions/workflows").addPathSegment(workflow).build();
     }
     String send(HttpUrl url,String key,boolean dispatch)throws Exception{
-        Request.Builder req=new Request.Builder().url(url).header("User-Agent","AtlasOne/0.43.1").header("Accept","application/vnd.github+json");
+        Request.Builder req=new Request.Builder().url(url).header("User-Agent","AtlasOne/0.44").header("Accept","application/vnd.github+json");
         if(!key.isEmpty())req.header("Authorization","Bearer "+key);
         if(dispatch){
             require(!key.isEmpty(),"Укажите разовый токен GitHub");

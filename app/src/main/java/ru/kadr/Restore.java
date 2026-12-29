@@ -15,7 +15,7 @@ final class Restore {
     static void range(JSONObject o,String key,int min,int max)throws Exception{
         if(o.has(key)){
             Object value=o.get(key);
-            check(value instanceof Number&&o.getLong(key)>=min&&o.getLong(key)<=max);
+            check(value instanceof Number&&o.getDouble(key)==o.getLong(key)&&o.getLong(key)>=min&&o.getLong(key)<=max);
         }
     }
     static void resource(Folio f,Set<String> required,String name,String ext)throws Exception{
@@ -34,24 +34,26 @@ final class Restore {
             for(int j=0;j<layers.length();j++){
                 JSONObject l=layers.getJSONObject(j);
                 check(l.optString("text").length()<=180&&l.getString("name").length()<=180);
-                range(l,"scale",1,300);range(l,"alpha",0,100);range(l,"size",1,100);range(l,"width",1,100);
+                range(l,"warm",-100,100);range(l,"tone",-100,100);range(l,"scale",1,300);range(l,"alpha",0,100);range(l,"size",1,100);range(l,"width",1,100);
                 range(l,"height",1,100);range(l,"filter",0,CanvasLab.FILTERS.length-1);
                 if(l.has("src"))resource(f,required,l.getString("src"),"png");
             }
         }
-        range(d,"transition",0,Montage.TRANS.length-1);range(d,"ratio",0,2);range(d,"corner",0,3);
-        range(d,"volume",0,150);range(d,"mix",0,150);range(d,"audioAt",0,180000000);range(d,"pipAt",0,180000000);
+        range(d,"transition",0,Montage.TRANS.length-1);range(d,"ratio",0,Montage.RATIOS.length-1);range(d,"corner",0,3);
+        range(d,"volume",0,150);range(d,"mix",0,150);range(d,"audioAt",0,720000000);range(d,"pipAt",0,720000000);
         if(d.has("audio"))resource(f,required,d.getString("audio"),"audio");
-        if(d.has("pip"))resource(f,required,d.getString("pip"),"mp4");
+        if(d.has("pip"))resource(f,required,d.getString("pip"),d.optBoolean("pipStill")?"png":"mp4");
         JSONArray clips=d.getJSONArray("clips");
-        check(clips.length()<=12);
+        check(clips.length()<=CutPlan.MAX);
+        CutPlan.validate(d);
         for(int i=0;i<clips.length();i++){
             JSONObject clip=clips.getJSONObject(i);
-            range(clip,"speed",50,200);range(clip,"effect",0,Montage.FILTERS.length-1);
+            check(clip.has("start")&&clip.has("duration")&&clip.has("end"));
+            range(clip,"speed",25,400);range(clip,"effect",0,Montage.FILTERS.length-1);
             range(clip,"start",0,7200000);range(clip,"duration",200,7200000);
             range(clip,"end",200,clip.getInt("duration"));
             check(clip.getInt("end")>=clip.getInt("start")+200);
-            resource(f,required,clip.getString("src"),"mp4");
+            resource(f,required,clip.getString("src"),clip.optBoolean("still")?"png":"mp4");
         }
     }
     static Folio unzip(File root,InputStream raw)throws Exception{

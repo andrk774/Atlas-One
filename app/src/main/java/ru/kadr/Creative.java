@@ -19,9 +19,10 @@ import static ru.kadr.Folio.*;
 
 /** Кадр → Творческая студия. Every project lives in private storage. */
 public final class Creative extends Base {
-    static final int PHOTO_OPEN=101,LAYER_OPEN=102,CLIP=103,PIP=104,AUDIO=105,REFERENCE=106,RESTORE=107,WRITE=110;
+    static final int PHOTO_OPEN=101,LAYER_OPEN=102,CLIP=103,PIP=104,AUDIO=105,REFERENCE=106,RESTORE=107,WRITE=110,STILLS=111,CAPTIONS=112,SOUND_VIDEO=113,STICKER=114;
+    int cursor;
     static final int[] COLORS={0xffff8b69,0xff8ab6ff,0xff67daba,0xffc5a3ff,0xffffcd63,0xffef93cf,0xff8edbff};
-    static final String[] NOTES={"Цвет и ретушь","Три дорожки","Кисти и слои","Шаблоны","Кадры и GIF","Runway API","История и копии"};
+    static final String[] NOTES={"Цвет и ретушь","Клипы, фото, звук и титры","Кисти и слои","Шаблоны","Кадры и GIF","Runway API","История и копии"};
     File root;
     OnePalette palette;
     Folio project;
@@ -44,10 +45,10 @@ public final class Creative extends Base {
         white=palette.ink;dim=palette.muted;accent=palette.accent;bg=palette.window;card=palette.card;
         root=new File(getFilesDir(),"creative");root.mkdirs();
         if(state!=null){
-            aiMode=state.getInt("model");portrait=state.getBoolean("portrait");
+            cursor=state.getInt("cursor");aiMode=state.getInt("model");portrait=state.getBoolean("portrait");
             aiRef=state.getString("ref","");tool=state.getInt("tool");ink=state.getInt("ink",ink);
             String file=state.getString("out","");
-            if(file.matches("studio-[a-z0-9-]+\\.(jpg|png|gif|mp4|zip)"))export=new File(getCacheDir(),file);
+            if(file.matches("studio-[a-z0-9-]+\\.(jpg|png|gif|mp4|m4a|srt|zip)"))export=new File(getCacheDir(),file);
             String name=state.getString("project","");
             if(name.matches("[0-9a-f-]{36}")){
                 try{project=Folio.load(new File(root,name));editor(null);return;}
@@ -60,7 +61,7 @@ public final class Creative extends Base {
     }
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
-        state.putInt("page",page);state.putInt("model",aiMode);state.putBoolean("portrait",portrait);
+        state.putInt("cursor",cursor);state.putInt("page",page);state.putInt("model",aiMode);state.putBoolean("portrait",portrait);
         state.putString("ref",aiRef);state.putInt("tool",tool);state.putInt("ink",ink);
         if(project!=null)state.putString("project",project.dir.getName());
         if(export!=null)state.putString("out",export.getName());
@@ -221,7 +222,7 @@ public final class Creative extends Base {
         },this::enter);
     }
     void enter(Folio p){
-        project=p;tool=p.kind()==DESIGN?5:p.kind()==PHOTO?6:0;savedScroll=0;refresh();
+        cursor=0;project=p;tool=p.kind()==DESIGN?5:p.kind()==PHOTO?6:0;savedScroll=0;refresh();
     }
     void projects(){
         project=null;header(PROJECTS,"На этом устройстве · до 25 версий работы");
@@ -262,7 +263,7 @@ public final class Creative extends Base {
         if(busy)return;
         busy=true;
         final boolean intensive=message.startsWith("Экспорт")||message.equals("Упаковка проекта")||message.equals("Сохраняю копию")
-            ||message.equals("Импорт дорожки")||message.equals("Восстановление")||message.equals("Проверяю результат");
+            ||message.equals("Озвучка")||message.equals("Автомонтаж")||message.equals("Импорт дорожки")||message.equals("Восстановление")||message.equals("Проверяю результат");
         final AlertDialog progress=intensive?new FieldDialog(this).setTitle(message).setCancelable(false)
             .setView(new ProgressBar(this)).show():null;
         CharSequence status=notice.getText();notice.setText(message+"…");
@@ -278,7 +279,10 @@ public final class Creative extends Base {
                     ?err.getMessage():err instanceof OutOfMemoryError?"Недостаточно памяти":"Проверьте файл, доступ и свободное место";
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing())return;
-                    if(progress!=null)progress.dismiss();busy=false;notice.setText(status);toast(reason);
+                    if(progress!=null)progress.dismiss();busy=false;notice.setText(status);
+                    // A rollback replaces the JSON tree. Rebind the controls before the next edit.
+                    if(project!=null&&page==MOVIE&&project.kind()==MOVIE)editor(null);
+                    toast(reason);
                 });
             }
         })){if(progress!=null)progress.dismiss();busy=false;notice.setText(status);}
@@ -292,13 +296,20 @@ public final class Creative extends Base {
         savedScroll=scroll.getScrollY();
         work(label,()->{
             JSONObject before=Folio.copy(project.doc);
+            int beforeTime=cursor;
+            Set<String> existing=project.kind()==MOVIE?new HashSet<>(Arrays.asList(Objects.requireNonNull(project.dir.list()))):null;
             try{
                 edit.run();
                 Bitmap b=render();
                 if(label!=null)project.save(label);
                 return b;
             }catch(Exception|OutOfMemoryError err){
-                project.doc=before;throw err;
+                project.doc=before;cursor=beforeTime;
+                if(existing!=null){
+                    File[] files=project.dir.listFiles();
+                    if(files!=null)for(File file:files)if(!existing.contains(file.getName())&&file.getName().matches("[a-f0-9-]{36}[.](mp4|png|audio)"))file.delete();
+                }
+                throw err;
             }
         },this::editor);
     }
@@ -327,7 +338,7 @@ public final class Creative extends Base {
     void editor(Bitmap b){
         Folio f=project;
         header(f.kind(),f.doc.optString("name")+"   ·   "+(f.kind()==MOVIE?
-            Montage.time(Montage.duration(f))+" с":f.w()+" × "+f.h())+"   ·   Сохранено");
+            String.format(Locale.forLanguageTag("ru"),"%.2f с",Montage.duration(f)):f.w()+" × "+f.h())+"   ·   Сохранено");
         strip(new String[]{"Экспорт","Отменить","Вернуть","История","Название"},i->{
             if(i==0)formats();
             if(i==1)history(f.position()-1);
@@ -345,9 +356,9 @@ public final class Creative extends Base {
         if(y>0)view.post(()->view.scrollTo(0,y));
     }
     void pick(int id){
-        String type=id==RESTORE?"application/zip":id==AUDIO?"audio/*":id==CLIP||id==PIP||id==REFERENCE&&aiMode==4?"video/*":"image/*";
+        String type=id==CAPTIONS?"*/*":id==SOUND_VIDEO?"video/*":id==RESTORE?"application/zip":id==AUDIO?"audio/*":id==CLIP||id==PIP||id==REFERENCE&&aiMode==4?"video/*":"image/*";
         try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType(type).putExtra(Intent.EXTRA_LOCAL_ONLY,false),id);}
+            .setType(type).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,id==CLIP||id==STILLS).putExtra(Intent.EXTRA_LOCAL_ONLY,false),id);}
         catch(ActivityNotFoundException e){toast("Нет приложения для выбора файлов");}
     }
     File incoming(Uri uri,File file,long limit)throws Exception{
@@ -360,6 +371,16 @@ public final class Creative extends Base {
     }
     @Override protected void onActivityResult(int code,int result,Intent intent){
         super.onActivityResult(code,result,intent);
+        if(result==RESULT_OK&&intent!=null&&project!=null&&page==MOVIE&&(code==CLIP||code==STILLS)){
+            ArrayList<Uri> items=new ArrayList<>();
+            ClipData clips=intent.getClipData();
+            if(clips!=null){
+                if(clips.getItemCount()>CutPlan.MAX){toast("Выберите до 24 файлов");return;}
+                for(int i=0;i<clips.getItemCount();i++)items.add(clips.getItemAt(i).getUri());
+            }else if(intent.getData()!=null)items.add(intent.getData());
+            if(!items.isEmpty())importCuts(items,code==STILLS);
+            return;
+        }
         if(result!=RESULT_OK||intent==null||intent.getData()==null){
             if(code==WRITE&&export!=null){export.delete();export=null;}
             return;
@@ -373,7 +394,15 @@ public final class Creative extends Base {
                     if(out==null||Base.copy(in,out,Long.MAX_VALUE)!=source.length())throw new IOException("Не удалось записать файл");
                 }
                 source.delete();return true;
-            },ok->{export=null;toast("Копия сохранена");});return;
+            },ok->{
+                export=null;
+                if(source.getName().endsWith(".zip")){toast("Копия сохранена");return;}
+                new FieldDialog(this).setTitle("Копия сохранена").setMessage("Файл доступен в выбранной папке.")
+                    .setNegativeButton("Готово",null).setPositiveButton("Поделиться",(dialog,index)->{
+                        try{startActivity(Intent.createChooser(shareIntent(uri,contentType(source)),"Отправить копию"));}
+                        catch(ActivityNotFoundException|SecurityException problem){toast("Откройте файл в выбранной папке, чтобы поделиться");}
+                    }).show();
+            });return;
         }
         if(code==RESTORE){
             work("Восстановление",()->{
@@ -395,21 +424,77 @@ public final class Creative extends Base {
             },this::enter);return;
         }
         if(project==null)return;
+        if(code==CAPTIONS&&page==MOVIE){
+            change("Импорт SRT",()->{
+                try(InputStream in=getContentResolver().openInputStream(uri)){CutPlan.importSrt(project,in);}
+            });return;
+        }
+        if(code==STICKER&&page==MOVIE){
+            change("Наклейка",()->{
+                File file=incoming(uri,File.createTempFile("sticker-",".tmp",getCacheDir()),64L<<20);
+                try{
+                    Bitmap b=CanvasLab.decode(file);
+                    try{
+                        set(project.doc,"pip",CanvasLab.raster(project,b));
+                        set(project.doc,"pipStill",true);set(project.doc,"pipAt",cursor);
+                        int length=Math.max(100,Math.min(7200000,CutPlan.ms(project)-cursor));
+                        set(project.doc,"pipDuration",Math.max(200,Math.min(7200000,CutPlan.ms(project))));
+                        set(project.doc,"pipLength",length);set(project.doc,"key",0);
+                    }finally{b.recycle();}
+                }finally{file.delete();}
+            });return;
+        }
+        if(code==SOUND_VIDEO)code=AUDIO;
+        final int track=code;
         if(code==LAYER_OPEN)change("Добавлено фото",()->{
             File file=incoming(uri,File.createTempFile("pic-",".tmp",getCacheDir()),64L<<20);
             try{CanvasLab.importPhoto(project,file,false);}finally{file.delete();}
         });
         else if(code>=CLIP&&code<=AUDIO)change("Импорт дорожки",()->{
-            File asset=incoming(uri,project.asset(code==AUDIO?"audio":"mp4"),2L<<30);
-            try{Montage.add(project,asset,code-CLIP);}catch(Exception e){asset.delete();throw e;}
+            File asset=incoming(uri,project.asset(track==AUDIO?"audio":"mp4"),2L<<30);
+            try{Montage.add(project,asset,track-CLIP);}catch(Exception e){asset.delete();throw e;}
         });
+    }
+    void importCuts(List<Uri> items,boolean still){
+        if(items.size()+project.clips().length()>CutPlan.MAX){toast("На шкале помещается до 24 клипов");return;}
+        for(Uri u:items)if(u==null||!"content".equals(u.getScheme())){toast("Выберите файлы через системное окно");return;}
+        change("Импорт дорожки",()->{
+            int offset=project.clips().length();
+            for(Uri u:items){
+                if(still){
+                    File tmp=incoming(u,File.createTempFile("picture-",".tmp",getCacheDir()),64L<<20);
+                    try{
+                        Bitmap b=CanvasLab.decode(tmp);
+                        try{project.clips().put(CutPlan.photo(CanvasLab.raster(project,b),3000));}
+                        finally{b.recycle();}
+                    }finally{tmp.delete();}
+                }else{
+                    File asset=incoming(u,project.asset("mp4"),2L<<30);
+                    Montage.add(project,asset,0);
+                }
+            }
+            cursor=CutPlan.start(project,offset);
+        });
+    }
+    void photoMovie(){
+        Folio src=project;
+        work("Создаю видео",()->{
+            Bitmap b=CanvasLab.render(src,src.doc.optInt("frame"));
+            Folio movie=null;
+            try{
+                movie=Folio.create(root,MOVIE,"История · "+src.doc.optString("name").substring(0,Math.min(140,src.doc.optString("name").length())));
+                set(movie.doc,"ratio",b.getWidth()==b.getHeight()?2:b.getWidth()>b.getHeight()?0:1);
+                movie.clips().put(CutPlan.photo(CanvasLab.raster(movie,b),3000));movie.save("Изображение из студии");return movie;
+            }catch(Exception e){if(movie!=null)Folio.erase(movie.dir);throw e;}
+            finally{b.recycle();}
+        },this::enter);
     }
     File cache(String ext)throws IOException{return File.createTempFile("studio-","."+ext,getCacheDir());}
     File pack(Folio p)throws Exception{
         File file=cache("zip");try{p.archive(file);return file;}catch(Exception e){file.delete();throw e;}
     }
     void formats(){
-        String[] types=page==MOVIE?new String[]{"mp4","zip"}:page==ANIM?new String[]{"gif","mp4","png","zip"}:
+        String[] types=page==MOVIE?new String[]{"mp4","m4a","srt","zip"}:page==ANIM?new String[]{"gif","mp4","png","zip"}:
             new String[]{"png","jpg","zip"};
         String[] labels=new String[types.length];
         for(int i=0;i<labels.length;i++)labels[i]=types[i].equals("zip")?"ZIP · проект с историей":types[i].toUpperCase(Locale.ROOT)
@@ -422,7 +507,10 @@ public final class Creative extends Base {
             if("zip".equals(ext))return pack(f);
             File out=cache(ext);boolean done=false;
             try{
-                if(f.kind()==MOVIE)Studio.ff(Montage.video(f,out));
+                if(f.kind()==MOVIE){
+                    if("srt".equals(ext))CutPlan.writeSrt(f,out);
+                    else MovieRender.run(f,out);
+                }
                 else if("mp4".equals(ext)||"gif".equals(ext))Montage.animate(f,out);
                 else{
                     Bitmap b=CanvasLab.render(f,f.doc.optInt("frame"));
@@ -433,10 +521,19 @@ public final class Creative extends Base {
             }finally{if(!done)out.delete();}
         },preview?this::play:this::send);
     }
+    static Intent shareIntent(Uri uri,String type){
+        Intent i=new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM,uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setClipData(ClipData.newRawUri("Копия",uri));
+        return i;
+    }
+    static String contentType(File file){
+        String ext=file.getName().substring(file.getName().lastIndexOf('.')+1);
+        return "m4a".equals(ext)?"audio/mp4":"srt".equals(ext)?"application/x-subrip":"mp4".equals(ext)?"video/mp4":"zip".equals(ext)?"application/zip":"jpg".equals(ext)?"image/jpeg":"image/"+ext;
+    }
     void send(File file){
         export=file;
-        String ext=file.getName().substring(file.getName().lastIndexOf('.')+1);
-        String type="mp4".equals(ext)?"video/mp4":"zip".equals(ext)?"application/zip":"jpg".equals(ext)?"image/jpeg":"image/"+ext;
+        String type=contentType(file),ext=file.getName().substring(file.getName().lastIndexOf('.')+1);
         try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType(type).putExtra(Intent.EXTRA_TITLE,"Atlas-"+System.currentTimeMillis()+"."+ext),WRITE);}
         catch(ActivityNotFoundException bad){toast("Не найдено приложение для сохранения");file.delete();export=null;}
