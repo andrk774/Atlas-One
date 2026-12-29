@@ -1,0 +1,1 @@
+bce5d6413a1a5ae3d7240033fbbc851ba3217d0a08d9769400e17a077f42cb2a  app/libs/tesseract4android-4.9.0.aar

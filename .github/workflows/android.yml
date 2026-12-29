@@ -24,6 +24,7 @@ jobs:
           java-version: '21'
       - name: Check manifest, language resources and policy tests
         run: |
+          sha256sum -c app/libs/SHA256SUMS.txt
           python3 tests/release_guard.py
           python3 tests/test_release_guard.py
           python3 -B tools/read_offline47.py --check
