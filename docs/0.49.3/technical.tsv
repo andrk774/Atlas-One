@@ -1,0 +1,21 @@
+id	code	en	ru
+1	ru	The flight number is LX-1284.	Номер рейса LX-1284.
+2	ru	The parcel code is AX7-409.	Код посылки AX7-409.
+3	ru	Meet me at platform B12.	Встретимся на платформе B12.
+4	ru	“I'll call you tomorrow.”	«Я позвоню тебе завтра».
+5	ru	"Please close the door."	«Пожалуйста, закрой дверь».
+6	ru	The parcel weighs 2.5 kg.	Посылка весит 2,5 кг.
+7	ru	The door is 120 cm wide.	Ширина двери 120 см.
+8	ru	It's 25 °C outside.	На улице 25 °C.
+9	ru	Reserve 25 GB of free space.	Оставьте 25 ГБ свободного места.
+10	ru	See https://example.org/abc?x=1 and email jo.o'neil+help@example.org.	Смотрите https://example.org/abc?x=1 и пишите на jo.o'neil+help@example.org.
+11	ru	The path is /home/user/report.txt.	Путь к файлу /home/user/report.txt.
+12	ru	The meeting is at 18:30 UTC.	Встреча в 18:30 UTC.
+13	ru	Can you send me 20 USD?	Вы можете отправить мне 20 USD?
+14	ru	Use version v2.0.1.	Используйте версию v2.0.1.
+15	ru	Set `max_retry=5` here.	Укажите здесь `max_retry=5`.
+16	ru	I need 500 mg, not 500 g.	Мне нужно 500 мг, а не 500 г.
+17	ru	He said “Go home!”	Он сказал «Иди домой!»
+18	ru	Is it true?	Это правда?
+19	ru	Take bus 42A from stop B7.	Сядьте на автобус 42A на остановке B7.
+20	ru	Use ZIP code SW1A 1AA.	Используйте индекс SW1A 1AA.

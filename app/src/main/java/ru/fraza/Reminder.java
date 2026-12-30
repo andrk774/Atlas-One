@@ -19,11 +19,19 @@ public class Reminder extends JobService {
         if(ru.atlas.one.BackgroundPage.paused(this,1))return false;
         active=new Thread(()->{
             try{
-                String msg=Main.check(getSharedPreferences("data.fraza",0));
-                if(active==Thread.currentThread()&&!msg.isEmpty()){
-                    NotificationManager m=getSystemService(NotificationManager.class);
-                    m.createNotificationChannel(new NotificationChannel("events.fraza","Фраза",3));
-                    m.notify(711,new Notification.Builder(this,"events.fraza").setContentTitle("Фраза").setContentText(msg).setSmallIcon(R.drawable.mod_fraza).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this,1,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE)).build());
+                String owner;
+                SharedPreferences store;
+                synchronized(ru.atlas.one.LocalUsers.class){
+                    owner=ru.atlas.one.LocalUsers.active(this);
+                    store=ru.atlas.one.LocalUsers.prefs(this,"data.fraza");
+                }
+                String msg=Main.check(store);
+                synchronized(ru.atlas.one.LocalUsers.class){
+                    if(owner.equals(ru.atlas.one.LocalUsers.active(this))&&active==Thread.currentThread()&&!msg.isEmpty()){
+                        NotificationManager m=getSystemService(NotificationManager.class);
+                        m.createNotificationChannel(new NotificationChannel("events.fraza","Фраза",3));
+                        m.notify(711,new Notification.Builder(this,"events.fraza").setContentTitle("Фраза").setContentText(msg).setSmallIcon(R.drawable.mod_fraza).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this,1,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE)).build());
+                    }
                 }
             }catch(Exception ignored){}finally{if(active==Thread.currentThread())jobFinished(p,false);}
         });active.start();return true;

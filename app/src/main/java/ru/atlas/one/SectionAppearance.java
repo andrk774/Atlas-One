@@ -22,7 +22,7 @@ public final class SectionAppearance {
         accent=section==Section.CAPTURE?Design.readable(0xffff9b8a,p.card):p.accent;
     }
     public static int mode(Context c){
-        String t=c.getSharedPreferences("atlas.one.launcher",0).getString("theme","Тёмная");
+        String t=LocalUsers.prefs(c,"atlas.one.launcher").getString("theme","Тёмная");
         if("AMOLED".equals(t))return 2;
         if("Системная".equals(t))return (c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES?0:1;
         return "Светлая".equals(t)?1:0;

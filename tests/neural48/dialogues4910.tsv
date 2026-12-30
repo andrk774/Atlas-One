@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+N01	ru	en	Пока я искал зонт, дождь уже закончился.	The rain stopped while I was still looking for my umbrella.	время,действие	Дождь закончился, пока говорящий искал зонт
+N02	en	ru	My son has outgrown his winter boots.	Сын вырос из своих зимних ботинок.	человек,предмет	Зимняя обувь стала мала сыну говорящего
+N03	de	en	Der Briefträger hat das Päckchen bei uns abgegeben, weil nebenan niemand da war.	The postman left the parcel with us because nobody was home next door.	причина,место	Почтальон оставил посылку у нас из-за отсутствия соседей
+N04	en	fr	Please save me a slice of pie for when I get home.	Garde-moi une part de tarte pour mon retour, s’il te plaît.	просьба,время	Говорящий просит оставить ему кусок пирога к возвращению домой
+N05	es	en	A Julia se le cayó un pendiente mientras se peinaba.	One of Julia’s earrings fell off while she was combing her hair.	человек,действие	У Хулии упала одна серьга, пока она причёсывалась
+N06	fr	en	Le pressing ferme plus tôt le samedi que le reste de la semaine.	The dry cleaner’s closes earlier on Saturdays than on other days of the week.	время,сравнение	По субботам химчистка закрывается раньше, чем в остальные дни недели
+N07	en	de	The baby fell asleep halfway through the story.	Das Baby schlief mitten in der Geschichte ein.	время,действие	Малыш заснул в середине рассказа
+N08	en	es	Can we split the bill evenly among the three of us?	¿Podemos dividir la cuenta a partes iguales entre los tres?	количество,просьба	Предложено разделить счёт поровну на троих, включая говорящего
+N09	ru	en	Я перепутала пакеты и принесла домой чужие покупки.	I mixed up the bags and brought someone else’s shopping home.	принадлежность,причина	Говорящая перепутала пакеты и из-за этого принесла домой чужие покупки
+N10	en	ru	The upstairs neighbors are having their bathroom renovated.	У соседей сверху идёт ремонт ванной.	место,действие	В ванной комнате у соседей сверху сейчас делают ремонт
+N11	de	en	Seit dem Umzug finde ich meine Geburtsurkunde nicht mehr.	I haven’t been able to find my birth certificate since the move.	документ,отрицание	С момента переезда говорящий не может найти своё свидетельство о рождении
+N12	en	fr	We ran out of wrapping paper with two presents still to wrap.	Nous avons manqué de papier cadeau alors qu’il restait encore deux cadeaux à emballer.	количество,последовательность	Упаковочная бумага закончилась, когда оставалось завернуть два подарка
+N13	es	en	Si te sobra arroz, guárdalo para la cena.	If you have any rice left over, save it for dinner.	условие,просьба	Если останется рис, его просят сохранить к ужину
+N14	fr	en	J’ai dû faire demi-tour parce que j’avais oublié mes lunettes de soleil.	I had to turn back because I’d forgotten my sunglasses.	причина,предмет	Говорящему пришлось повернуть назад из-за забытых солнцезащитных очков
+N15	en	de	The stain on my shirt came out in the wash.	Der Fleck auf meinem Hemd ist beim Waschen rausgegangen.	результат,предмет	Пятно на рубашке говорящего исчезло при стирке
+N16	en	es	Our dog barks whenever someone rings the doorbell.	Nuestro perro ladra cada vez que alguien toca el timbre.	условие,действие	Наша собака лает каждый раз, когда кто-то звонит в дверь
+D01	ru	en	Я записалась на вечерний курс фотографии.	I signed up for an evening photography course.	учёба,первое лицо,время	Говорящая уже записалась на курс фотографии, занятия вечерние
+D02	ru	en	Ты успел забрать свой пропуск у охранника?	Did you manage to pick up your pass from the security guard?	вопрос,второе лицо,предмет	Вопрос к собеседнику, успел ли он получить свой пропуск у охранника
+D03	ru	en	Давайте обсудим смету после обеда.	Let's discuss the cost estimate after lunch.	предложение,работа,время	Предложение вместе обсудить смету после обеда
+D04	ru	en	Марина попросила меня заменить её на дежурстве.	Marina asked me to cover her shift.	просьба,роли,работа	Марина попросила говорящего подежурить вместо неё, просьба уже прозвучала
+D05	en	ru	My aunt teaches pottery on Saturdays.	Моя тётя преподаёт гончарное дело по субботам.	родство,занятие,периодичность	Тётя говорящего сама обучает гончарному делу, занятия повторяются по субботам
+D06	en	ru	Would Thursday work for our next rehearsal?	Четверг подойдёт для нашей следующей репетиции?	вопрос,планирование,время	Вопрос о том, подходит ли четверг для следующей совместной репетиции, дата ещё не утверждена
+D07	en	ru	He mixed up the labels on the samples.	Он перепутал этикетки на образцах.	работа,предмет,прошедшее время	Мужчина перепутал этикетки на образцах, ошибка уже произошла
+D08	en	ru	Please lend me your stapler for a minute.	Пожалуйста, одолжи мне свой степлер на минуту.	просьба,роли,предмет	Вежливая просьба ненадолго дать говорящему степлер собеседника

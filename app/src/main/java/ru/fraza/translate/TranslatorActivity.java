@@ -8,24 +8,36 @@ import android.os.*;
 import android.speech.RecognizerIntent;
 import android.speech.tts.*;
 import android.text.*;
+import android.text.InputFilter;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONArray;
+import androidx.core.graphics.ColorUtils;
+import ru.atlas.one.Design;
+import ru.atlas.one.LocalUsers;
 import ru.atlas.one.OnePalette;
+import ru.atlas.one.R;
+import ru.atlas.one.UserPicker;
 import ru.fraza.CardBridge46;
 import ru.tools.FieldDialog;
 import static ru.fraza.translate.Engine46.*;
 
 public final class TranslatorActivity extends Activity {
     private static final int TALK=146;
+    private static final String OWNER="ru.fraza.translate.owner";
+    private static final String[] DECODE_IDS={"auto","fast","beam"};
+    private static final String[] DECODE_NAMES={"Авто","Быстро","Два варианта"};
+    private String owner;
+    private boolean standalone;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private final ExecutorService modelIo=Executors.newSingleThreadExecutor();
     private Future<?> job;
     private OnePalette c;
     private SharedPreferences store;
     private LinearLayout body,head;
+    private LinearLayout editors,sourceCard,outputCard;
     private ScrollView scroll;
     private EditText input,result;
     private TextView fromButton,toButton,provider,status,modeText,swap,perform,approve,topMic,bottomMic;
@@ -41,7 +53,7 @@ public final class TranslatorActivity extends Activity {
     private Packages46 packages;
     private Set<String> have=new HashSet<>();
     private static Intent intent(Activity a,String text){
-        return new Intent(a,TranslatorActivity.class).putExtra("text",text);
+        return new Intent(a,TranslatorActivity.class).putExtra("text",text).putExtra(OWNER,LocalUsers.session(a));
     }
     public static void open(Activity a,String text,String origin,long ms,String book,int paragraph,int chapter){
         a.startActivity(intent(a,text).putExtra("video",origin).putExtra("ms",ms).putExtra("book",book)
@@ -57,8 +69,13 @@ public final class TranslatorActivity extends Activity {
     }
     private String extra(String key){String s=getIntent().getStringExtra(key);return s==null?"":s;}
     @Override public void onCreate(Bundle saved){
-        super.onCreate(saved);
+        owner=LocalUsers.bind(this);
+        boolean stale=saved!=null&&!owner.equals(saved.getString(OWNER))||
+            getIntent().hasExtra(OWNER)&&!owner.equals(extra(OWNER));
+        super.onCreate(stale?null:saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(stale){discard();return;}
+        getIntent().putExtra(OWNER,owner);
         c=new OnePalette(this);c.apply(this);store=prefs(this);
         originals=getIntent().getStringArrayListExtra("rows");batch=originals!=null;
         returnText=getIntent().getBooleanExtra("return",false);
@@ -66,6 +83,7 @@ public final class TranslatorActivity extends Activity {
         mainText=batch?String.join("\n",originals):extra("text");
         if(!batch&&mainText.length()>3500){toast("Выберите фрагмент до 3 500 знаков");finish();return;}
         video=extra("video");ms=getIntent().getLongExtra("ms",0);book=extra("book");
+        standalone=!batch&&!returnText&&mainText.isEmpty()&&video.isEmpty()&&book.isEmpty();
         paragraph=getIntent().getIntExtra("paragraph",0);chapter=getIntent().getIntExtra("chapter",0);
         from=store.getString("from","en");to=store.getString("to","ru");choice=store.getString("engine",AUTO);
         Offline47.languages(this);
@@ -78,26 +96,59 @@ public final class TranslatorActivity extends Activity {
         }
         packages=new Packages46(this,modelIo,this::refreshPackages);
         LinearLayout root=box(false);root.setBackgroundColor(c.window);
+        // Only the explicit, profile-bound state below can restore a translation.
+        root.setSaveFromParentEnabled(false);
         if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
             Rect r=ru.tools.SystemBars.edges(i);v.setPadding(r.left,r.top,r.right,r.bottom);return i;});
-        head=box(true);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(6),dp(6),dp(8),dp(4));root.addView(head);
-        TextView back=action("‹",this::finish);back.setTextSize(29);back.setContentDescription("Назад");head.addView(back);
-        weight(head,text("Переводчик",21,c.ink,true));
-        TextView help=action("?",this::help);help.setContentDescription("Помощь");head.addView(help);
+        head=box(true);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(10),dp(8),dp(10),dp(8));
+        root.addView(centered(head));header();
         scroll=new ScrollView(this);
-        FrameLayout frame=new FrameLayout(this);
         body=box(false);body.setPadding(dp(14),dp(2),dp(14),dp(32));
-        frame.addView(body,new FrameLayout.LayoutParams(Math.min(dp(780),getResources().getDisplayMetrics().widthPixels),-2,Gravity.CENTER_HORIZONTAL));
-        scroll.addView(frame);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        scroll.addView(centered(body));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);draw();refreshPackages();
     }
-    @Override public void onConfigurationChanged(android.content.res.Configuration config){
-        super.onConfigurationChanged(config);
-        if(body!=null){
-            ViewGroup.LayoutParams p=body.getLayoutParams();
-            p.width=Math.min(dp(780),getResources().getDisplayMetrics().widthPixels);
-            body.setLayoutParams(p);
+    private FrameLayout centered(View content){
+        FrameLayout wrap=new FrameLayout(this){
+            @Override protected void onMeasure(int w,int h){
+                getChildAt(0).getLayoutParams().width=Math.min(dp(1040),MeasureSpec.getSize(w));
+                super.onMeasure(w,h);
+            }
+        };
+        wrap.addView(content,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_HORIZONTAL));
+        return wrap;
+    }
+    private void header(){
+        head.removeAllViews();
+        ImageButton back=Design.back(this,c,this::finish);
+        head.addView(back,lp(dp(48),dp(48)));
+        String user=LocalUsers.name(this,owner);
+        LinearLayout identity=box(true);
+        identity.setPadding(dp(10),dp(3),dp(6),dp(3));identity.setGravity(Gravity.CENTER_VERTICAL);
+        identity.addView(UserPicker.avatar(this,owner),dp(40),dp(40));
+        LinearLayout labels=box(false);labels.setPadding(dp(10),0,0,0);weight(identity,labels);
+        TextView title=text("Переводчик",21,c.ink,true);title.setPadding(0,0,0,0);
+        title.setMaxLines(1);title.setAutoSizeTextTypeUniformWithConfiguration(14,21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        labels.addView(title,lp(-1,-2));
+        TextView name=text(user,14,c.muted,false);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setPadding(0,0,0,0);labels.addView(name,lp(-2,-2));
+        identity.setContentDescription("Переводчик. Профиль "+user+(standalone?". Сменить профиль":""));
+        identity.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        identity.setTag("translator-user");
+        labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        if(standalone){
+            name.setCompoundDrawablesRelative(null,null,Design.glyph(this,R.drawable.drop_down,c.muted,16),null);
+            name.setCompoundDrawablePadding(dp(3));
+            identity.setFocusable(true);identity.setBackground(Design.action(this,Color.TRANSPARENT,0,c.accent,18));
+            identity.setOnClickListener(v->UserPicker.show(this,()->{
+                if(!current()){clearPrivateState();LocalUsers.restart(this);}
+                else header();
+            }));
         }
+        weight(head,identity);
+        ImageButton help=new ImageButton(this);help.setContentDescription("Помощь");
+        help.setImageDrawable(Design.glyph(this,R.drawable.one_info,c.muted,24));
+        help.setBackground(Design.action(this,Color.TRANSPARENT,0,c.accent,16));
+        help.setOnClickListener(v->help());head.addView(help,dp(48),dp(48));
     }
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     private static LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
@@ -115,6 +166,59 @@ public final class TranslatorActivity extends Activity {
         LinearLayout area=box(false);area.setPadding(dp(15),dp(10),dp(15),dp(11));area.setBackground(bg(c.card,21));
         LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(10);body.addView(area,p);return area;
     }
+    private LinearLayout panel(int surface,int edge){
+        LinearLayout area=box(false);
+        area.setPadding(dp(15),dp(4),dp(15),dp(9));
+        area.setBackground(Design.panel(this,surface,edge,22));
+        return area;
+    }
+    private void arrangeEditors(){
+        boolean wide=getResources().getConfiguration().screenWidthDp>=700;
+        editors.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        if(perform.getParent()!=null)((ViewGroup)perform.getParent()).removeView(perform);
+        LinearLayout.LayoutParams a=wide?new LinearLayout.LayoutParams(0,-1,1):lp(-1,-2);
+        LinearLayout.LayoutParams b=wide?new LinearLayout.LayoutParams(0,-1,1):lp(-1,-2);
+        if(wide)b.setMarginStart(dp(14));else b.topMargin=dp(10);
+        sourceCard.setLayoutParams(a);outputCard.setLayoutParams(b);
+        input.setMinLines(wide?5:2);result.setMinLines(wide?5:2);
+        LinearLayout.LayoutParams button=lp(-1,-2);button.topMargin=dp(10);
+        if(wide)body.addView(perform,body.indexOfChild(editors)+1,button);
+        else editors.addView(perform,1,button);
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        if(editors!=null&&body!=null&&editors.getParent()==body)arrangeEditors();
+    }
+    private LinearLayout actions(LinearLayout area,int color){
+        View rule=new View(this);rule.setBackgroundColor(color);
+        area.addView(rule,lp(-1,dp(1)));
+        LinearLayout strip=row(area);strip.setPadding(0,dp(5),0,0);
+        return strip;
+    }
+    private static final String MIC="M9 6 A3 3 0 0 1 15 6 V11 A3 3 0 0 1 9 11 Z M5 10 V11 A7 7 0 0 0 19 11 V10 M12 18 V22";
+    private static final String PLAY="M3 9 H7 L12 5 V19 L7 15 H3 Z M16 9 Q19 12 16 15 M19 6 Q25 12 19 18";
+    private static final String PHOTO="M3 7 H7 L9 4 H15 L17 7 H21 V20 H3 Z M16 13 A4 4 0 1 1 8 13 A4 4 0 1 1 16 13";
+    private static final String STOP="M6 5 H18 Q19 5 19 6 V18 Q19 19 18 19 H6 Q5 19 5 18 V6 Q5 5 6 5";
+    private static final String COPY="M9 9 H21 V21 H9 Z M15 5 V3 H3 V15 H5";
+    private android.graphics.drawable.Drawable outline(String data,int color,int size){
+        Path path=androidx.core.graphics.PathParser.createPathFromPathData(data);
+        android.graphics.drawable.ShapeDrawable icon=new android.graphics.drawable.ShapeDrawable(
+            new android.graphics.drawable.shapes.PathShape(path,24,24));
+        Paint p=icon.getPaint();p.setColor(color);p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.9f);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeCap(Paint.Cap.ROUND);
+        icon.setBounds(0,0,dp(size),dp(size));return icon;
+    }
+    private void iconOnly(TextView action,android.graphics.drawable.Drawable drawable){
+        action.setContentDescription(action.getText());action.setText(null);
+        action.setCompoundDrawablesRelative(drawable,null,null,null);
+        action.setCompoundDrawablePadding(0);action.setPadding(dp(13),0,dp(13),0);
+    }
+    private TextView tool(String label,String icon,int tint,Runnable run){
+        TextView b=action(label,run);
+        b.setTextSize(13);b.setTextColor(tint);b.setPadding(dp(1),dp(5),dp(1),dp(4));
+        b.setCompoundDrawables(null,outline(icon,tint,20),null,null);b.setCompoundDrawablePadding(dp(3));
+        return b;
+    }
     private TextView text(String s,int sp,int color,boolean bold){
         TextView v=new TextView(this);v.setText(s);v.setTextSize(sp);v.setTextColor(color);
         if(bold)v.setTypeface(Typeface.DEFAULT_BOLD);
@@ -123,13 +227,13 @@ public final class TranslatorActivity extends Activity {
     private TextView action(String name,Runnable run){
         TextView b=text(name,14,c.accent,true);b.setGravity(Gravity.CENTER);
         b.setMinHeight(dp(48));b.setMinWidth(dp(48));b.setPadding(dp(7),dp(5),dp(7),dp(5));
-        b.setFocusable(true);b.setOnClickListener(v->run.run());
+        b.setFocusable(true);b.setOnClickListener(v->{if(current())run.run();else discard();});
         android.util.TypedValue v=new android.util.TypedValue();
         if(getTheme().resolveAttribute(android.R.attr.selectableItemBackground,v,true)&&v.resourceId!=0)b.setForeground(getDrawable(v.resourceId));
         return b;
     }
     private TextView primary(String label,Runnable run){
-        TextView b=action(label,run);b.setTextSize(16);b.setBackground(bg(c.accent,16));b.setTextColor(OnePalette.foreground(c.accent));
+        TextView b=action(label,run);b.setTextSize(17);b.setBackground(bg(c.accent,18));b.setTextColor(OnePalette.foreground(c.accent));b.setMinHeight(dp(52));
         LinearLayout.LayoutParams p=lp(-1,-2);p.topMargin=dp(10);body.addView(b,p);return b;
     }
     private EditText field(String hint,String s){
@@ -151,7 +255,9 @@ public final class TranslatorActivity extends Activity {
             "Для микрофона используется системное распознавание. Его собственные условия обработки голоса зависят от устройства. В «Ещё» доступны модели, сервисы и личные термины.");
     }
     private void draw(){
+        if(!current()){discard();return;}
         body.removeAllViews();status=null;approve=null;result=null;input=null;topMic=bottomMic=null;provider=null;
+        editors=sourceCard=outputCard=null;perform=null;
         LinearLayout nav=row(body);nav.setBackground(bg(c.card,17));nav.setPadding(dp(4),dp(4),dp(4),dp(4));
         String[] pages={batch?"Фрагменты":"Текст","Диалог","Ещё"};
         for(int i=0;i<3;i++){
@@ -161,50 +267,95 @@ public final class TranslatorActivity extends Activity {
                 if(screen==index)return;
                 cancel();stopAudio();screen=index;dialogReverse=false;draw();scroll.scrollTo(0,0);
             });
-            if(index==screen){tab.setBackground(bg(c.edge,14));tab.setSelected(true);}else tab.setTextColor(c.muted);
+            if(index==screen){
+                int tint=ColorUtils.blendARGB(c.card,c.accent,c.light?.12f:.15f);
+                tab.setBackground(bg(tint,14));tab.setTextColor(Design.readable(c.accent,tint));tab.setSelected(true);
+            }else tab.setTextColor(c.muted);
             weight(nav,tab);
         }
         if(screen==2){tools();return;}
-        LinearLayout linguas=row(body);linguas.setPadding(0,dp(7),0,0);
+        android.content.res.Configuration config=getResources().getConfiguration();
+        int panelWidth=config.screenWidthDp>=700?(config.screenWidthDp-14)/2:config.screenWidthDp;
+        boolean compact=(panelWidth-58)<230*config.fontScale;
+        LinearLayout linguas=row(body);linguas.setPadding(0,dp(11),0,dp(11));
         fromButton=action(name(from)+"  ▾",()->chooseLanguage(true));toButton=action(name(to)+"  ▾",()->chooseLanguage(false));
+        fromButton.setContentDescription("Исходный язык · "+name(from));
+        toButton.setContentDescription("Язык перевода · "+name(to));
+        for(TextView choice:new TextView[]{fromButton,toButton}){
+            choice.setTextColor(c.ink);choice.setTextSize(compact?14:16);choice.setMaxLines(2);choice.setEllipsize(TextUtils.TruncateAt.END);
+            if(compact)choice.setPadding(0,dp(4),0,dp(4));
+        }
         swap=action("⇄",this::swap);swap.setTextSize(24);swap.setContentDescription("Поменять языки местами");
+        swap.setBackground(Design.panel(this,c.card,c.edge,24));
         weight(linguas,fromButton);linguas.addView(swap);weight(linguas,toButton);
-        LinearLayout start=card();LinearLayout top=row(start);
-        modeText=text(batch?originals.size()+" фрагм.":name(from),14,c.muted,true);weight(top,modeText);
-        if(!batch)top.addView(action("Очистить",()->{cancel();detach();input.setText("");clearResult();}));
+        int tint=ColorUtils.blendARGB(c.card,c.accent,c.light?.075f:.07f);
+        int line=ColorUtils.blendARGB(c.card,c.accent,.28f);
+        int accent=Design.readable(c.accent,tint);
+        editors=box(false);body.addView(editors,lp(-1,-2));
+        LinearLayout start=sourceCard=panel(c.card,c.edge);editors.addView(start);
+        LinearLayout top=row(start);
+        modeText=text(sourceLabel(from),14,c.muted,true);weight(top,modeText);
+        if(!batch){
+            TextView clear=action("Очистить",()->{cancel();stopAudio();detach();input.setText("");clearResult();});
+            clear.setTextColor(c.muted);clear.setCompoundDrawablesRelative(Design.glyph(this,R.drawable.one_clear,c.muted,16),null,null,null);
+            clear.setCompoundDrawablePadding(dp(4));top.addView(clear);
+            if(compact)iconOnly(clear,Design.glyph(this,R.drawable.one_clear,c.muted,22));
+        }
         input=field("Введите текст",mainText);
+        input.setTextSize(21);input.setId(View.generateViewId());modeText.setLabelFor(input.getId());
         script(input,from);
         if(batch){input.setKeyListener(null);input.setTextIsSelectable(true);}
         start.addView(input,lp(-1,-2));
         if(!batch){
-            LinearLayout icons=row(start);
-            topMic=action(screen==1?"Говорить · "+from:"Микрофон",()->listen(false));weight(icons,topMic);
-            weight(icons,action("Прочитать",()->speak(input.getText().toString(),from.equals(AUTO)?lastSource:from)));
-            if(screen==0&&!returnText)weight(icons,action("Фото",()->Photo46.open(this)));
+            LinearLayout icons=actions(start,c.edge);
+            topMic=tool(screen==1?"Говорить · "+from:"Микрофон",MIC,c.accent,()->listen(false));weight(icons,topMic);
+            topMic.setContentDescription("Говорить · "+name(from));
+            if(screen==1)topMic.setBackground(bg(c.edge,14));
+            TextView read=tool("Прочитать",PLAY,c.accent,()->speak(input.getText().toString(),from.equals(AUTO)?lastSource:from));
+            read.setContentDescription("Прочитать оригинал");weight(icons,read);
+            if(screen==0&&!returnText){
+                TextView photo=tool("Фото",PHOTO,c.accent,()->Photo46.open(this));
+                if(compact)icons.addView(photo);else weight(icons,photo);
+            }
         }
         perform=primary("Перевести",()->{if(busy)cancel();else translate(false);});
-        LinearLayout finish=card();LinearLayout bottomTitle=row(finish);
-        weight(bottomTitle,text(name(to),14,c.accent,true));
-        bottomTitle.addView(action("Копировать",()->{
+        LinearLayout finish=outputCard=panel(tint,line);editors.addView(finish);
+        LinearLayout bottomTitle=row(finish);
+        TextView targetLabel=text((screen==1?"Собеседник":"Перевод")+"  ·  "+to.toUpperCase(Locale.ROOT),14,accent,true);
+        weight(bottomTitle,targetLabel);
+        TextView copy=action("Копировать",()->{
             if(!translated.trim().isEmpty()){
                 ClipData clip=ClipData.newPlainText("Перевод",translated);getSystemService(android.content.ClipboardManager.class).setPrimaryClip(clip);toast("Скопировано");
             }else toast("Сначала переведите текст");
-        }));
-        result=field("Здесь появится перевод",translated);result.setTextColor(c.accent);
+        });
+        copy.setTextColor(accent);copy.setCompoundDrawablesRelative(outline(COPY,accent,17),null,null,null);
+        copy.setCompoundDrawablePadding(dp(6));bottomTitle.addView(copy);
+        if(compact)iconOnly(copy,outline(COPY,accent,22));
+        result=field("Здесь появится перевод",translated);result.setTextColor(c.ink);result.setTextSize(21);
+        result.setHintTextColor(Design.readable(c.muted,tint));result.setId(View.generateViewId());targetLabel.setLabelFor(result.getId());
         script(result,to);
         if(batch){result.setKeyListener(null);result.setTextIsSelectable(true);}
         if(screen==1)result.setRotation(180);
         finish.addView(result,lp(-1,-2));
         if(!batch){
-            LinearLayout controls=row(finish);
-            if(screen==1){bottomMic=action("Говорить",()->listen(true));bottomMic.setContentDescription("Говорить · "+name(to));weight(controls,bottomMic);}
-            weight(controls,action("Прочитать",()->speak(translated,to)));
-            TextView speed=action(slow?"0,7×":"1×",()->{});
+            LinearLayout controls=actions(finish,line);
+            if(screen==1){
+                bottomMic=tool("Говорить",MIC,accent,()->listen(true));bottomMic.setContentDescription("Говорить · "+name(to));
+                bottomMic.setBackground(bg(c.card,14));weight(controls,bottomMic);
+            }
+            TextView read=tool("Прочитать",PLAY,accent,()->speak(translated,to));
+            read.setContentDescription("Прочитать перевод");weight(controls,read);
+            if(compact&&screen==1)controls=row(finish);
+            TextView speed=action(slow?"0,7×":"1×",()->{});speed.setTextColor(accent);
+            speed.setBackground(bg(c.card,24));
             speed.setContentDescription("Скорость озвучивания");
             speed.setOnClickListener(v->{slow=!slow;speed.setText(slow?"0,7×":"1×");});controls.addView(speed);
-            weight(controls,action("Стоп",this::stopAudio));
+            TextView stop=tool("Стоп",STOP,accent,this::stopAudio);
+            if(screen==1&&!compact)controls.addView(stop,lp(-2,-2));else weight(controls,stop);
         }
-        status=text("",14,c.muted,false);status.setPadding(dp(5),dp(9),dp(5),dp(3));body.addView(status);
+        arrangeEditors();
+        status=text("",14,c.muted,false);status.setPadding(dp(5),dp(11),dp(5),dp(10));status.setGravity(Gravity.CENTER);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);body.addView(status);
         provider=action(title(choice)+"  ▾",this::engines);provider.setBackground(bg(c.card,15));body.addView(provider,lp(-1,-2));
         if(batch||returnText){
             approve=primary(batch?"Применить переводы":"Использовать перевод",this::accept);
@@ -213,17 +364,28 @@ public final class TranslatorActivity extends Activity {
             LinearLayout quick=row(body);
             weight(quick,action("В карточки",this::saveCard));
             weight(quick,action("Языки офлайн",this::offline));
+            if(standalone&&screen==0){
+                TextView corrections=action("Мои исправления",this::editCorrection);
+                corrections.setTag("translator-correction");
+                corrections.setBackground(bg(c.card,15));
+                corrections.setContentDescription("Сохранить или удалить исправление для этой фразы");
+                body.addView(corrections,lp(-1,-2));
+            }
         }
         if(!batch){
             observe(input,()->{
                 if(internal)return;
-                cancel();mainText=input.getText().toString();clearResult();statusLine();
+                cancel();mainText=input.getText().toString();clearResult();modeText.setText(sourceLabel(from));statusLine();
             });
             observe(result,()->{
                 if(!internal){if(busy)cancel();translated=result.getText().toString();outputs=null;enableApply();}
             });
         }
         statusLine();
+    }
+    private String sourceLabel(String tag){
+        if(batch)return originals.size()+" фрагм.";
+        return (screen==1?"Вы":"Оригинал")+"  ·  "+(AUTO.equals(tag)?"Авто":tag.toUpperCase(Locale.ROOT));
     }
     private static void observe(EditText v,Runnable run){
         v.addTextChangedListener(new TextWatcher(){
@@ -251,7 +413,7 @@ public final class TranslatorActivity extends Activity {
         }else if((choice.equals(AUTO)||choice.equals(Neural48.ID))&&Neural48.available(this,from,to)){
             String first=choice.equals(AUTO)&&Neural48.opus(this,from,to)&&Offline47.available(this,from,to)
                     ?"Готовая фраза или ":"";
-            note("●  "+first+Neural48.label(from,to)+"  ·  без загрузок");
+            note("●  "+first+(Bilingual495.index(from,to)>=0?Bilingual495.label(pairMode()):Neural48.label(from,to))+"  ·  без загрузок");
         }else if(choice.equals(Neural48.ID))note(Neural48.unavailable(this,from,to));
         else if(choice.equals(AUTO)||choice.equals(LOCAL)||choice.equals(Offline47.ID)){
             if(!choice.equals(Offline47.ID)&&have.containsAll(Arrays.asList(from,to)))note("●  Google ML Kit  ·  на устройстве");
@@ -275,6 +437,7 @@ public final class TranslatorActivity extends Activity {
         items.add("Нейроперевод офлайн\n"+(Neural48.present(this)?"Включить · без загрузок":"Нужна полная сборка"));
         items.add("Языки нейроперевода и ограничения");
         items.add("OPUS · экспериментально\nВыбрать язык и перевести без сети");
+        items.add("Дополнительные письменности и модели\nВыбрать язык и направление перевода");
         if(Neural48.hasMad(this))items.add("MADLAD · экспериментально\nВыбрать язык в сборке Full");
         new FieldDialog(this).setTitle("Языки офлайн").setItems(items.toArray(new String[0]),(d,i)->{
             if(i==0){
@@ -304,27 +467,27 @@ public final class TranslatorActivity extends Activity {
                 choice=Neural48.ID;store.edit().putString("engine",choice).apply();
                 clearResult();screen=0;draw();
             }else if(i==5)neuralLanguages();
-            else chooseExperiment(i==6);
+            else chooseExperiment(i);
         }).setNegativeButton("Закрыть",null).show();
     }
-    private void chooseExperiment(boolean opus){
+    private void chooseExperiment(int group){
         if(!Neural48.present(this)){toast("В этой сборке нет моделей");return;}
         List<Neural48.Language> options=new ArrayList<>();
         Map<String,Neural48.Language> catalog=Neural48.languages(this);
-        for(Neural48.Language a:catalog.values())if(opus?a.isOpus():a.isMad())options.add(a);
+        for(Neural48.Language a:catalog.values())if(group==6?a.isOpus():group==7?a.klingon()||a.meitei()||a.code.equals("iu-Latn")&&a.isMad():a.isMad())options.add(a);
         options.sort(Comparator.comparing(a->name(a.code)));
         String[] labels=new String[options.size()];
         for(int i=0;i<labels.length;i++){
             Neural48.Language a=options.get(i);
             labels[i]=name(a.code)+" · "+a.code+"\n"+a.engine()+" · "+a.key();
         }
-        new FieldDialog(this).setTitle((opus?"OPUS":"MADLAD")+" · "+labels.length)
+        new FieldDialog(this).setTitle((group==6?"OPUS":group==7?"Другие модели":"MADLAD")+" · "+labels.length)
             .setItems(labels,(dialog,i)->{
                 Neural48.Language a=options.get(i);
                 String source=Neural48.route(catalog.get(from),a)?from:"en";
                 String dest=Neural48.route(a,catalog.get(to))?to:"en";
                 new FieldDialog(this).setTitle(name(a.code))
-                    .setMessage(a.description+"\n\nПеревод экспериментальный. Если оба языка отличаются от английского, перевод идёт через него. Проверяйте результат.")
+                    .setMessage(a.description+"\n\nПеревод экспериментальный. При смене письменности возможны неточности. Проверяйте результат.")
                     .setPositiveButton(source+" → "+a.code,(v,j)->experiment(source,a.code))
                     .setNeutralButton(a.code+" → "+dest,(v,j)->experiment(a.code,dest))
                     .setNegativeButton("Отмена",null).show();
@@ -349,7 +512,7 @@ public final class TranslatorActivity extends Activity {
         }
         new FieldDialog(this).setTitle("Нейроперевод · "+total+" из "+labels.length).setItems(labels,(dialog,i)->{
             Neural48.Language a=languages.get(i);
-            String details=a.description+(a.experimental()?"\nВ парах без английского перевод идёт через него. Возможна потеря смысла.":"");
+            String details=a.description+(a.pivot()?"\nДля перевода на другой язык возможен промежуточный шаг через английский.":"");
             if(a.supported())details+="\nМетка модели · "+a.key();
             info(name(a.code),details);
         }).setNegativeButton("Закрыть",null).show();
@@ -403,12 +566,53 @@ public final class TranslatorActivity extends Activity {
             runOnUiThread(()->{if(isDestroyed())return;have=available;if(translated.isEmpty())statusLine();});
         }catch(Exception|LinkageError ignored){}});
     }
+    private String pairMode(){return store.getString(Bilingual495.KEY,Bilingual495.AUTO);}
+    private static final String[] PAIR_IDS={Bilingual495.AUTO,Bilingual495.DIRECT,Bilingual495.GENERAL};
+    private static final String[] PAIR_NAMES={"Авто","OPUS-MT","NLLB"};
+    private int pairIndex(){return Math.max(0,Arrays.asList(PAIR_IDS).indexOf(pairMode()));}
+    private void selectPairModel(){
+        String[] options={
+            "Авто\nДля обычных фраз сначала OPUS-MT. Для строк с цифрами, ссылками и кодом сначала NLLB. При отклонении результата доступна вторая локальная попытка.",
+            "OPUS-MT\nОтдельные модели для русского и английского. Только выбранная модель.",
+            "NLLB\nМногоязычная модель. Учитывает выбранный режим поиска перевода NLLB."
+        };
+        int active=pairIndex();
+        new FieldDialog(this).setTitle("Русский ↔ английский").setAdapter(new ru.tools.ChoiceList(options).selected(active),(d,i)->{
+            if(!current()){discard();return;}
+            if(i==active)return;
+            store.edit().putString(Bilingual495.KEY,PAIR_IDS[i]).apply();
+            draw();
+        }).setNegativeButton("Отмена",null).show();
+    }
+    private int decodeMode(){
+        return Math.max(0,Arrays.asList(DECODE_IDS).indexOf(store.getString("decode493","auto")));
+    }
+    private void decoding(){
+        String[] options={
+            "Авто\nДля коротких фраз на пути к английскому сравниваются два варианта. В других направлениях второй поиск запускается, если проверка отклонила первый ответ.",
+            "Быстро\nОдин вариант для всех направлений.",
+            "Два варианта\nДля фраз до 32 токенов NLLB сравнит два варианта на всех языках. Это может занять больше времени."
+        };
+        int active=decodeMode();
+        new FieldDialog(this).setTitle("Как переводить с NLLB").setAdapter(new ru.tools.ChoiceList(options).selected(active),(d,i)->{
+            if(!current()){discard();return;}
+            if(i==active)return;
+            store.edit().putString("decode493",DECODE_IDS[i]).apply();
+            draw();
+        }).setNegativeButton("Отмена",null).show();
+    }
     private void tools(){
         LinearLayout l=card();
         l.addView(text("Языки и перевод",18,c.ink,true));
         if(Neural48.present(this))l.addView(text("Нейроперевод включён в APK · " +Neural48.size(this)+". NLLB предназначена для некоммерческих исследований.",14,c.muted,false));
         l.addView(text("Сразу после установки доступны словари для "+Offline47.languages(this).size()+" языковых кодов. Объём словаря зависит от пары.",14,c.muted,false));
         l.addView(action("Языки офлайн",this::offline));
+        if(Neural48.present(this)){
+            l.addView(action("Русский ↔ английский · "+PAIR_NAMES[pairIndex()],this::selectPairModel));
+            l.addView(text("Обе модели работают без интернета. Чтобы сравнить ответы, смените модель и повторите перевод. Настройка сохраняется в вашем профиле.",14,c.muted,false));
+        }
+        l.addView(action("NLLB · "+DECODE_NAMES[decodeMode()],this::decoding));
+        l.addView(text("NLLB показывает один перевод. Для коротких фраз модель может дополнительно оценить, насколько точно каждый вариант передаёт исходные слова. Проверяйте важные детали.",14,c.muted,false));
         l.addView(action("Дополнительно · модели ML Kit",()->packages.list(from,to)));
         l.addView(action("Движок · "+title(choice),this::engines));
         l.addView(action("Настроить сервисы",this::services));
@@ -455,6 +659,48 @@ public final class TranslatorActivity extends Activity {
             detach();from=item.optString(0);to=item.optString(1);mainText=item.optString(2);translated=item.optString(3);
             lastSource=from;screen=0;draw();note("Сохранённый перевод");
         }).show();
+    }
+    private void editCorrection(){
+        if(!standalone||screen!=0||busy||!current())return;
+        String source=AUTO.equals(from)?lastSource:from,target=to;
+        if(source.isEmpty()||source.equals(AUTO)||source.equals(target)){
+            toast("Выберите оба языка или сначала переведите текст.");return;
+        }
+        String original=mainText,answer=translated;
+        if(original.trim().isEmpty()){
+            toast("Введите исходную фразу и отредактируйте её перевод.");return;
+        }
+        String old=Corrections496.forPair(this,source,target).get(original);
+        boolean glossary=new Glossary(this,source,target).exact(original)!=null;
+        if(old==null&&glossary){info("Мой глоссарий","Для этой фразы уже есть термин. Измените его в глоссарии.");return;}
+        if(old==null&&answer.trim().isEmpty()){
+            toast("Введите свой вариант в поле перевода.");return;
+        }
+        boolean save=!glossary&&!answer.trim().isEmpty()&&!answer.equals(old);
+        int token=serial;
+        String message="Только для профиля «"+LocalUsers.name(this,owner)+"» · "+source+" → "+target+
+                "\n\nВ режиме «Автовыбор» используется точное совпадение, включая регистр и пробелы. "+
+                "Исправления хранятся на устройстве отдельно от истории. До "+Corrections496.MAX+" записей."+
+                (glossary?"\nЗапись глоссария имеет приоритет.":"")+
+                "\n\nОригинал\n"+original+(old!=null?"\n\nСохранено\n"+old:"")+
+                (save?"\n\nНовый вариант\n"+answer:"");
+        FieldDialog dialog=new FieldDialog(this).setTitle("Мои исправления").setMessage(message);
+        if(save)dialog.setPositiveButton(old==null?"Сохранить":"Обновить",(d,n)->
+                writeCorrection(token,source,target,original,answer,answer));
+        if(old!=null)dialog.setNeutralButton("Удалить",(d,n)->
+                writeCorrection(token,source,target,original,answer,null));
+        dialog.setNegativeButton("Отмена",null);
+        AlertDialog confirm=dialog.create();
+        if(confirm.getWindow()!=null)confirm.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        confirm.show();
+    }
+    private void writeCorrection(int token,String source,String target,String original,String shown,String value){
+        if(!live(token)||!standalone||screen!=0||busy||!original.equals(mainText)||!shown.equals(translated)
+                ||!source.equals(AUTO.equals(from)?lastSource:from)||!target.equals(to))return;
+        if(!Corrections496.set(this,source,target,original,value)){
+            toast("Не удалось изменить запись. Проверьте длину текста и свободное место в списке.");return;
+        }
+        note(value==null?"Исправление удалено":"Исправление сохранено для режима «Автовыбор»");
     }
     private void terms(){
         if(from.equals(AUTO)){info("Выберите язык","Укажите исходный язык вместо автоматического определения.");return;}
@@ -564,6 +810,7 @@ public final class TranslatorActivity extends Activity {
             }).show();
     }
     private void accept(){
+        if(!current()){discard();return;}
         if(busy)return;
         Intent reply=new Intent();
         if(batch){
@@ -585,7 +832,7 @@ public final class TranslatorActivity extends Activity {
         if(job!=null)job.cancel(true);
         if(busy){updateBusy(false);note("Перевод отменён");}
     }
-    private boolean live(int token){return !isFinishing()&&!isDestroyed()&&token==serial;}
+    private boolean live(int token){return !isFinishing()&&!isDestroyed()&&token==serial&&current();}
     private void translate(boolean reverse){
         if(busy)return;
         final ArrayList<String> rows=batch?new ArrayList<>(originals):new ArrayList<>(Collections.singletonList(reverse?translated:mainText));
@@ -593,10 +840,11 @@ public final class TranslatorActivity extends Activity {
         String a=reverse?to:from,b=reverse?from:to,engine=choice;
         if(b.equals(AUTO)){note("Выберите язык собеседника");return;}
         final int token=++serial;
+        boolean useCorrections=standalone&&screen==0;
         updateBusy(true);note("Выбираю движок…");
         job=io.submit(()->{
             try{
-                Plan p=plan(this,rows,a,b,engine);
+                Plan p=plan(this,rows,a,b,engine,useCorrections);
                 runOnUiThread(()->{if(live(token))confirmPlan(p,token,()->execute(p,token,reverse));});
             }catch(Exception|LinkageError err){failed(token,err);}
         });
@@ -632,7 +880,7 @@ public final class TranslatorActivity extends Activity {
                     if(reverse){mainText=results.get(0);input.setText(mainText);}
                     else{outputs=results;translated=String.join("\n",results);result.setText(translated);}
                     internal=false;enableApply();
-                    modeText.setText(batch?originals.size()+" фрагм.":name(lastSource));
+                    modeText.setText(sourceLabel(lastSource));
                     note(p.description()+"  ·  "+p.from+" → "+p.to+"  ·  "+elapsed+" мс"+
                             (!p.glossary.entries.isEmpty()&&!p.engine.equals(TERMS)?"  ·  с глоссарием":""));
                     remember();
@@ -670,6 +918,7 @@ public final class TranslatorActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int resultCode,Intent data){
         super.onActivityResult(code,resultCode,data);
+        if(!current()){discard();return;}
         if(code!=TALK||input==null||result==null||!speechFrom.equals(from)||!speechTo.equals(to))return;
         speechFrom="";speechTo="";
         String s="";
@@ -696,7 +945,7 @@ public final class TranslatorActivity extends Activity {
         try{
             if(synth!=null)synth.shutdown();
             synth=new TextToSpeech(this,code->getWindow().getDecorView().post(()->{
-                if(isFinishing()||isDestroyed()||token!=audioToken)return;
+                if(isFinishing()||isDestroyed()||token!=audioToken||!current())return;
                 synthReady=code==TextToSpeech.SUCCESS;
                 if(synthReady)readAloud(text,lang);else note("Синтез речи недоступен.");
             }));
@@ -775,14 +1024,35 @@ public final class TranslatorActivity extends Activity {
             }catch(Exception|LinkageError err){failed(token,err);}
         });
     }
+    private boolean current(){return owner!=null&&owner.equals(LocalUsers.active(this));}
+    private void clearPrivateState(){
+        cancel();stopAudio();setResult(RESULT_CANCELED);
+        internal=true;
+        if(input!=null)input.setText("");
+        if(result!=null)result.setText("");
+        mainText=translated=lastSource=speechFrom=speechTo="";
+        originals=outputs=null;detach();
+        getIntent().replaceExtras((Bundle)null);
+        if(body!=null)body.removeAllViews();
+        if(head!=null)head.removeAllViews();
+    }
+    private void discard(){clearPrivateState();finish();}
+    @Override protected void onResume(){
+        super.onResume();
+        if(!current())discard();
+    }
+    @Override protected void onRestoreInstanceState(Bundle saved){
+        if(!isFinishing()&&current()&&owner.equals(saved.getString(OWNER)))super.onRestoreInstanceState(saved);
+    }
     @Override protected void onSaveInstanceState(Bundle out){
-        if(!batch&&mainText.length()<=14000&&translated.length()<=14000){
+        super.onSaveInstanceState(out);
+        out.putString(OWNER,owner);
+        if(current()&&!batch&&mainText.length()<=14000&&translated.length()<=14000){
             out.putString("input",mainText);out.putString("result",translated);out.putString("last",lastSource);
             out.putInt("screen",screen);out.putBoolean("reverse",dialogReverse);
             out.putString("speechFrom",speechFrom);out.putString("speechTo",speechTo);
             out.putBoolean("detached",video.isEmpty()&&book.isEmpty());out.putString("from",from);out.putString("to",to);
         }
-        super.onSaveInstanceState(out);
     }
     @Override protected void onPause(){stopAudio();super.onPause();}
     @Override protected void onDestroy(){

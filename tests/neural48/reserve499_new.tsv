@@ -1,0 +1,17 @@
+id	status	engine	output
+R01	ok	OPUS-MT · офлайн	Check if the thermos lid is closed tight.
+R02	ok	OPUS-MT · офлайн	Сверло застряло в стене.
+R03	ok	NLLB	The last tram leaves in twelve minutes.
+R04	ok	NLLB	Chargez les deux radios avant la randonnée.
+R05	ok	NLLB	The return ticket includes a 15 kg suitcase.
+R06	ok	NLLB	Put the clamps in the garage toolbox.
+R07	ok	NLLB	Bitte schalten Sie die Heizung im Gästezimmer ab.
+R08	ok	NLLB	Necesitamos 2 litros de combustible para la estufa de campamento.
+R09	ok	NLLB · офлайн	Pump the front tire to 2.4 bar.
+R10	ok	OPUS-MT · офлайн	Наш поезд пропускает первые две остановки в будние дни.
+R11	ok	NLLB	Pull the screw on the left door handle.
+R12	ok	NLLB	Le taxi commun nous dépose en face du quai.
+R13	ok	NLLB	Don't tap the air outlet from the dryer.
+R14	ok	NLLB	You can borrow my extension, but not my charger.
+R15	ok	NLLB	Der schmalste Teil des Tunnels ist 3,2 Meter hoch.
+R16	ok	NLLB	¿Podrías limpiar mi maleta rápidamente?

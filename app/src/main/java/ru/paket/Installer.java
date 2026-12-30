@@ -110,6 +110,9 @@ class Installer {
                 });
             }).show();
     }
+    static void checkVersion(long installed,long candidate)throws IOException{
+        if(candidate<installed)throw new IOException("Понижение версии запрещено. Установлен код "+installed+", выбран "+candidate);
+    }
     String report(List<ApkPart> chosen)throws Exception{
         ApkPart base=ApkPart.validate(chosen,Build.VERSION.SDK_INT);
         long size=0;Set<String> perms=new TreeSet<>();
@@ -119,6 +122,7 @@ class Installer {
         StringBuilder s=new StringBuilder(base.pkg+" • "+chosen.size()+" APK\nКод версии "+base.version+" • API от "+base.sdk+"\nОбъём "+Main.mb(size)+"\nСвободно "+Main.mb(free)+"\nОриентир с запасом "+Main.mb(size*2+(32L<<20))+"\n");
         try{
             PackageInfo old=h.pm.getPackageInfo(base.pkg,h.flags());
+            checkVersion(Main.version(old),base.version);
             long bytes=0;for(File f:Main.files(old.applicationInfo))bytes+=f.length();
             s.append("\nУстановлено "+Main.version(old)+" • "+Main.mb(bytes)+" • API от "+old.applicationInfo.minSdkVersion+"\n"+Workbench.delta(Workbench.perms(old),perms));
             String decision=base.updateStatus(old,Build.VERSION.SDK_INT);

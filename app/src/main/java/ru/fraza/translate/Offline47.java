@@ -45,14 +45,22 @@ final class Offline47 {
         return codes.containsKey(from)&&codes.containsKey(to)&&!from.equals(to);
     }
     private static final Pattern WHITE=Pattern.compile("[\\s\\p{Z}]+");
-    private static final Pattern EDGE=Pattern.compile("^[«“„¿¡\\s]+|[,.!?;:。！？、؟…»”\\s]+$");
+    private static final String STOPS=".!?。！？؟…।॥۔။።፧։";
+    private static final Pattern EDGE=Pattern.compile("^[«“„¿¡\\s\\p{Z}]+|[,;:、،؛၊"+STOPS+"»”\\s\\p{Z}]+$");
+    private static final Pattern WRAPPER=Pattern.compile("^[«“„]+|[»”]+[,;:、،؛၊"+STOPS+"]*$");
+    private static final Pattern TRAILING_STOP=Pattern.compile("["+STOPS+"]+$");
+    private static final Pattern LEADING_STOP=Pattern.compile("^[\\s\\p{Z}]*["+STOPS+"]+");
     private static final Pattern WORD=Pattern.compile("ATX46[0-9]+ZX|[\\uF8D0-\\uF8E9]+|[\\p{L}\\p{M}\\p{N}]+(?:['’][\\p{L}\\p{M}\\p{N}]+)*");
     private static final Pattern PHONE=Pattern.compile("[-+\\d.,\\s]+");
-    static final Pattern LINK=Pattern.compile("(?i)(?:https?://|www\\.)\\S+|[^\\s@]+@[^\\s@]+|ATX46\\d+ZX");
-    static String key(String s,boolean sensitive){
+    private static final Pattern SHORT_TERM=Pattern.compile("[\\p{L}\\p{M}]+(?: [\\p{L}\\p{M}]+){0,2}");
+    static boolean shortTerm(String text){return text.length()<=128&&SHORT_TERM.matcher(text).matches();}
+    static final Pattern LINK=Pattern.compile(Inference48.PROTECTED+"|(?i)(?:https?://|www\\.)\\S+|[^\\s@]+@[^\\s@]+|ATX46\\d+ZX");
+    private static String surface(String s){
         String normalized=Normalizer.normalize(s,Normalizer.Form.NFC).replace('’','\'').replace('ʼ','\'');
-        normalized=WHITE.matcher(normalized).replaceAll(" ").trim();
-        normalized=EDGE.matcher(normalized).replaceAll("");
+        return WHITE.matcher(normalized).replaceAll(" ").trim();
+    }
+    static String key(String s,boolean sensitive){
+        String normalized=EDGE.matcher(surface(s)).replaceAll("");
         return sensitive?normalized:normalized.toLowerCase(Locale.ROOT);
     }
     static final class Result {
@@ -65,7 +73,31 @@ final class Offline47 {
     }
     static final class Entry {
         final String original,meaning;
-        Entry(String key,String value){original=key;meaning=value;}
+        boolean primary,unique;
+        // Only colliding spellings need a second lookup. Keep case and sentence
+        // punctuation here, e.g. GB/Gb or jIH./jIH, even for a quoted input.
+        private Map<String,Entry> forms;
+        void retain(String a,String b){
+            if(a.equals(original))return;
+            if(forms==null){
+                forms=new HashMap<>();
+                forms.put(original,this);
+            }
+            forms.putIfAbsent(a,new Entry(a,b,false,false));
+        }
+        Entry resolve(String raw){
+            if(forms==null)return this;
+            Entry hit=forms.get(raw);
+            if(hit!=null)return hit;
+            String form=surface(raw);
+            hit=forms.get(form);
+            if(hit==null)hit=forms.get(WRAPPER.matcher(form).replaceAll("").trim());
+            if(hit==null)hit=forms.get(EDGE.matcher(form).replaceAll(""));
+            return hit==null?this:hit;
+        }
+        Entry(String key,String value,boolean primary,boolean unique){
+            original=key;meaning=value;this.primary=primary;this.unique=unique;
+        }
     }
     // Sorted IDs allow a streaming intersection. Only the active pair stays in memory.
     private static final class Table implements Closeable {
@@ -94,12 +126,29 @@ final class Offline47 {
         final boolean sensitive;
         final LinkedHashMap<String,Entry> entries=new LinkedHashMap<>();
         Pair(String from,String to){this.from=from;this.to=to;sensitive=from.equals("tlh-Latn");}
-        void add(String a,String b){
+        void add(String a,String b){add(a,b,true,true);}
+        private void add(String a,String b,boolean primary,boolean unique){
             String k=key(a,sensitive);
-            if(!k.isEmpty())entries.putIfAbsent(k,new Entry(a,b));
+            if(k.isEmpty())return;
+            Entry old=entries.putIfAbsent(k,new Entry(a,b,primary,unique));
+            if(old!=null){
+                old.retain(a,b);
+                old.unique=false;
+                if(!old.meaning.equals(b))old.primary=false;
+            }
         }
-        Entry find(String text){return entries.get(key(text,sensitive));}
+        Entry find(String text){
+            Entry head=entries.get(key(text,sensitive));
+            return head==null?null:head.resolve(text);
+        }
         boolean contains(String text){return find(text)!=null;}
+        // A normalized alias may carry a different sense of the English pivot.
+        // Keep the permissive lookup for explicitly requested dictionary work.
+        boolean preferred(String text,boolean opus){
+            Entry e=entries.get(key(text,sensitive));
+            return e!=null&&e.primary&&text.equals(e.original)
+                    &&(opus||e.unique&&shortTerm(text)&&shortTerm(e.meaning));
+        }
         private boolean dense(int ch){
             Character.UnicodeScript s=Character.UnicodeScript.of(ch);
             return s==Character.UnicodeScript.HAN||s==Character.UnicodeScript.HIRAGANA||s==Character.UnicodeScript.KATAKANA||
@@ -113,14 +162,15 @@ final class Offline47 {
         }
         Result translate(String raw)throws InterruptedException{
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
-            Entry phrase=find(raw);
+            Matcher links=LINK.matcher(raw);
+            boolean has=links.find();
+            Entry phrase=has?null:find(raw);
             if(phrase!=null)return new Result(punctuate(raw,phrase.meaning),1,0,true);
             if(PHONE.matcher(raw).matches())return new Result(raw,0,0,true);
             // Keep input indices, including combining marks and surrogate pairs. Never rewrite links or placeholders.
             int[] starts=new int[raw.length()+1],ends=new int[starts.length];
             int size=0;
-            Matcher words=WORD.matcher(raw),links=LINK.matcher(raw);
-            boolean has=links.find();
+            Matcher words=WORD.matcher(raw);
             while(words.find()){
                 int a=words.start(),b=words.end();
                 while(has&&links.end()<=a)has=links.find();
@@ -144,7 +194,12 @@ final class Offline47 {
                 while(limit+1<size&&limit-i<7&&join(raw,ends[limit],starts[limit+1]))limit++;
                 Entry term=null;
                 for(;limit>=i;limit--){
-                    term=find(raw.substring(begin,ends[limit]));
+                    int end=ends[limit];
+                    // A sentence stop may be part of an exact spelling. Look it up
+                    // with the word, but leave the punctuation at its source position.
+                    if(end<raw.length()&&STOPS.indexOf(raw.charAt(end))>=0&&
+                            (end+1==raw.length()||!Character.isLetterOrDigit(raw.codePointAt(end+1))))end++;
+                    term=find(raw.substring(begin,end));
                     if(term!=null)break;
                 }
                 if(term==null){unknown++;i++;continue;}
@@ -152,22 +207,36 @@ final class Offline47 {
                 if(last==begin&&last!=0&&out.length()>0&&Character.isLetter(out.codePointBefore(out.length()))&&
                         Character.isLetter(term.meaning.codePointAt(0))&&!dense(term.meaning.codePointAt(0)))out.append(' ');
                 String part=term.meaning;
-                if(!part.isEmpty()&&ends[limit]<raw.length()&&".!?。！？".indexOf(raw.charAt(ends[limit]))>=0)
-                    part=part.replaceFirst("[.!?。！？]+$","");
+                if(!part.isEmpty()&&ends[limit]<raw.length()&&STOPS.indexOf(raw.charAt(ends[limit]))>=0)
+                    part=TRAILING_STOP.matcher(part).replaceFirst("");
                 out.append(part);
                 last=ends[limit];i=limit+1;matches++;
             }
             out.append(raw,last,raw.length());
-            if(raw.contains("ATX46"))matches++;
             return new Result(out.toString(),matches,unknown,false);
         }
         private static String punctuate(String raw,String text){
-            String trimmed=raw.trim();
-            if(trimmed.isEmpty()||text.isEmpty())return text;
-            char last=trimmed.charAt(trimmed.length()-1);
-            if(".!?。！？؟".indexOf(last)>=0&&".!?。！？؟".indexOf(text.charAt(text.length()-1))<0)
-                return text+last;
-            return text;
+            // Restore the quotes, spaces and punctuation removed by the lookup key.
+            // Initial Spanish question/exclamation signs belong to the target phrase.
+            Matcher edges=EDGE.matcher(raw);
+            String before="",after="";
+            while(edges.find()){
+                if(edges.start()==0)before=edges.group().replace("¿","").replace("¡","");
+                else after=edges.group();
+            }
+            // In 'салат «Цезарь»' the final quote is part of the dictionary entry.
+            // Only closing quotes paired with a leading quote wrap the translation.
+            if(after.indexOf('»')>=0||after.indexOf('”')>=0){
+                int opened=0;
+                for(int i=0;i<before.length();i++)if("«“„".indexOf(before.charAt(i))>=0)opened++;
+                StringBuilder tail=new StringBuilder(after);
+                for(int i=tail.length()-1;i>=0;i--)
+                    if("»”".indexOf(tail.charAt(i))>=0&&--opened<0)tail.deleteCharAt(i);
+                after=tail.toString();
+            }
+            if(!text.isEmpty()&&STOPS.indexOf(text.charAt(text.length()-1))>=0)
+                after=LEADING_STOP.matcher(after).replaceFirst("");
+            return before+text+after;
         }
     }
     private static Pair latest;
@@ -183,7 +252,9 @@ final class Offline47 {
                 else if(b.id<a.id)b.advance();
                 else{
                     String target=b.text.split("\t",2)[0];
-                    for(String variant:a.text.split("\t"))dict.add(variant,target);
+                    String[] variants=a.text.split("\t");
+                    boolean unique=variants.length==1&&b.text.indexOf('\t')<0;
+                    for(int i=0;i<variants.length;i++)dict.add(variants[i],target,i==0,unique);
                     a.advance();b.advance();
                 }
             }

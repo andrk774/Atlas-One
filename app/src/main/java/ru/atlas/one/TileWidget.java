@@ -56,7 +56,7 @@ public class TileWidget extends AppWidgetProvider {
             catch(IllegalArgumentException e){s=Section.DEVICES;}
             boolean light=p.getBoolean("light",false);
             RemoteViews v=new RemoteViews("android",android.R.layout.simple_list_item_1);
-            SharedPreferences home=c.getSharedPreferences(OnePalette.PREFS,0);
+            SharedPreferences home=LocalUsers.prefs(c,OnePalette.PREFS);
             boolean hidden=home.getBoolean("hide."+s.name(),false);
             v.setTextViewCompoundDrawables(android.R.id.text1,hidden?R.drawable.atlas_folder:s.icon,0,0,0);
             v.setTextViewText(android.R.id.text1,"  "+p.getString("title",s.label)+" · "+(hidden?"Скрыто":LayoutProfiles.NAMES[home.getInt("layout.active",0)]));

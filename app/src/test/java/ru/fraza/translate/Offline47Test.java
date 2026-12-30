@@ -102,7 +102,8 @@ public class Offline47Test {
             shot(root,"builtin");
             find(root,"Языки офлайн").performClick();
             AlertDialog menu=ShadowAlertDialog.getLatestAlertDialog();
-            assertEquals(Neural48.hasMad(app)?8:7,menu.getListView().getCount());
+            assertEquals(Neural48.hasMad(app)?9:8,menu.getListView().getCount());
+            assertTrue(menu.getListView().getItemAtPosition(7).toString().contains("письменности"));
             Shadows.shadowOf(menu).clickOnItem(2);
             AlertDialog list=ShadowAlertDialog.getLatestAlertDialog();
             assertEquals(233,list.getListView().getCount());list.cancel();

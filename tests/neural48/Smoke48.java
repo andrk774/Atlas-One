@@ -21,8 +21,20 @@ public final class Smoke48 {
         }
     }
     static void require(boolean ok){if(!ok)throw new AssertionError();}
+    static void bilingual(String[] args,Path root)throws Exception{
+        Inference48 enRu=new Inference48(map(args,10,"en-ru",77247660),table(root,"en-ru"),"eng_Latn","rus_Cyrl");
+        Inference48 ruEn=new Inference48(map(args,11,"ru-en",77247660),table(root,"ru-en"),"rus_Cyrl","eng_Latn");
+        String russian=enRu.translate("I asked for tea without sugar, not without milk.",Locale.ENGLISH);
+        String english=ruEn.translate("Механик ещё не перезвонил.",Locale.forLanguageTag("ru"));
+        System.out.println("OPUS en-ru: "+russian);
+        System.out.println("OPUS ru-en: "+english);
+        require(russian.contains("чай")&&russian.contains("без сахара"));
+        require(english.toLowerCase(Locale.ROOT).contains("mechanic")&&
+                (english.contains("n't")||english.contains("not ")));
+    }
     public static void main(String[] args)throws Exception{
         Path root=Paths.get(args[0]);
+        bilingual(args,root);
         Tokenizer48 t=new Tokenizer48(Files.newInputStream(root.resolve("tokenizer48.bin")));
         Opus48 forward,reverse;
         try(InputStream f=Files.newInputStream(root.resolve("en-mul.opus48"));
@@ -52,7 +64,7 @@ public final class Smoke48 {
         for(String row:Files.readAllLines(root.resolve("routes.tsv"))){
             String[] fields=row.split("\t");
             String code=fields[0],tag=fields[1];
-            if(tag.equals("-")||tag.startsWith("~")){missing++;continue;}
+            if(tag.equals("-")||tag.startsWith("~")||tag.startsWith("!")){missing++;continue;}
             total++;
             if(tag.equals(en)||!seen.add(tag))continue;
             Inference48 out,back;

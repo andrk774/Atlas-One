@@ -6,6 +6,10 @@ import java.nio.ByteBuffer;
 final class Native48 {
     static { System.loadLibrary("atlasnmt"); }
     private Native48() {}
+    static native int[] generateRanked(ByteBuffer weights, int[] source, int target, Thread caller)
+        throws InterruptedException;
+    static native int[] generateBeam(ByteBuffer weights, int[] source, int target, Thread caller)
+        throws InterruptedException;
     static native int[] generate(ByteBuffer weights, int[] source, int target, Thread caller)
         throws InterruptedException;
 }

@@ -1,0 +1,41 @@
+id	code	en	local	credit
+1	ru	Have you seen my other glove?	Ты не видел мою вторую перчатку?	Atlas QA 0.49.5 · набор 2 · быт
+2	ru	The kettle is boiling.	Чайник кипит.	Atlas QA 0.49.5 · набор 2 · быт
+3	ru	There's a stain on the collar of my shirt.	На воротнике моей рубашки пятно.	Atlas QA 0.49.5 · набор 2 · быт
+4	ru	We keep the vacuum cleaner under the stairs.	Мы храним пылесос под лестницей.	Atlas QA 0.49.5 · набор 2 · быт
+5	ru	Our neighbours are moving next week.	Наши соседи переезжают на следующей неделе.	Atlas QA 0.49.5 · набор 2 · быт
+6	ru	We've run out of toilet paper.	У нас закончилась туалетная бумага.	Atlas QA 0.49.5 · набор 2 · фразовые глаголы
+7	ru	Could you pick the kids up from school today?	Можешь сегодня забрать детей из школы?	Atlas QA 0.49.5 · набор 2 · фразовые глаголы
+8	ru	I'll drop the keys off at reception.	Я оставлю ключи на стойке регистрации.	Atlas QA 0.49.5 · набор 2 · фразовые глаголы
+9	ru	Please turn off the stove before you leave.	Пожалуйста, выключите плиту перед уходом.	Atlas QA 0.49.5 · набор 2 · фразовые глаголы
+10	ru	The car broke down on the way to work.	По дороге на работу машина сломалась.	Atlas QA 0.49.5 · набор 2 · фразовые глаголы
+11	ru	Can I exchange this sweater for a larger size?	Можно обменять этот свитер на размер побольше?	Atlas QA 0.49.5 · набор 2 · покупки и сервис
+12	ru	Do you have this model in stock?	Эта модель у вас есть в наличии?	Atlas QA 0.49.5 · набор 2 · покупки и сервис
+13	ru	I paid by card, but you charged me twice.	Я заплатила картой, но вы дважды списали деньги.	Atlas QA 0.49.5 · набор 2 · покупки и сервис
+14	ru	How long is the warranty on this laptop?	Какой срок гарантии на этот ноутбук?	Atlas QA 0.49.5 · набор 2 · покупки и сервис
+15	ru	Where can I collect my online order?	Где я могу забрать заказ, который я оформил через интернет?	Atlas QA 0.49.5 · набор 2 · покупки и сервис
+16	ru	Could we have separate bills, please?	Можно нам отдельные счета, пожалуйста?	Atlas QA 0.49.5 · набор 2 · кафе и рестораны
+17	ru	Is there any pork in this dish?	В этом блюде есть свинина?	Atlas QA 0.49.5 · набор 2 · кафе и рестораны
+18	ru	I'd like my coffee to go.	Мне, пожалуйста, кофе с собой.	Atlas QA 0.49.5 · набор 2 · кафе и рестораны
+19	ru	We ordered grilled fish, but they brought us chicken.	Мы заказали рыбу на гриле, но нам принесли курицу.	Atlas QA 0.49.5 · набор 2 · кафе и рестораны
+20	ru	How much longer do we have to wait for a table?	Сколько нам ещё ждать, пока освободится столик?	Atlas QA 0.49.5 · набор 2 · кафе и рестораны
+21	ru	Which stop should I get off at for the museum?	На какой остановке мне выйти, чтобы попасть в музей?	Atlas QA 0.49.5 · набор 2 · поездки
+22	ru	Is this seat taken?	Это место занято?	Atlas QA 0.49.5 · набор 2 · поездки
+23	ru	How far is it from the station to the old town?	Далеко ли от вокзала до старого города?	Atlas QA 0.49.5 · набор 2 · поездки
+24	ru	My suitcase didn't arrive on the same flight as me.	Мой чемодан не прилетел со мной одним рейсом.	Atlas QA 0.49.5 · набор 2 · поездки
+25	ru	We booked a room with two single beds.	Мы забронировали номер с двумя односпальными кроватями.	Atlas QA 0.49.5 · набор 2 · поездки
+26	ru	I didn't ask anyone to cancel my reservation.	Я никого не просил отменять мою бронь.	Atlas QA 0.49.5 · набор 2 · отрицание
+27	ru	You don't need a password to use this network.	Для подключения к этой сети пароль не нужен.	Atlas QA 0.49.5 · набор 2 · отрицание
+28	ru	There's no hot water in our building.	В нашем доме нет горячей воды.	Atlas QA 0.49.5 · набор 2 · отрицание
+29	ru	Nobody told me the office had moved.	Никто не сказал мне, что офис переехал.	Atlas QA 0.49.5 · набор 2 · отрицание
+30	ru	The printer hasn't run out of ink yet.	В принтере ещё не закончились чернила.	Atlas QA 0.49.5 · набор 2 · отрицание
+31	ru	Set the alarm for a quarter to eight.	Поставь будильник на без четверти восемь.	Atlas QA 0.49.5 · набор 2 · время
+32	ru	The dentist can see you at 16:20 tomorrow.	Стоматолог может принять вас завтра в 16:20.	Atlas QA 0.49.5 · набор 2 · время
+33	ru	We have to return the car by six this evening.	Нам нужно вернуть машину сегодня к шести вечера.	Atlas QA 0.49.5 · набор 2 · время
+34	ru	The next bus leaves in forty minutes.	Следующий автобус отправляется через сорок минут.	Atlas QA 0.49.5 · набор 2 · время
+35	ru	My lunch break lasts half an hour.	Мой обеденный перерыв длится полчаса.	Atlas QA 0.49.5 · набор 2 · время
+36	ru	If the lift is out of order, use the stairs.	Если лифт не работает, воспользуйтесь лестницей.	Atlas QA 0.49.5 · набор 2 · условия и обстоятельства
+37	ru	Wait until the paint is dry before you touch it.	Прежде чем трогать краску, подождите, пока она высохнет.	Atlas QA 0.49.5 · набор 2 · условия и обстоятельства
+38	ru	I can't open the file you sent me.	Не могу открыть файл, который вы мне прислали.	Atlas QA 0.49.5 · набор 2 · условия и обстоятельства
+39	ru	Can you stay with the baby while I go to the bank?	Можешь посидеть с малышом, пока я схожу в банк?	Atlas QA 0.49.5 · набор 2 · условия и обстоятельства
+40	ru	I'll pay for the repair once I know how much it costs.	Я заплачу за ремонт, как только узнаю, сколько он стоит.	Atlas QA 0.49.5 · набор 2 · условия и обстоятельства

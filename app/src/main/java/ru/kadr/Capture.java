@@ -41,6 +41,21 @@ public class Capture extends Service {
             toast("Часть "+(parts.size()+1));
         }
     }
+    // Marks are recorded on the session clock. Rebase only after the part has a final filename.
+    private void moveMoments(File part,long start,long end){
+        SharedPreferences prefs=getSharedPreferences("moments",0);
+        java.util.Set<String> remaining=new java.util.HashSet<>(prefs.getStringSet(result.getName(),java.util.Collections.emptySet()));
+        java.util.Set<String> local=new java.util.HashSet<>();
+        for(java.util.Iterator<String> it=remaining.iterator();it.hasNext();){
+            long mark;
+            try{mark=Long.parseLong(it.next());}catch(NumberFormatException invalid){continue;}
+            if(mark>=start&&mark<end){
+                local.add(Long.toString(mark-start));
+                it.remove();
+            }
+        }
+        if(!local.isEmpty())prefs.edit().putStringSet(result.getName(),remaining).putStringSet(part.getName(),local).apply();
+    }
     String publishParts(boolean recorded){
         if(pendingPart!=null){
             if(pendingPart.length()>0)parts.add(pendingPart);
@@ -48,21 +63,27 @@ public class Capture extends Service {
         }
         if(parts.isEmpty())return "";
         long total=0;
+        boolean knownStart=true;
         StringBuilder timing=new StringBuilder("Часть 1");
         int saved=0;
         for(int i=0;i<=parts.size();i++){
             File part=i==0?temp:parts.get(i-1);
-            if(part==null)continue;
+            if(part==null){knownStart=false;continue;}
+            long duration;
+            try{duration=RecordingCheck.videoDuration(part)/1000;}
+            catch(Exception unreadable){knownStart=false;continue;}
+            if(duration<=0){knownStart=false;continue;}
             try{
-                long duration=RecordingCheck.videoDuration(part)/1000;
-                if(duration<=0)continue;
                 total+=duration;
                 timing.append(" • ").append(duration).append(" мс");
                 if(i<boundaries.size())timing.append("\nГраница ").append(boundaries.get(i)).append(" мс • расхождение ")
                     .append(boundaries.get(i)-total).append(" мс\nЧасть ").append(i+2);
                 if(i>0&&recorded&&RecordingCheck.verified(RecordingCheck.inspect(part,mic))){
                     File next=new File(part.getParentFile(),"Kadr-"+(Long.parseLong(result.getName().substring(5,result.getName().length()-4))+i)+".mp4");
-                    if(!next.exists()&&part.renameTo(next))saved++;
+                    if(!next.exists()&&part.renameTo(next)){
+                        saved++;
+                        if(knownStart)moveMoments(next,total-duration,total);
+                    }
                 }
             }catch(Exception ignored){}
         }
@@ -113,7 +134,7 @@ public class Capture extends Service {
     public int onStartCommand(Intent i,int flags,int id){
         if(i==null){stopSelf();return START_NOT_STICKY;}
         String action=i.getAction();
-        if(!"start".equals(action)&&(!running||stopping||i.getLongExtra("recording",sessionId)!=sessionId)){
+        if(!"start".equals(action)&&(!running||stopping||!i.hasExtra("recording")||i.getLongExtra("recording",-1)!=sessionId)){
             if(!running)stopSelf(id);
             return START_NOT_STICKY;
         }
@@ -227,7 +248,8 @@ public class Capture extends Service {
         TextView b=new TextView(this);b.setText("Ⅱ");b.setGravity(Gravity.CENTER);b.setTextSize(20);b.setTextColor(Color.WHITE);
         android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
         bg.setColor(new int[]{0xeece3746,0xee545dbf,0xee008886}[style]);bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);b.setBackground(bg);
-        b.setOnClickListener(v->startService(new Intent(this,Capture.class).setAction("pause")));
+        Intent pause=command(this,"pause");
+        b.setOnClickListener(v->startService(pause));
         b.setOnLongClickListener(v->{finish(null);return true;});
         b.setOnTouchListener(new View.OnTouchListener(){
             float x,y;int a,c;boolean drag;

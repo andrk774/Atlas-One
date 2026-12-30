@@ -19,7 +19,7 @@ abstract class Desk extends Activity {
     int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
     private ru.atlas.one.Design.Tasks screen;
     @Override protected void onCreate(Bundle b){
-        super.onCreate(b);prefs=getSharedPreferences("data.fraza",0);
+        super.onCreate(b);prefs=ru.atlas.one.LocalUsers.prefs(this,"data.fraza");
         screen=new ru.atlas.one.Design.Tasks(this,"ЯЗЫКИ И ПАМЯТЬ");
         body=screen.body;info=screen.info;
         try{init();ru.tools.StudioUI.reveal(body);}catch(Exception e){error(e);}

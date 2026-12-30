@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.*;
 import android.os.*;
 import android.text.*;
+import android.text.InputFilter;
 import android.text.style.ForegroundColorSpan;
 import android.view.*;
 import android.view.inputmethod.EditorInfo;
@@ -35,6 +36,8 @@ public final class Dashboard extends ru.tools.BackActivity {
     private String returnTile;
     private boolean editing;
     private String palette;
+    private String user,displayedName;
+    private LinearLayout userButton;
     static List<Section> order(String key){
         LinkedHashSet<Section> list=new LinkedHashSet<>();
         for(String v:key.split(","))try{list.add(Section.valueOf(v));}catch(IllegalArgumentException ignored){}
@@ -293,6 +296,8 @@ public final class Dashboard extends ru.tools.BackActivity {
     private void gap(LinearLayout parent,int size){parent.addView(new Space(this),dp(size),dp(size));}
     private LinearLayout.LayoutParams grow(){return new LinearLayout.LayoutParams(0,WRAP,1);}
     @Override public void onCreate(Bundle state){
+        user=LocalUsers.bind(this);
+        if(state!=null&&!user.equals(state.getString("launcher.user",LocalUsers.OWNER)))state=null;
         super.onCreate(state);
         SharedPreferences boot=getSharedPreferences("home_start",0);
         int failures=boot.getInt("failed",0);
@@ -309,17 +314,17 @@ public final class Dashboard extends ru.tools.BackActivity {
         catch(RuntimeException|LinkageError error){boot.edit().putInt("failed",failures+1).commit();throw error;}
     }
     private void setupHome(Bundle state){
-        if(state!=null)returnTile=state.getString("focus.tile");
         if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)){
             ru.drive.DriveActivity.launch(this);finish();return;
         }
-        prefs=getSharedPreferences(OnePalette.PREFS,MODE_PRIVATE);
+        prefs=LocalUsers.prefs(this,OnePalette.PREFS);
         palette=prefs.getString("theme","Тёмная");
         colors=new OnePalette(this);colors.apply(this);
         BG=colors.window;CARD=colors.card;MINT=colors.accent;WHITE=colors.ink;MUTED=colors.muted;
         tiles=new HomeTiles(prefs);editor=new TileEditor(this,tiles,this::render);
         displayedProfile=profile();
         if(state!=null&&state.getInt("profile",displayedProfile)!=displayedProfile)state=null;
+        if(state!=null)returnTile=state.getString("focus.tile");
         mode=initialMode();
         if(state!=null){mode=state.getInt("mode");editing=!LayoutProfiles.locked(prefs)&&state.getBoolean("editing");}
         int width=getResources().getConfiguration().screenWidthDp;
@@ -356,14 +361,24 @@ public final class Dashboard extends ru.tools.BackActivity {
         action(info,"Справка и диагностика",this::tools);touch(info,CARD,17);header.addView(info,dp(48),dp(48));
         content.addView(header,FULL,WRAP);gap(content,18);
 
-        LinearLayout field=searchBox=row(false);
+        searchBox=row(false);
+        LinearLayout field=row(false);
         field.addView(image(R.drawable.one_search,MUTED,12),dp(48),dp(48));
         search=new EditText(this);search.setBackground(null);search.setHint("Найти функцию");search.setHintTextColor(MUTED);
+        search.setSaveEnabled(false);search.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        if(width/scale<310)search.setHint("Поиск");
         search.setTextSize(16);search.setTextColor(WHITE);search.setSingleLine(true);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);search.setMinHeight(dp(52));search.setPadding(0,0,0,0);
         field.addView(search,grow());
         clear=image(R.drawable.one_clear,MUTED,12);action(clear,"Очистить поиск",()->search.setText(""));
-        field.addView(clear,dp(48),dp(48));ru.tools.Fields.searchBar(field,search);content.addView(field,FULL,WRAP);gap(content,12);
+        field.addView(clear,dp(48),dp(48));ru.tools.Fields.searchBar(field,search);
+        searchBox.addView(field,grow());gap(searchBox,8);
+        userButton=row(false);userButton.setTag("local-users");
+        userButton.setMinimumHeight(dp(48));touch(userButton,CARD,17);
+        userButton.setOnClickListener(v->UserPicker.show(this,this::userChanged));
+        bindUser();
+        searchBox.addView(userButton,WRAP,WRAP);
+        content.addView(searchBox,FULL,WRAP);gap(content,12);
         HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
         LinearLayout choices=row(false);
         String[] tabs={"Все "+Section.values().length,"Избранное","Недавние"};
@@ -437,8 +452,32 @@ public final class Dashboard extends ru.tools.BackActivity {
             });
         }
     }
+    private void bindUser(){
+        String name=LocalUsers.name(this,user);
+        if(name.equals(displayedName))return;
+        displayedName=name;
+        userButton.removeAllViews();
+        userButton.setContentDescription("Пользователи • "+name);
+        userButton.setTooltipText("Сменить пользователя");
+        userButton.setPaddingRelative(dp(8),dp(6),dp(6),dp(6));
+        userButton.addView(UserPicker.avatar(this,user),dp(34),dp(34));
+        android.content.res.Configuration config=getResources().getConfiguration();
+        if(config.screenWidthDp/config.fontScale>=360){
+            TextView label=text(name,14,WHITE);
+            label.setMaxWidth(dp(Math.min(140,config.screenWidthDp-292)));
+            label.setSingleLine();label.setEllipsize(TextUtils.TruncateAt.END);
+            label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            gap(userButton,7);userButton.addView(label,WRAP,WRAP);
+        }
+        gap(userButton,3);userButton.addView(image(R.drawable.drop_down,MINT,0),dp(18),dp(18));
+    }
+    private void userChanged(){
+        if(user.equals(LocalUsers.active(this))){bindUser();return;}
+        LocalUsers.restart(this);
+    }
     @Override protected void onSaveInstanceState(Bundle b){
         super.onSaveInstanceState(b);
+        b.putString("launcher.user",user);
         if(grid!=null)for(HomeTiles.Item it:tiles.items(visible,mode==0&&search.getText().toString().trim().isEmpty())){
             View v=grid.findViewWithTag(it.tag());
             if(v!=null&&v.getGlobalVisibleRect(new android.graphics.Rect())){b.putString("anchor",it.tag());break;}
@@ -468,7 +507,7 @@ public final class Dashboard extends ru.tools.BackActivity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==IMPORT_PANEL&&result==RESULT_OK&&data!=null&&data.getData()!=null
+        if(request==IMPORT_PANEL&&user.equals(LocalUsers.active(this))&&result==RESULT_OK&&data!=null&&data.getData()!=null
                 &&"content".equals(data.getData().getScheme()))
             ru.tools.PanelBackup.restore(this,data.getData());
     }
@@ -559,6 +598,7 @@ public final class Dashboard extends ru.tools.BackActivity {
     private boolean pinned(Section s){return prefs.getBoolean("pin."+s.name(),false);}
     private void open(Section s){open(s,null);}
     private void open(Section s,View tile){
+        if(!user.equals(LocalUsers.active(this))){recreate();return;}
         if(!getWindow().getDecorView().isInTouchMode())returnTile=s.name();
         if(s==Section.ROAD){
             if(!ru.drive.DriveActivity.available(this)){
@@ -580,7 +620,9 @@ public final class Dashboard extends ru.tools.BackActivity {
     @Override protected void onPause(){themeWatch.removeCallbacks(resetTheme);super.onPause();}
     @Override protected void onResume(){
         super.onResume();
-        if(grid==null)return;
+        if(grid==null||isFinishing())return;
+        if(!user.equals(LocalUsers.active(this))){recreate();return;}
+        bindUser();
         if(prefs.getInt("night.mode",0)>0)themeWatch.postDelayed(resetTheme,Math.max(500,OnePalette.boundary(java.util.Calendar.getInstance())-System.currentTimeMillis()+100));
         OnePalette fresh=new OnePalette(this);
         if(!palette.equals(prefs.getString("theme","Тёмная"))||fresh.accent!=colors.accent

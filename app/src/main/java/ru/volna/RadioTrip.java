@@ -131,7 +131,8 @@ final class RadioTrip{
                 JSONArray queue=new JSONArray();
                 for(Item entry:items)queue.put(new JSONArray().put(entry.title).put(entry.url).put(entry.group).put(entry.id).put(entry.logo).put(entry.country));
                 p.prefs().edit().putString("queue",queue.toString()).apply();
-                p.getIntent().putExtra("url",s.item.url).putExtra("live",true).putExtra("title",s.item.title).putExtra("backup",false);
+                p.getIntent().putExtra("url",s.item.url).putExtra("live",true).putExtra("title",s.item.title).putExtra("backup",false)
+                    .putExtra("queueIndex",at);
                 p.restart();
             });
         });

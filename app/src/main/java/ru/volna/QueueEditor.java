@@ -54,7 +54,7 @@ final class QueueEditor extends BaseAdapter {
                 if(p.kids()||!panel.isShowing()||i>=getCount()||i==q.index)return;
                 if(action==0){panel.dismiss();q.go(i);return;}
                 Removed r=new Removed(q,i);
-                r.insert(q,q.urls.indexOf(p.uri.toString())+1);refresh();
+                r.insert(q,q.playingIndex()+1);refresh();
             });
         });
         row.addView(track,new LinearLayout.LayoutParams(0,-2,1));

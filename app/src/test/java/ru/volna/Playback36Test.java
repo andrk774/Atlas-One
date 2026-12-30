@@ -10,6 +10,31 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
 public class Playback36Test {
+    @Test public void repeatedTracksAdvancePastTheSecondOccurrence(){
+        Player first=Robolectric.buildActivity(Player.class).get();
+        first.uri=android.net.Uri.parse("content://tracks/a");
+        JSONArray track=new JSONArray().put("A").put(first.uri.toString());
+        JSONArray next=new JSONArray().put("B").put("content://tracks/b");
+        first.prefs().edit().putString("queue",new JSONArray().put(track).put(track).put(next).toString()).apply();
+        Controls start=new Controls(first);
+        assertEquals(0,start.index);
+        start.next(1,false);
+        android.content.Intent second=Shadows.shadowOf(first).getNextStartedActivity();
+        Player player=Robolectric.buildActivity(Player.class,second).get();
+        player.uri=android.net.Uri.parse(second.getStringExtra("url"));
+        Controls q=new Controls(player);
+        assertEquals(1,q.index);
+        QueueEditor.Removed before=new QueueEditor.Removed(q,0);
+        q.persistQueue();assertEquals(0,q.index);
+        before.insert(q,before.at);
+        q.persistQueue();assertEquals(1,q.index);
+        QueueEditor.Removed current=new QueueEditor.Removed(q,1);
+        q.persistQueue();assertEquals(-1,q.index);
+        current.insert(q,current.at);
+        q.persistQueue();assertEquals(1,new Controls(player).index);
+        q.next(1,false);
+        assertEquals("content://tracks/b",Shadows.shadowOf(player).getNextStartedActivity().getStringExtra("url"));
+    }
     @Test public void speechIsPreserved(){
         Silence.Detector d=new Silence.Detector();
         assertTrue(Silence.Detector.quiet(ByteBuffer.allocate(160)));

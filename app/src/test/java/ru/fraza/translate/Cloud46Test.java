@@ -21,6 +21,14 @@ import static ru.fraza.translate.CloudApi46.Options;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,qualifiers="w360dp-h760dp-port-mdpi")
 public class Cloud46Test {
+    @Test public void incompleteModelReplyIsNotACompletedTranslation(){
+        String response="{\"choices\":[{\"message\":{\"content\":\"часть\"},\"finish_reason\":null}]}";
+        assertThrows(IOException.class,()->CloudApi46.parse("model",response));
+    }
+    @Test public void rejectBrokenUnicodeAndNullBytesInTranslation(){
+        for(String bad:new String[]{"\\ud800","\\udc00","\\u0000"})
+            assertThrows(IOException.class,()->CloudApi46.parse("libre","{\"translatedText\":\"начало"+bad+"конец\"}"));
+    }
     private final Context app=RuntimeEnvironment.getApplication();
     private static final String[] IDS={"google","yandex","microsoft","deepl","libre","model"};
     private static final String TOKEN="user-test-fixture";

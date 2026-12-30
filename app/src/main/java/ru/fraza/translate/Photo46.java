@@ -10,7 +10,10 @@ import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.*;
 import android.provider.MediaStore;
-import android.text.*;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.*;
 import android.widget.*;
 import androidx.core.content.FileProvider;
@@ -400,6 +403,14 @@ public final class Photo46 extends Activity {
             }else discard();
             return;
         }
+        if(code==PAGES){
+            OcrPage46.Batch pending=batch;batch=null;
+            if(result==RESULT_OK&&i!=null&&pending!=null)try{
+                pending.apply(pages,i.getStringArrayListExtra("translations"));
+                dirty=true;document(range.getText().toString());hint("Перевод готов. Текст показан под каждой страницей.");
+            }catch(IOException bad){hint(bad.getMessage());}
+            return;
+        }
         if(result!=RESULT_OK||i==null)return;
         if(code==TRANSLATE&&photo!=null){
             String value=i.getStringExtra("translation");
@@ -408,12 +419,6 @@ public final class Photo46 extends Activity {
                 hint("Перевод на снимке. Выберите следующую область или откройте оригинал.");
                 scroll.smoothScrollTo(0,0);
             }
-        }else if(code==PAGES&&batch!=null){
-            try{
-                batch.apply(pages,i.getStringArrayListExtra("translations"));
-                dirty=true;document(range.getText().toString());hint("Перевод готов. Текст показан под каждой страницей.");
-            }catch(IOException bad){hint(bad.getMessage());}
-            batch=null;
         }else if(code==IMAGE||code==PDF||code==IMPORT){
             Uri uri=i.getData();if(!validUri(uri,getPackageName())){hint("Выберите документ через проводник.");return;}
             if(code==IMPORT){if(importing!=null)install(importing,uri);importing=null;}

@@ -11,12 +11,14 @@ read -r -a offsets <<< "$positions"
 JAVA_HOME=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
 g++ -O3 -std=c++17 -pthread -march=native -fPIC -shared \
     -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$jni" -o "$out/libatlasnmt.so"
-javac --release 11 -d "$out" "$src"/{Tokenizer48,Native48,Opus48,MadTokenizer49,Inference48}.java tests/neural48/{Smoke48,LongText48,MadSmoke49}.java
+javac --release 11 -d "$out" "$src"/{Tokenizer48,Native48,Opus48,MadTokenizer49,Quantity494,Context494,Meaning494,Reading499,Instructions410,Everyday410,Cross410,TimeMode410,Context410,Details411,Retry411,Situations411,Periods411,Transit411,Precision411,Direction411,Grammar411,Context412,Weekly412,Usage412,Aspect412,Choices412,Place412,Measure499,Sense499,Refine499,Inference48,Inuktitut497,Meitei497,Klingon497}.java tests/neural48/{Smoke48,LongText48,MadSmoke49,Script497}.java
 java --enable-native-access=ALL-UNNAMED -Xmx128m -Djava.library.path="$out" -cp "$out" \
     ru.fraza.translate.Smoke48 app/src/main/assets/neural48 "$apk" "${offsets[@]}"
 java --enable-native-access=ALL-UNNAMED -Xmx128m -Djava.library.path="$out" -cp "$out" \
     ru.fraza.translate.LongText48 app/src/main/assets/neural48 "$apk" "${offsets[0]}"
-if [[ ${#offsets[@]} == 11 ]]; then
+java --enable-native-access=ALL-UNNAMED -Xmx200m -Djava.library.path="$out" -cp "$out" \
+    ru.fraza.translate.Script497 app/src/main/assets/neural48 "$apk" "${offsets[@]}"
+if [[ ${#offsets[@]} == 14 ]]; then
   java --enable-native-access=ALL-UNNAMED -Xmx160m -Djava.library.path="$out" -cp "$out" \
-      ru.fraza.translate.MadSmoke49 app/src/main/assets/neural48 "$apk" "${offsets[10]}"
+      ru.fraza.translate.MadSmoke49 app/src/main/assets/neural48 "$apk" "${offsets[12]}"
 fi

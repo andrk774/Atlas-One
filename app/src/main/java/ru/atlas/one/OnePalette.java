@@ -29,10 +29,10 @@ public final class OnePalette {
         return hour>=7&&hour<22?"Светлая":mode==2?"AMOLED":mode==3?"Сумерки":"Тёмная";
     }
     public OnePalette(Context c) {
-        this(c,effective(c.getSharedPreferences(PREFS,0),java.util.Calendar.getInstance()),c.getSharedPreferences(PREFS,0).getInt("accent",0));
+        this(c,effective(LocalUsers.prefs(c,PREFS),java.util.Calendar.getInstance()),LocalUsers.prefs(c,PREFS).getInt("accent",0));
     }
     OnePalette(Context c,String theme,int index){
-        this(c,theme,index,c.getSharedPreferences(PREFS,0).getInt("accentSeed",0xff8364e8));
+        this(c,theme,index,LocalUsers.prefs(c,PREFS).getInt("accentSeed",0xff8364e8));
     }
     OnePalette(Context c,String theme,int index,int custom){
         int mode="Светлая".equals(theme)?1:"AMOLED".equals(theme)?2:"Системная".equals(theme)&&

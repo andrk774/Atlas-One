@@ -9,7 +9,14 @@ def verify_signer(text,channel,release):
     allowed=SIGNER if channel=='preview' else release.strip().lower()
     if channel not in ('preview','stable') or not re.fullmatch('[a-f0-9]{64}',allowed) or (channel=='stable' and allowed==SIGNER):
         raise ValueError('Нет допустимого сертификата для выбранного канала')
-    actual=re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})\s*$',text,re.M)
+    # apksigner 37 identifies a v3 signer by scheme rather than by number.
+    # A single recognised digest must never mask additional signers.
+    counts=re.findall(r'^Number of signers:[ \t]*(.*)$',text,re.M)
+    if counts and counts!=['1']:raise ValueError('Ожидается одна подпись APK')
+    records=[s for s in text.splitlines() if 'certificate SHA-256 digest:' in s]
+    actual=re.findall(r'^(?:Signer #1|V3\.0 Signer:) certificate SHA-256 digest: ([a-f0-9]{64})[ \t]*$',text,re.M)
+    if len(records)!=1 or ('V3.0 Signer:' in records[0] and counts!=['1']):
+        raise ValueError('Не удалось проверить единственную подпись APK')
     if actual!=[allowed]:raise ValueError('Сертификат APK не соответствует каналу')
 def external(root):
     entries={}
@@ -78,7 +85,7 @@ def bom(z,variant):
         with z.open(n) as f:digest=filehash(f)
         deps.append({'type':'file','name':n,'hashes':[{'alg':'SHA-256','content':digest}]})
     return {'bomFormat':'CycloneDX','specVersion':'1.5','version':1,
-            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':'0.49.1-preview'},
+            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':'0.49.12-preview'},
              'properties':[{'name':'atlas.scope','value':'Declared direct dependencies, native binaries, translation models and bundled license files'}]},'components':deps}
 def main():
     parser=argparse.ArgumentParser()

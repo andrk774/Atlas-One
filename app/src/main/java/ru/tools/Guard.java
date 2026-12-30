@@ -30,7 +30,13 @@ public class Guard extends Application implements Application.ActivityLifecycleC
         CancellationSignal signal=asking.remove(a);
         if(signal!=null)signal.cancel();
     }
-    public void onActivityCreated(Activity a,Bundle b){}
+    public void onActivityCreated(Activity a,Bundle b){
+        String current=ru.atlas.one.LocalUsers.bind(a);
+        if(b!=null&&b.containsKey("atlas.user.id")&&!current.equals(b.getString("atlas.user.id"))){
+            b.clear();
+            if(!(a instanceof ru.atlas.one.Dashboard)){a.finish();return;}
+        }
+    }
     public static void font(View v,String family){
         if(v instanceof android.widget.TextView){
             android.widget.TextView t=(android.widget.TextView)v;
@@ -42,9 +48,18 @@ public class Guard extends Application implements Application.ActivityLifecycleC
             for(int i=0;i<group.getChildCount();i++)font(group.getChildAt(i),family);
         }
     }
+    private boolean stale(Activity a){
+        if(!ru.atlas.one.LocalUsers.bind(a).equals(ru.atlas.one.LocalUsers.active(a))){
+            hide(a);
+            if(!(a instanceof ru.atlas.one.Dashboard))a.finish();
+            return true;
+        }
+        return false;
+    }
     public void onActivityStarted(Activity a){
+        if(stale(a))return;
         ru.atlas.one.SectionAppearance.install(a);
-        int choice=getSharedPreferences("atlas.one.launcher",0).getInt("font",0);
+        int choice=ru.atlas.one.LocalUsers.prefs(a,"atlas.one.launcher").getInt("font",0);
         if(choice>0&&choice<4)font(a.findViewById(android.R.id.content),new String[]{"sans-serif","serif","sans-serif-condensed","monospace"}[choice]);
         if(Build.VERSION.SDK_INT<28||!Hub.prefs(a).getBoolean("lock",false)){
             cancelPrompt(a);unlocked.remove(a);restore(a);return;
@@ -68,6 +83,6 @@ public class Guard extends Application implements Application.ActivityLifecycleC
     }
     public void onActivityDestroyed(Activity a){unlocked.remove(a);cancelPrompt(a);previousVisibility.remove(a);}
     public void onActivityPaused(Activity a){ru.atlas.one.LocalHealth.leave(a);}
-    public void onActivityResumed(Activity a){ru.atlas.one.LocalHealth.enter(a);}
-    public void onActivitySaveInstanceState(Activity a,Bundle b){}
+    public void onActivityResumed(Activity a){if(!stale(a))ru.atlas.one.LocalHealth.enter(a);}
+    public void onActivitySaveInstanceState(Activity a,Bundle b){b.putString("atlas.user.id",ru.atlas.one.LocalUsers.bind(a));}
 }

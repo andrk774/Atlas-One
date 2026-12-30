@@ -1,0 +1,31 @@
+id	code	en	local	credit
+1	ru	You don't have to print the receipt.	Вам не обязательно распечатывать чек.	Atlas QA 0.49.4 · отрицание
+2	ru	The mechanic hasn't called back yet.	Механик ещё не перезвонил.	Atlas QA 0.49.4 · отрицание
+3	ru	Please don't lock the gate until everyone is inside.	Пожалуйста, не запирайте ворота, пока все не войдут.	Atlas QA 0.49.4 · отрицание
+4	ru	Neither of these keys opens the front door.	Ни один из этих ключей не открывает входную дверь.	Atlas QA 0.49.4 · отрицание
+5	ru	The bakery no longer opens on Sundays.	Пекарня больше не работает по воскресеньям.	Atlas QA 0.49.4 · отрицание
+6	ru	I asked for tea without sugar, not without milk.	Я просила чай без сахара, а не без молока.	Atlas QA 0.49.4 · отрицание
+7	ru	Take the second left after the tunnel.	На втором повороте после тоннеля поверните налево.	Atlas QA 0.49.4 · маршрут
+8	ru	The exit is on your right just before the stairs.	Выход справа от вас прямо перед лестницей.	Atlas QA 0.49.4 · маршрут
+9	ru	Walk past the fountain and cross the street at the traffic lights.	Пройдите мимо фонтана и перейдите улицу на светофоре.	Atlas QA 0.49.4 · маршрут
+10	ru	Keep right at the fork and follow the signs to the lake.	На развилке держитесь правее и идите по указателям к озеру.	Atlas QA 0.49.4 · маршрут
+11	ru	Is the bus stop across from the school or behind it?	Автобусная остановка напротив школы или за ней?	Atlas QA 0.49.4 · маршрут
+12	ru	Go down one floor and turn left as you leave the lift.	Спуститесь на один этаж и поверните налево, когда выйдете из лифта.	Atlas QA 0.49.4 · маршрут
+13	ru	The courier left the parcel with our neighbours.	Курьер оставил посылку у наших соседей.	Atlas QA 0.49.4 · посылки
+14	ru	How much does it cost to send a parcel to Prague?	Сколько стоит отправить посылку в Прагу?	Atlas QA 0.49.4 · посылки
+15	ru	My package arrived yesterday, but the box was empty.	Моя посылка пришла вчера, но коробка была пустой.	Atlas QA 0.49.4 · посылки
+16	ru	Please weigh this parcel before you put the label on it.	Пожалуйста, взвесьте эту посылку, прежде чем наклеить на неё этикетку.	Atlas QA 0.49.4 · посылки
+17	ru	Can my sister pick up the parcel for me?	Может ли моя сестра получить посылку вместо меня?	Atlas QA 0.49.4 · посылки
+18	ru	The post office sent my parcel back to the sender.	Почта вернула мою посылку отправителю.	Atlas QA 0.49.4 · посылки
+19	ru	We sat on the bank of the river and watched the boats.	Мы сидели на берегу реки и смотрели на лодки.	Atlas QA 0.49.4 · многозначность
+20	ru	The bank charged me a fee for the transfer.	Банк взял с меня комиссию за перевод.	Atlas QA 0.49.4 · многозначность
+21	ru	The mouse stopped working after I changed the batteries.	Мышь перестала работать после замены батареек.	Atlas QA 0.49.4 · многозначность
+22	ru	Could you book a table by the window for us?	Не могли бы вы забронировать для нас столик у окна?	Atlas QA 0.49.4 · многозначность
+23	ru	There's a small spring at the foot of the hill.	У подножия холма есть небольшой родник.	Atlas QA 0.49.4 · многозначность
+24	ru	Press the space bar to pause the video.	Нажмите пробел, чтобы приостановить видео.	Atlas QA 0.49.4 · многозначность
+25	ru	Could I borrow your scissors for a minute?	Можно взять ваши ножницы на минуту?	Atlas QA 0.49.4 · быт
+26	ru	Please put the leftovers in the fridge.	Пожалуйста, уберите остатки еды в холодильник.	Atlas QA 0.49.4 · быт
+27	ru	Turn the volume down a little while the baby is asleep.	Сделайте немного потише, пока малыш спит.	Atlas QA 0.49.4 · быт
+28	ru	We need to buy more washing powder on the way home.	По дороге домой нам нужно купить ещё стирального порошка.	Atlas QA 0.49.4 · быт
+29	ru	Who will water the plants while we're away?	Кто будет поливать растения, пока нас не будет?	Atlas QA 0.49.4 · быт
+30	ru	Can we move our appointment from Tuesday to Thursday?	Можем перенести нашу встречу со вторника на четверг?	Atlas QA 0.49.4 · быт

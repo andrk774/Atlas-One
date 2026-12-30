@@ -1,0 +1,21 @@
+id	code	english	reference	credit
+1	ru	I left the towels on the balcony.	Я оставил полотенца на балконе.	Atlas QA 0.49.6 · итоговый контроль · повседневные дела
+2	ru	The bread is still warm.	Хлеб ещё тёплый.	Atlas QA 0.49.6 · итоговый контроль · повседневные дела
+3	ru	Please shake the bottle before opening it.	Пожалуйста, встряхните бутылку перед тем, как её открыть.	Atlas QA 0.49.6 · итоговый контроль · повседневные дела
+4	ru	Can we move this desk closer to the wall?	Давай передвинем этот письменный стол поближе к стене?	Atlas QA 0.49.6 · итоговый контроль · повседневные дела
+5	ru	The museum closes at a quarter past five.	Музей закрывается в четверть шестого.	Atlas QA 0.49.6 · итоговый контроль · время
+6	ru	I haven't been there for three years.	Я там уже три года не был.	Atlas QA 0.49.6 · итоговый контроль · время
+7	ru	Our first lesson starts at 08:25.	Первый урок у нас начинается в 08:25.	Atlas QA 0.49.6 · итоговый контроль · время
+8	ru	The snow stopped just after sunrise.	Снег перестал идти сразу после восхода солнца.	Atlas QA 0.49.6 · итоговый контроль · время
+9	ru	Who taught you to play the violin?	Кто научил тебя играть на скрипке?	Atlas QA 0.49.6 · итоговый контроль · досуг
+10	ru	She scored the only goal of the game.	Она забила единственный гол в матче.	Atlas QA 0.49.6 · итоговый контроль · досуг
+11	ru	Let's go for a walk along the river.	Давай прогуляемся вдоль реки.	Atlas QA 0.49.6 · итоговый контроль · досуг
+12	ru	We couldn't find a place to pitch our tent.	Мы не смогли найти место, чтобы поставить палатку.	Atlas QA 0.49.6 · итоговый контроль · досуг
+13	ru	Could I have a seat by the window?	Можно мне место у окна?	Atlas QA 0.49.6 · итоговый контроль · обслуживание
+14	ru	The barber is fully booked today.	У парикмахера на сегодня всё расписано.	Atlas QA 0.49.6 · итоговый контроль · обслуживание
+15	ru	This machine doesn't give change.	Этот автомат не выдаёт сдачу.	Atlas QA 0.49.6 · итоговый контроль · обслуживание
+16	ru	The nurse will take your blood pressure.	Медсестра измерит вам давление.	Atlas QA 0.49.6 · итоговый контроль · обслуживание
+17	ru	My colleague is on a business trip.	Мой коллега в командировке.	Atlas QA 0.49.6 · итоговый контроль · рабочие ситуации
+18	ru	The screen is too bright.	Экран слишком яркий.	Atlas QA 0.49.6 · итоговый контроль · рабочие ситуации
+19	ru	We haven't agreed on a budget yet.	Мы ещё не согласовали бюджет.	Atlas QA 0.49.6 · итоговый контроль · рабочие ситуации
+20	ru	Please underline the main idea in each paragraph.	Пожалуйста, подчеркните главную мысль в каждом абзаце.	Atlas QA 0.49.6 · итоговый контроль · рабочие ситуации

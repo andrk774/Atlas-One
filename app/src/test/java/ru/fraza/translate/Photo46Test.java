@@ -19,6 +19,17 @@ import static org.junit.Assert.*;
 @Config(sdk=35,qualifiers="w392dp-h820dp-port-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public final class Photo46Test {
+    @Test public void stalePdfResultsDoNotOverwriteEditedOrReorderedPages()throws Exception{
+        OcrPage46 first=new OcrPage46(1,"PDF","One"),second=new OcrPage46(2,"PDF","Two");
+        List<OcrPage46> pages=Arrays.asList(first,second);
+        first.target="Ранее";second.target="Сохранено";
+        OcrPage46.Batch batch=new OcrPage46.Batch(pages);
+        List<String> results=Arrays.asList("Один","Два");
+        assertThrows(IOException.class,()->batch.apply(Arrays.asList(second,first),results));
+        second.source="Edited";
+        assertThrows(IOException.class,()->batch.apply(pages,results));
+        assertEquals("Ранее",first.target);assertEquals("Сохранено",second.target);
+    }
     @Test public void modelIndexAndPinnedPacks(){
         assertEquals(123,OcrModel46.INDEX.size());
         for(OcrModel46 m:OcrModel46.INDEX.values()){

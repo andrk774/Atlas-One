@@ -13,13 +13,14 @@ import static ru.fraza.translate.Engine46.Failure;
 final class Neural48 {
     static final String ID="neural48";
     static final String PATH="neural48/";
-    static final String[] MODELS={"nmt.atlas48","en-mul.atlas48","mul-en.atlas48","en-gaa.atlas48","gaa-en.atlas48","en-crs.atlas48","crs-en.atlas48","en-bcl.atlas48","bcl-en.atlas48","bible.atlas48"};
-    private static final long[] BYTES={618441132L,78075500L,78107740L,74475020L,74475020L,67420700L,67420700L,75134900L,75134900L,249418772L,965486240L};
-    private static final int MAD=MODELS.length;
-    static String filename(int i){return i==MAD?"mad.atlas48":MODELS[i];}
+    static final String[] MODELS={"nmt.atlas48","en-mul.atlas48","mul-en.atlas48","en-gaa.atlas48","gaa-en.atlas48","en-crs.atlas48","crs-en.atlas48","en-bcl.atlas48","bcl-en.atlas48","bible.atlas48","en-ru.atlas48","ru-en.atlas48"};
+    private static final long[] BYTES={618441132L,78075500L,78107740L,74475020L,74475020L,67420700L,67420700L,75134900L,75134900L,249418772L,77247660L,77247660L,1654597280L,618441132L};
+    private static final int MAD=MODELS.length, TLH=MAD+1;
+    static String filename(int i){return i==TLH?"tlh.atlas48":i==MAD?"mad.atlas48":MODELS[i];}
     static boolean hasMad(Context c){return installed(c,MAD);}
+    static boolean hasKlingon(Context c){return installed(c,TLH);}
     static String size(Context c){
-        long n=hasMad(c)?BYTES[MAD]:0;
+        long n=(hasMad(c)?BYTES[MAD]:0)+(hasKlingon(c)?BYTES[TLH]:0);
         for(int i=0;i<MAD;i++)n+=BYTES[i];
         return Math.round(n/1048576.0)+" МиБ";
     }
@@ -30,17 +31,59 @@ final class Neural48 {
         }
         boolean isOpus(){return tag.startsWith("+");}
         boolean isMad(){return tag.startsWith("~");}
-        boolean experimental(){return isOpus()||isMad();}
-        boolean manual(){return isMad()||tag.startsWith("+b:");}
+        boolean klingon(){return tag.startsWith("!tlh_");}
+        boolean meitei(){return tag.equals("!mni_Beng");}
+        boolean pivot(){return isOpus()||isMad()||klingon();}
+        boolean experimental(){return pivot()||meitei();}
+        boolean optional(){return isMad()||klingon();}
+        // The extra learned language token occupies the first slot ONLY in the separate adapter model.
+        String nativeTag(){return klingon()?"ace_Arab":meitei()?"mni_Beng":tag;}
+        String input(String text){
+            switch(code){
+                case "to":return Refine499.tongan(text);
+                case "tlh-Piqd":return Klingon497.toLatin(text);
+                case "iu-Latn":return Inuktitut497.toSyllabics(text);
+                case "mni-Mtei":return Meitei497.toBengali(text);
+                default:return text;
+            }
+        }
+        String output(String text){
+            switch(code){
+                case "to":return Refine499.tongan(text);
+                case "tlh-Piqd":return Klingon497.toPiqd(text);
+                case "iu-Latn":return Inuktitut497.toLatin(text);
+                case "mni-Mtei":return Meitei497.toMeitei(text);
+                default:return text;
+            }
+        }
+        String checkPivot(String original,String result){
+            if(code.equals("to"))return Refine499.english(original,result);
+            // MADLAD sometimes confuses the names of the Hmong and Khmer languages.
+            // Restrict correction to an explicit, unambiguous language name, outside protected spans.
+            if(tag.equals("~hmn")&&original.matches("(?iu)^[\\p{L}\\p{Zs},.?!’']*\\blus +Hmoob[.!?]? *$")
+                    &&!original.matches("(?iu).*\\b(Khmer|Qhab|Khab|Meem)\\b.*")
+                    &&result.matches("(?i)^[a-z ,.?!’']*\\bKhmer[.!?]? *$")
+                    &&!result.matches("(?i).*\\b(Khmer|Hmong)\\b.+\\bKhmer\\b.*"))
+                return result.replaceFirst("(?i)\\bKhmer\\b","Hmong");
+            return result;
+        }
+        boolean manual(){return isMad()||meitei()||tag.startsWith("+b:");}
         String engine(){
+            if(klingon())return "NLLB · tlh";
+            if(meitei())return "NLLB · бенгальское письмо";
             if(isMad())return "MADLAD";
             if(tag.startsWith("+b:"))return "OPUS Bible";
             if(isOpus())return "OPUS";
             return supported()?"NLLB":"Словарь";
         }
-        String key(){return tag.substring(tag.indexOf(':')>=0?3:experimental()?1:0);}
+        String key(){
+            if(klingon())return "tlh_Latn";
+            if(isMad()&&code.equals("iu-Latn"))return "iu";
+            return tag.substring(tag.indexOf(':')>=0?3:experimental()?1:0);
+        }
         int index(boolean toEnglish){
-            if(!experimental())return 0;
+            if(!pivot())return 0;
+            if(klingon())return TLH;
             if(isMad())return MAD;
             if(tag.startsWith("+b:"))return 9;
             int base;
@@ -63,7 +106,7 @@ final class Neural48 {
     private static Boolean packaged;
     private static final Object lock=new Object();
     // Do not retain all previous weight mappings or tokenizer tries on a small device.
-    private static final java.lang.ref.WeakReference<?>[] maps=new java.lang.ref.WeakReference<?>[MAD+1];
+    private static final java.lang.ref.WeakReference<?>[] maps=new java.lang.ref.WeakReference<?>[TLH+1];
     private static MadTokenizer49 mad;
     private static final LinkedHashMap<Integer,Opus48> opus=new LinkedHashMap<Integer,Opus48>(4,.75f,true){
         @Override protected boolean removeEldestEntry(Map.Entry<Integer,Opus48> entry){return size()>2;}
@@ -75,12 +118,12 @@ final class Neural48 {
             Map<String,Language> all=new LinkedHashMap<>();
             try(BufferedReader in=new BufferedReader(new InputStreamReader(
                     c.getAssets().open(PATH+"routes.tsv"),StandardCharsets.UTF_8))){
-                boolean full=hasMad(c);
+                boolean full=hasMad(c),tlh=hasKlingon(c);
                 for(String line;(line=in.readLine())!=null;){
                     String[] fields=line.split("\t",4);
-                    if(fields.length==4&&fields[1].startsWith("~")&&!full){
+                    if(fields.length==4&&((fields[1].startsWith("~")&&!full)||(fields[1].startsWith("!tlh_")&&!tlh))){
                         fields[1]="-";fields[2]="none";
-                        fields[3]="Для эксперимента с MADLAD нужна сборка Full. Здесь доступен словарь.";
+                        fields[3]="Для этой модели нужна сборка Full. Здесь доступен словарь.";
                     }
                     if(fields.length!=4||all.put(fields[0],new Language(fields))!=null)throw new IOException();
                 }
@@ -122,10 +165,17 @@ final class Neural48 {
     static String label(String from,String to){
         Language a=table.get(from),b=table.get(to);
         if(a==null||b==null)return "Нейроперевод";
-        if(a.experimental()||b.experimental())
-            return ((a.isMad()||b.isMad())?(a.isOpus()||b.isOpus()?"OPUS + MADLAD":"MADLAD"):"OPUS")
-                    +" · экспериментально"+(a.tag.equals("eng_Latn")||b.tag.equals("eng_Latn")?"":" · через английский");
-        return "NLLB · офлайн";
+        if(Bilingual495.index(from,to)>=0)return Bilingual495.label(Bilingual495.AUTO);
+        if(sameWritingPair(a,b))return "Смена письменности · офлайн";
+        if(!a.experimental()&&!b.experimental())return "NLLB · офлайн";
+        String engines=a.tag.equals("eng_Latn")?b.engine():
+                b.tag.equals("eng_Latn")||a.engine().equals(b.engine())?a.engine():a.engine()+" + "+b.engine();
+        return engines+" · экспериментально"+((a.pivot()||b.pivot())&&!a.tag.equals("eng_Latn")&&!b.tag.equals("eng_Latn")
+                ?" · через английский":"");
+    }
+    static boolean sameWritingPair(Language a,Language b){
+        return (a.klingon()&&b.klingon())||(a.isMad()&&b.isMad()&&a.prefix(false).equals(b.prefix(false)))
+                ||(!a.pivot()&&!b.pivot()&&a.nativeTag().equals(b.nativeTag()));
     }
     static String unavailable(Context c,String from,String to){
         if(!present(c))return "В этой сборке нет полного комплекта моделей.";
@@ -145,9 +195,9 @@ final class Neural48 {
                 maps[index]=new java.lang.ref.WeakReference<>(data);
             }
         }
-        if(index==0){
+        if(index==0||index==TLH){
             if(tok==null)try(InputStream in=c.getAssets().open(PATH+"tokenizer48.bin")){tok=new Tokenizer48(in);}
-            return new Inference48(data,tok,source,target);
+            return new Inference48(data,tok,source,target).strategy(Engine46.prefs(c).getString("decode493","auto"));
         }
         if(index==MAD){
             if(mad==null)try(InputStream in=c.getAssets().open(PATH+"mad49.tok")){mad=new MadTokenizer49(in);}
@@ -157,28 +207,56 @@ final class Neural48 {
                 PATH+filename(index).replace(".atlas48",".opus48"))){
             opus.put(index,new Opus48(in));
         }
+        if(index==Bilingual495.EN_RU||index==Bilingual495.RU_EN)
+            return new Inference48(data,opus.get(index),source,target);
         return new Inference48(data,opus.get(index),target);
     }
+    private static Inference48 leg(Context c,Language lang,boolean toEnglish)throws IOException{
+        int index=lang.index(toEnglish);
+        if(lang.isOpus()||lang.isMad())return model(c,index,null,lang.prefix(toEnglish));
+        String nativeTag=lang.nativeTag();
+        return model(c,index,toEnglish?nativeTag:"eng_Latn",toEnglish?"eng_Latn":nativeTag);
+    }
+    private static String fromEnglish(Context c,Language b,String text)throws IOException,InterruptedException{
+        Inference48 forward=leg(c,b,false);
+        if(Refine499.enabled(b.tag,text,Engine46.prefs(c).getString("decode493","auto"))){
+            Inference48 inverse;
+            try{inverse=leg(c,b,true);}
+            catch(IOException e){return forward.translate(text,Locale.ENGLISH);}
+            return Refine499.translate(text,Refine499.alternateDecoder(b.tag),forward,inverse,Locale.forLanguageTag(b.code));
+        }
+        return forward.translate(text,Locale.ENGLISH);
+    }
+    private static String core(Context c,Language a,Language b,String text,Locale locale)
+            throws IOException,InterruptedException{
+        if(a.tag.equals("eng_Latn"))return fromEnglish(c,b,text);
+        if(!a.pivot()&&!b.pivot())return model(c,0,a.nativeTag(),b.nativeTag()).translate(text,locale);
+        text=a.checkPivot(text,leg(c,a,true).translate(text,locale));
+        if(!b.tag.equals("eng_Latn"))text=fromEnglish(c,b,text);
+        return text;
+    }
     static String translate(Context c,String from,String to,String text)throws Failure,InterruptedException {
+        return translate(c,from,to,text,Engine46.prefs(c).getString(Bilingual495.KEY,Bilingual495.AUTO),
+                new Bilingual495.Usage());
+    }
+    static String translate(Context c,String from,String to,String text,String mode,Bilingual495.Usage usage)
+            throws Failure,InterruptedException{
         if(!available(c,from,to))throw new Failure(unavailable(c,from,to));
         Language a=languages(c).get(from),b=languages(c).get(to);
         synchronized(lock){
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
             try{
                 Locale locale=Locale.forLanguageTag(from);
-                if(!a.experimental()&&!b.experimental())
-                    return model(c,0,a.tag,b.tag).translate(text,locale);
-                String en="eng_Latn";
-                if(!a.tag.equals(en)){
-                    text=(a.experimental()?model(c,a.index(true),null,a.prefix(true)):model(c,0,a.tag,en)).translate(text,locale);
-                }
-                if(b.tag.equals(en))return text;
-                return (b.experimental()?model(c,b.index(false),null,b.prefix(false)):model(c,0,en,b.tag))
-                        .translate(text,Locale.ENGLISH);
+                int direct=Bilingual495.index(from,to);
+                if(direct>=0)return Bilingual495.translate(text,mode,
+                        (pair,line)->model(c,pair?direct:0,a.tag,b.tag).translate(line,locale),usage);
+                text=a.input(text);
+                if(sameWritingPair(a,b))return b.output(text);
+                return b.output(core(c,a,b,text,locale));
             }catch(UnsupportedOperationException e){
                 throw new Failure("В тексте есть неизвестные модели символы. Проверьте язык и письменность.");
             }catch(Inference48.Unreliable e){
-                throw new Failure("Не удалось получить надёжный перевод. Модель вернула исходный текст, повтор, изменённые числа, другую письменность или неполный ответ.");
+                throw new Failure("Не удалось получить надёжный перевод. Проверьте язык, отрицания, числа и единицы измерения. Попробуйте переформулировать текст.");
             }catch(IllegalStateException e){
                 throw new Failure("Модель не завершила перевод. Попробуйте более короткое предложение.");
             }catch(OutOfMemoryError e){

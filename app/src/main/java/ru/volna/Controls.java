@@ -93,6 +93,7 @@ final class Controls {
         });
     }
     Provider translation;boolean pending;long batch;
+    private JSONArray playingEntry;
     int index=-1;
     long last,played,stationTime;
     boolean locked,changing,wasPlaying;
@@ -108,7 +109,13 @@ final class Controls {
                 if(url.trim().isEmpty())continue;
                 urls.add(url);titles.add(title);entries.add(row);
             }
-            index=urls.indexOf(p.uri.toString());
+            String url=p.uri.toString();
+            int selected=p.getIntent().getIntExtra("queueIndex",-2);
+            // A removed entry stays detached even if an identical URL remains.
+            if(selected!=-1){
+                index=selected>=0&&selected<urls.size()&&url.equals(urls.get(selected))?selected:urls.indexOf(url);
+                if(index>=0)playingEntry=entries.get(index);
+            }
         }catch(Exception corrupt){urls.clear();titles.clear();entries.clear();index=-1;}
     }
     static int destination(int current,int size,int step,boolean wrap){
@@ -118,8 +125,13 @@ final class Controls {
         if(wrap)return Math.floorMod(next,size);
         return next<0||next>=size?-1:next;
     }
+    int playingIndex(){
+        for(int i=0;i<entries.size();i++)if(entries.get(i)==playingEntry)return i;
+        return -1;
+    }
     void persistQueue(){
-        index=urls.indexOf(p.uri.toString());
+        index=playingIndex();
+        p.getIntent().putExtra("queueIndex",index);
         JSONArray saved=new JSONArray();
         for(JSONArray row:entries)saved.put(row);
         p.prefs().edit().putString("queue",saved.toString()).apply();
@@ -138,6 +150,7 @@ final class Controls {
         if(changing||p.isFinishing()||p.isDestroyed())return;
         changing=true;
         p.startActivity(new Intent(p,Player.class).putExtra("live",p.live).putExtra("title",titles.get(n)).putExtra("url",urls.get(n))
+            .putExtra("queueIndex",n)
             .putExtra("stationMs",p.getIntent().getIntExtra("stationMs",0))
             .putExtra("routeSkip",p.getIntent().getBooleanExtra("routeSkip",false))
             .putExtra("sleep",p.until),android.app.ActivityOptions.makeCustomAnimation(

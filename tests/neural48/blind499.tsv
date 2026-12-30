@@ -1,0 +1,37 @@
+id	from	to	input	reference	tags	invariants
+B01	ru	en	Вера одолжила соседу свой пылесос.	Vera lent her vacuum cleaner to her neighbor.	роль,предмет	Вера даёт взаймы свой пылесос, сосед получает
+B02	en	ru	The nurse handed the visitor a blanket.	Медсестра передала посетителю одеяло.	роль,предмет	Медработник передаёт одеяло посетителю
+B03	de	en	Die Köchin gab dem Gärtner das Messer zurück.	The cook gave the knife back to the gardener.	роль,предмет	Повар возвращает садовнику нож
+B04	en	fr	The baker sold the last loaf to my uncle.	Le boulanger a vendu le dernier pain à mon oncle.	роль,человек	Пекарь продал последнюю буханку моему дяде
+B05	es	en	La jueza llamó a la hermana del acusado.	The judge called the defendant’s sister.	человек,роль	Судья вызывает сестру обвиняемого
+B06	ru	en	Мы успели забрать только 3 из 8 коробок.	We only managed to pick up 3 of the 8 boxes.	количество,ограничение	Забрать успели лишь 3 коробки из 8
+B07	en	ru	Eight hikers shared two tents.	Восемь туристов разместились в двух палатках.	количество,роль	Восемь пеших туристов делят две палатки
+B08	fr	en	Le bus part à 18 h 40, même le dimanche.	The bus leaves at 6:40 p.m., even on Sundays.	время,условие	Автобус отправляется в 18:40 и по воскресеньям тоже
+B09	en	de	The parcel weighs just under 6 kg.	Das Paket wiegt knapp 6 kg.	количество,ограничение	Вес посылки чуть меньше 6 кг
+B10	ru	en	Коля ещё не вернул мне ключи от мастерской.	Kolya still hasn’t returned my workshop keys.	отрицание,предмет	Коля пока не вернул мне ключи от мастерской
+B11	en	ru	Neither of the twins eats fish.	Никто из близнецов не ест рыбу.	отрицание,человек	Оба близнеца не едят рыбу
+B12	en	es	Please leave the spare key under the blue flowerpot.	Por favor, deja la llave de repuesto debajo de la maceta azul.	предмет,место	Запасной ключ оставить под синим цветочным горшком
+B13	ru	en	Последнюю экскурсию перенесли с 14:20 на 16:10.	The last tour was moved from 2:20 p.m. to 4:10 p.m.	время,направление	Последняя экскурсия была в 14:20, новое время 16:10
+B14	en	ru	The ferry won't leave before 19:35.	Паром отправится не раньше 19:35.	время,отрицание	Паром может отправиться начиная с 19:35, но не раньше
+B15	de	en	Das Museum ist nur montags geschlossen.	The museum is closed only on Mondays.	условие,ограничение	Музей закрыт исключительно по понедельникам
+B16	en	fr	I haven't seen my niece since April.	Je n’ai pas vu ma nièce depuis avril.	отрицание,человек	С апреля я не видел племянницу
+B17	es	en	Compramos 4 botellas de medio litro cada una.	We bought 4 half-liter bottles.	количество,единица	Куплены 4 бутылки по пол-литра
+B18	ru	en	Не буди дедушку, пока не придёт врач.	Don’t wake Grandpa until the doctor arrives.	отрицание,время	Дедушку нельзя будить до прихода врача
+B19	en	ru	The boy in the red scarf is my nephew.	Мальчик в красном шарфе — мой племянник.	человек,предмет	Мальчик в красном шарфе приходится мне племянником
+B20	fr	en	Paul a prêté son vélo à la fille de Léa.	Paul lent his bicycle to Léa’s daughter.	роль,человек	Поль даёт напрокат или одалживает свой велосипед дочери Леа
+B21	en	de	Don't unplug the freezer during the night.	Zieh nachts nicht den Stecker der Gefriertruhe.	отрицание,предмет	Ночью морозильник нельзя отключать от сети
+B22	ru	en	Кот спрятался между диваном и книжным шкафом.	The cat hid between the sofa and the bookcase.	место,предмет	Кот спрятался между диваном и шкафом для книг
+B23	en	ru	We need at least 12 chairs by noon.	К полудню нам нужно не менее 12 стульев.	количество,время	Минимум 12 стульев нужны к полудню
+B24	en	es	The school gate closes at a quarter past eight.	La puerta de la escuela se cierra a las ocho y cuarto.	время,предмет	Ворота школы закрывают в 8:15
+B25	ru	en	В коробке осталась одна перчатка без пары.	One unpaired glove was left in the box.	количество,предмет	В коробке осталась одна перчатка, пары к ней нет
+B26	en	ru	The plumber fixed the sink but left the tap leaking.	Сантехник починил раковину, но кран так и остался течь.	действие,предмет	Раковина исправлена сантехником, кран всё ещё течёт
+B27	de	en	Wir haben den Zug um drei Minuten verpasst.	We missed the train by three minutes.	время,действие	Мы опоздали на поезд на три минуты
+B28	en	fr	Keep both receipts until the end of June.	Conservez les deux reçus jusqu’à la fin du mois de juin.	время,количество	Сохранить оба чека до конца июня
+B29	es	en	Mi abuela todavía no sabe que llegamos ayer.	My grandmother still doesn’t know we arrived yesterday.	отрицание,время	Бабушка пока не знает о нашем вчерашнем приезде
+B30	ru	en	Брат проводил меня до остановки, а потом ушёл домой.	My brother walked me to the bus stop and then went home.	роль,направление	Брат сопровождал меня до остановки, затем брат ушёл домой
+B31	en	ru	The dog knocked over a glass of milk.	Собака опрокинула стакан молока.	действие,предмет	Собака опрокинула стакан с молоком
+B32	fr	en	Nous avons payé 27 euros de moins que prévu.	We paid 27 euros less than expected.	количество,направление	Мы заплатили на 27 евро меньше ожидаемого
+B33	en	de	The teacher asked the parents to wait outside.	Die Lehrkraft bat die Eltern, draußen zu warten.	роль,место	Учитель просит родителей ждать снаружи
+B34	ru	en	Отсюда до маяка осталось полтора километра.	There’s a kilometer and a half left to go from here to the lighthouse.	количество,единица	Оставшееся расстояние отсюда до маяка равно 1,5 км
+B35	en	ru	She stopped taking the lift after the accident.	После аварии она перестала пользоваться лифтом.	действие,время	После происшествия она больше не ездит на лифте
+B36	en	es	Only the younger sister knows the password.	Solo la hermana menor sabe la contraseña.	ограничение,человек	Пароль известен только младшей сестре

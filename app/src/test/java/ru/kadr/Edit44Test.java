@@ -46,6 +46,16 @@ public class Edit44Test {
         assertEquals(140,f.clips().getJSONObject(1).getInt("z0"));
         assertEquals(1,at(f,1000));assertEquals(0,at(f,999));
     }
+    @Test public void splitLongSlowClipKeepsZoomInRange()throws Exception{
+        JSONObject clip=movie(25,false);
+        set(clip,"start",0);set(clip,"duration",7200000);set(clip,"end",7200000);
+        set(clip,"z0",100);set(clip,"z1",300);
+        split(f,0,14400000);
+        assertEquals(200,f.clips().getJSONObject(0).getInt("z1"));
+        assertEquals(200,f.clips().getJSONObject(1).getInt("z0"));
+        assertEquals(28800000,ms(f));
+        validate(f.doc);
+    }
     @Test public void rampsAndTransitions()throws Exception{
         movie(100,false);movie(100,false);
         set(f.doc,"transition",2);

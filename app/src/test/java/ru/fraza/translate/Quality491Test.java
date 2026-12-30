@@ -13,6 +13,47 @@ import static ru.fraza.translate.Engine46.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
 public class Quality491Test {
+    @Test public void exactDictionaryHitRetainsSurroundingPunctuation()throws Exception{
+        Offline47.Pair p=new Offline47.Pair("en","ru");
+        p.add("water","вода");p.add("Where?","Где?");
+        assertEquals("  «вода!»  ",p.translate("  «water!»  ").text);
+        assertEquals("вода…",p.translate("water…").text);
+        assertEquals("«Где?»",p.translate("«Where?»").text);
+        assertEquals("Где?",p.translate("Where?").text);
+        Offline47.Pair reverse=new Offline47.Pair("ru","en");
+        reverse.add("салат «Цезарь»","Caesar salad");
+        assertEquals("Caesar salad",reverse.translate("салат «Цезарь»").text);
+        assertEquals("«Caesar salad»",reverse.translate("«салат «Цезарь»»").text);
+    }
+    @Test public void maskedTermAloneIsEnoughForLiteralMode()throws Exception{
+        Context c=RuntimeEnvironment.getApplication();
+        Glossary g=new Glossary(c,"en","ru");
+        g.entries.put("Atlas","Атлас");
+        Plan p=new Plan(c,"en","ru",Offline47.ID,Collections.singletonList("Atlas!"),g);
+        assertEquals(Collections.singletonList("Атлас!"),Engine46.run(c,p,false,n->{}));
+    }
+    @Test public void markersWithoutGlossaryAreNeverInventedOrCountedAsTranslations()throws Exception{
+        Glossary g=new Glossary(RuntimeEnvironment.getApplication(),"en","ru");
+        assertThrows(Failure.class,()->g.restore("hello","привет ATX4699ZX"));
+        assertEquals("ATX461ZX",g.restore("ATX461ZX","ATX461ZX"));
+        assertThrows(Failure.class,()->g.restore("ATX461ZX","ATX462ZX"));
+        Offline47.Pair p=new Offline47.Pair("en","ru");
+        assertEquals(0,p.translate("ATX46").matches);
+        assertEquals(0,p.translate("https://docs.test/ATX460ZX").matches);
+    }
+    @Test public void glossaryDoesNotSplitCombiningMarks()throws Exception{
+        Glossary g=new Glossary(RuntimeEnvironment.getApplication(),"fr","ru");
+        g.entries.put("cafe","кафе");
+        assertEquals("cafe\u0301 ATX460ZX",g.mask("cafe\u0301 cafe"));
+    }
+    @Test public void percentagesAndPermilleArePartOfTheQuantity(){
+        assertTrue(Inference48.distorted("Discount 12.5%","Скидка 12,5"));
+        assertTrue(Inference48.distorted("Discount 5 %","Скидка 5‰"));
+        assertFalse(Inference48.distorted("Discount 12.5%","Скидка 12,5\u00a0%"));
+        assertFalse(Inference48.distorted("Discount 5%","خصم ٥٪"));
+        assertFalse(Inference48.distorted("Discount 5%","İndirim %5"));
+        assertFalse(Inference48.distorted("5% 10%","%5 %10"));
+    }
     @Test public void unknownPlaceholderDoesNotLeakIntoUserText()throws Exception{
         Context c=RuntimeEnvironment.getApplication();
         Glossary g=new Glossary(c,"en","ru");

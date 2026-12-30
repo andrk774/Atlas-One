@@ -14,6 +14,10 @@ from pathlib import Path
 import struct
 
 FILES = {
+    'ru-en': ('745998e51ba5b058e38b7ac7765c25c43ed5c1c39cc92b27163b9b2e323c9d7c',
+              '33e95da3be3fa3b50169c4c46693ba2f29fbf4cb29d99044bd07d72d181fa1e9'),
+    'en-ru': ('16bebef1389a0b8ab452772c4e35b9e605e5713f8ac7baa71ca701394eaa086d',
+              '33e95da3be3fa3b50169c4c46693ba2f29fbf4cb29d99044bd07d72d181fa1e9'),
     'en-bcl': ('af7d492e0d0dd93a7a3710dd86a8cce9dac03b0769e50317865659e70eaa13b3',
                '54173be6b03f428f18a45a5a65b42b5d80539c7a8a750a5eff130c657c0957ff'),
     'bcl-en': ('7cab8bbc3b716a95ed8099cf5e9db23cbc1d126dffed65092c11161f11f99f07',

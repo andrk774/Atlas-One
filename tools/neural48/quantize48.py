@@ -12,6 +12,8 @@ https://huggingface.co/Helsinki-NLP/opus-mt-crs-en/resolve/5040a8b736b402b8b6c58
 https://huggingface.co/Helsinki-NLP/opus-mt-tc-bible-big-mul-mul/resolve/4bfe9d1f5066c0fcd17b49c2f864432cbd322ed7/model.safetensors
 https://huggingface.co/Helsinki-NLP/opus-mt-en-bcl/resolve/5fc7dcaa41326f602ad7256291e3dfaa2a756718/pytorch_model.bin
 https://huggingface.co/Helsinki-NLP/opus-mt-bcl-en/resolve/54849572652e84453067efaf40bf2d27865ad350/pytorch_model.bin
+https://huggingface.co/Helsinki-NLP/opus-mt-en-ru/resolve/38dc7d959c73074ee92f9e31a44ae8f942563679/pytorch_model.bin
+https://huggingface.co/Helsinki-NLP/opus-mt-ru-en/resolve/cb05b7a31ef3a716041e549371619e49c59de016/pytorch_model.bin
 Checks SHA-256 before reading the tensor index. No torch or network access.
 """
 import argparse
@@ -32,6 +34,8 @@ import numpy as np
 CHECKPOINT_SHA256 = 'c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42'
 BIBLE_SHA256 = '55028ce2170200f7139cacf430ff5b6c5051951625c94cd98dc53267671ddb9f'
 MARIAN_VOCABS = {
+    '535450eb5613f3cc912f9ca3e54cfef6c14d201b319c24a88faf776a65538b5d': 62518,  # ru-en
+    'd15fa58c6bc3efd3629c1b6b86d9aa6d15d2751a4620aa4cdd7eed7b5cbe583b': 62518,  # en-ru
     'b7d0589b00fb32025948af833778fbbfc6d069683fed3e43c4a4f4f192bd77a0': 64110,
     '33ff438ec37160a105f0700819a5b78a07918e1913fc2f249184b1f46a248e4e': 64172,
     'cd4e0adc4f16ad1971ae5936038bcbf0d27ef29585aa46f3723b311dbbb4fead': 57186,  # en-gaa

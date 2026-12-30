@@ -36,6 +36,8 @@ final class OcrPage46 {
     static final class Batch {
         final ArrayList<String> rows=new ArrayList<>();
         final ArrayList<Integer> chunks=new ArrayList<>();
+        private final ArrayList<OcrPage46> originals=new ArrayList<>();
+        private final ArrayList<String> sources=new ArrayList<>();
         Batch(List<OcrPage46> pages)throws IOException{
             int total=0;
             for(OcrPage46 p:pages){
@@ -43,6 +45,7 @@ final class OcrPage46 {
                 if(s.isEmpty())throw new IOException("Страница "+p.number+" без текста");
                 if(s.length()>MAX_TEXT-total)throw new IOException("Больше 16 000 знаков. Выберите меньше страниц или выделите фрагмент.");
                 total+=s.length();
+                originals.add(p);sources.add(p.source);
                 int start=0,n=0;
                 while(start<s.length()){
                     int end=Math.min(start+3400,s.length());
@@ -62,6 +65,10 @@ final class OcrPage46 {
         }
         void apply(List<OcrPage46> pages,List<String> results)throws IOException{
             if(results==null||results.size()!=rows.size()||pages.size()!=chunks.size())throw new IOException("Неполный ответ переводчика");
+            for(int i=0;i<pages.size();i++){
+                if(pages.get(i)!=originals.get(i)||!sources.get(i).equals(pages.get(i).source))
+                    throw new IOException("Страницы изменились. Повторите перевод.");
+            }
             for(String value:results)if(value==null||value.trim().isEmpty())throw new IOException("Пустой фрагмент перевода");
             int at=0;
             for(int i=0;i<pages.size();i++){

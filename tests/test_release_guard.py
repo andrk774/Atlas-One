@@ -10,6 +10,13 @@ class Release(unittest.TestCase):
         with self.assertRaises(ValueError):g.verify_signer(text,'stable',g.SIGNER)
         with self.assertRaises(ValueError):g.verify_signer(text,'stable','1'*64)
         g.verify_signer(text.replace(g.SIGNER,'1'*64),'stable','1'*64)
+    def test_sdk37_single_signer(self):
+        prefix='Number of signers: 1\n'
+        cert='V3.0 Signer: certificate SHA-256 digest: '+g.SIGNER
+        g.verify_signer(prefix+cert,'preview','')
+        for text in [cert,prefix+cert+'\n'+cert,prefix.replace('1','2')+cert,
+                     prefix+cert.replace(g.SIGNER,'0'*64),prefix+cert+'\nUnknown certificate SHA-256 digest: '+g.SIGNER]:
+            with self.assertRaises(ValueError):g.verify_signer(text,'preview','')
     def test_arm(self):
         a={'lib/arm64-v8a/example.so':'aaa','assets/foo':'xyz'}
         g.parity(a,a.copy())

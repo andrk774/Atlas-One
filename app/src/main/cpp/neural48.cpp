@@ -60,8 +60,8 @@ struct Weights {
             auto name=reinterpret_cast<const char*>(r.take(128));
             require(name[0] && !name[127]);
             uint32_t a=r.integer(),b=r.integer();
-            require((a==1 || a==512 || a==1024 || a==2048 || a==4096 || a==256206 || a==64110 || a==64172 || a==57186 || a==43620 || a==58455 || a==69667)
-                    && (b==512 || b==1024 || b==2048 || b==4096 || (a==1 && (b==64110 || b==64172 || b==57186 || b==43620 || b==58455 || b==69667))));
+            require((a==1 || a==512 || a==1024 || a==2048 || a==4096 || a==256206 || a==64110 || a==64172 || a==57186 || a==43620 || a==58455 || a==62518 || a==69667)
+                    && (b==512 || b==1024 || b==2048 || b==4096 || (a==1 && (b==64110 || b==64172 || b==57186 || b==43620 || b==58455 || b==62518 || b==69667))));
             auto scales=reinterpret_cast<const float*>(r.take((a==1 ? b : a)*4));
             auto data=a==1 ? nullptr : reinterpret_cast<const int8_t*>(r.take(size_t(a)*b));
             require(tensors.emplace(name, Tensor{int(a),int(b),scales,data}).second);
@@ -292,34 +292,64 @@ template<bool marian,bool bible=false> struct Network {
         }
         return marian ? x : norm("model.decoder.layer_norm",x);
     }
-    // Beam search for small Marian models. Hypotheses share the projected
+    // Bounded beam search for Marian and NLLB. Paths share the projected
     // encoder memory and retain separate decoder key/value histories.
-    vector<int> beam(int limit) {
+    // Compare completed candidates by how likely they make the original tokens.
+    // Teacher forcing scores the real input; it does not generate a new paraphrase.
+    float reconstruction(const vector<int>& src,int language,const vector<int>& candidate){
+        check();
+        past={}; cross={};
+        vector<int> reverse{language};
+        reverse.insert(reverse.end(),candidate.begin(),candidate.end());
+        reverse.push_back(2);
+        encode(reverse);
+        step(2,0);
+        double total=0;
+        for(size_t i=1;i<src.size();++i){
+            auto logits=product(pool,shared,step(src[i-1],int(i)));
+            float high=*max_element(logits.begin(),logits.end());
+            double norm=0;
+            for(float v:logits)norm+=expf(v-high);
+            total+=logits[src[i]]-high-log(norm);
+        }
+        return float(total/(src.size()-1));
+    }
+    vector<int> beam(int limit,int language=0,const vector<int>* src=nullptr) {
         struct State {vector<int> ids; float score=0; array<Cache,layers> history;};
         struct Option {float score; int token, parent;};
-        constexpr int count=3, end=bible?524:0;
+        constexpr int count=marian?3:2, end=bible?524:marian?0:2;
         vector<State> paths(1);
         float best=-INFINITY;
-        vector<int> answer;
+        vector<int> answer,other;
+        float runner=-INFINITY;
         auto better=[](const Option& a,const Option& b){return a.score>b.score;};
-        auto& bias=weights.get("final_logits_bias",1,vocab);
+        const float* bias=marian ? weights.get("final_logits_bias",1,vocab).values : nullptr;
+        if(!marian)paths[0].history.swap(past); // forced <eos> already decoded
         for(int pos=0;pos<limit && !paths.empty();pos++){
             vector<Option> choices;
             for(int i=0;i<int(paths.size());i++){
                 auto& state=paths[i];
                 past.swap(state.history);
-                auto h=step(pos ? state.ids.back():vocab-1,pos);
+                auto h=step(pos ? state.ids.back():(marian?vocab-1:language),marian?pos:pos+1);
                 past.swap(state.history);
-                auto scores=product(pool,shared,h,bias.values);
-                scores[bible?783:1]=scores[vocab-1]=-INFINITY;
-                if(bible)scores[782]=-INFINITY;
+                auto scores=product(pool,shared,h,bias);
+                if(marian){
+                    scores[bible?783:1]=scores[vocab-1]=-INFINITY;
+                    if(bible)scores[782]=-INFINITY;
+                }else{
+                    scores[0]=scores[1]=scores[3]=-INFINITY;
+                    fill(scores.begin()+256001,scores.end(),-INFINITY);
+                }
                 float high=*max_element(scores.begin(),scores.end());
                 double sum=0;
                 for(float v:scores)sum+=expf(v-high);
                 float delta=state.score-high-float(log(sum));
                 if(pos && count_if(scores.begin(),scores.end(),[&](float v){return v>scores[end];})<count){
                     float merit=(scores[end]+delta)/float(pos+1);
-                    if(merit>best){best=merit;answer=state.ids;}
+                    if(merit>best){
+                        if(src){runner=best;other=std::move(answer);}
+                        best=merit;answer=state.ids;
+                    }else if(src&&merit>runner){runner=merit;other=state.ids;}
                 }
                 scores[end]=-INFINITY;
                 for(int top=0;top<count;top++){
@@ -346,14 +376,23 @@ template<bool marian,bool bible=false> struct Network {
             paths.swap(next);
         }
         if(answer.empty())throw length_error("incomplete");
+        if(src && src->size()<=22 && !other.empty() && answer.size()<=32 && other.size()<=32 &&
+           runner+0.38f>best && other.size()*2>=answer.size() && answer.size()*2>=other.size()){
+            float primary=reconstruction(*src,language,answer);
+            float alternate=reconstruction(*src,language,other);
+            if(runner+0.65f*(alternate-primary)>best+0.03f)return other;
+        }
         return answer;
     }
-    vector<int> translate(const vector<int>& src, int target) {
+    vector<int> translate(const vector<int>& src, int target, bool compare=false, bool rerank=false) {
         require(src.size()>=(marian?2u:3u) && src.size()<=maxInput+2 && src.back()==(bible?524:marian?0:2));
         if(!marian)require(src.front()>=256001 && src.front()<=256202 && target>=256001 && target<=256202);
         encode(src);
         if(marian && target<-2 && target!=-3)return beam(min(maxOutput,4*int(src.size())+16));
-        if(!marian)step(2,0); // decoder_start_token_id, then forced target language
+        if(!marian){
+            step(2,0); // decoder_start_token_id, then forced target language
+            if(compare&&src.size()<=34)return beam(min(maxOutput,4*int(src.size())+16),target,rerank?&src:nullptr);
+        }
         vector<int> result;
         int token=marian ? vocab-1 : target;
         constexpr int eos=bible ? 524 : marian ? 0 : 2;
@@ -376,8 +415,7 @@ template<bool marian,bool bible=false> struct Network {
 };
 #include "mad49.inc"
 }
-extern "C" JNIEXPORT jintArray JNICALL Java_ru_fraza_translate_Native48_generate(
-        JNIEnv* env,jclass,jobject buffer,jintArray input,jint target,jobject caller) {
+static jintArray infer(JNIEnv* env,jobject buffer,jintArray input,jint target,jobject caller,bool compare,bool rerank=false) {
     try {
         require(buffer && input && caller);
         auto n=env->GetArrayLength(input);
@@ -392,7 +430,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_ru_fraza_translate_Native48_generate
         require(target>=-69667);
         auto output=target==0?mad::T5(data,size,stop).translate(src):target==-69667 || target==-3?Network<true,true>(data,size,69667,stop).translate(src,target):target<0
             ? Network<true>(data,size,target==-1?64110:target==-2?64172:-target,stop).translate(src,target)
-            : Network<false>(data,size,256206,stop).translate(src,target);
+            : Network<false>(data,size,256206,stop).translate(src,target,compare,rerank);
         auto result=env->NewIntArray(jsize(output.size()));
         if(result)env->SetIntArrayRegion(result,0,jsize(output.size()),output.data());
         return result;
@@ -404,4 +442,17 @@ extern "C" JNIEXPORT jintArray JNICALL Java_ru_fraza_translate_Native48_generate
         env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"),"invalid model or out of memory");
     }
     return nullptr;
+}
+extern "C" JNIEXPORT jintArray JNICALL Java_ru_fraza_translate_Native48_generate(
+        JNIEnv* env,jclass,jobject buffer,jintArray input,jint target,jobject caller) {
+    return infer(env,buffer,input,target,caller,false);
+}
+extern "C" JNIEXPORT jintArray JNICALL Java_ru_fraza_translate_Native48_generateBeam(
+        JNIEnv* env,jclass,jobject buffer,jintArray input,jint target,jobject caller) {
+    return infer(env,buffer,input,target,caller,true);
+}
+
+extern "C" JNIEXPORT jintArray JNICALL Java_ru_fraza_translate_Native48_generateRanked(
+        JNIEnv* env,jclass,jobject buffer,jintArray input,jint target,jobject caller) {
+    return infer(env,buffer,input,target,caller,true,true);
 }

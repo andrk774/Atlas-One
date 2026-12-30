@@ -37,14 +37,14 @@ public final class StudioUI {
     }
     public static boolean motion(android.content.Context c){
         PowerManager pm=c.getSystemService(PowerManager.class);
-        return c.getSharedPreferences("atlas.one.launcher",0).getInt("motion",0)!=1
+        return ru.atlas.one.LocalUsers.prefs(c,"atlas.one.launcher").getInt("motion",0)!=1
             && !c.getSharedPreferences("workspace_ui",0).getBoolean("eco",false)
             && android.animation.ValueAnimator.areAnimatorsEnabled() && (pm==null||!pm.isPowerSaveMode());
     }
     public static void reveal(View v){
         v.animate().cancel();v.setAlpha(1);v.setTranslationY(0);
         if(!motion(v.getContext()))return;
-        boolean slow=v.getContext().getSharedPreferences("atlas.one.launcher",0).getInt("motion",0)==2;
+        boolean slow=ru.atlas.one.LocalUsers.prefs(v.getContext(),"atlas.one.launcher").getInt("motion",0)==2;
         v.setAlpha(.4f);v.setTranslationY(10*v.getResources().getDisplayMetrics().density);
         v.animate().alpha(1).translationY(0).setDuration(slow?345:205).setInterpolator(new android.view.animation.PathInterpolator(.2f,0,.12f,1)).start();
     }

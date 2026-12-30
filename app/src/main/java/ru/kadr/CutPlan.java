@@ -68,7 +68,8 @@ final class CutPlan {
         int cut=source(a,local)+(rev?1:0);
         if(cut-a.getInt("start")<200||a.getInt("end")-cut<200)
             throw new IOException("Передвиньте указатель внутрь клипа. С каждой стороны нужно 0,2 с исходника.");
-        int zoom=a.optInt("z0",100)+(int)Math.round((a.optInt("z1",100)-a.optInt("z0",100))*local/(length(a)*1000));
+        double progress=local/(length(a)*1000);
+        int zoom=a.optInt("z0",100)+(int)Math.round((a.optInt("z1",100)-a.optInt("z0",100))*progress);
         set(a,rev?"start":"end",cut);set(b,rev?"end":"start",cut);
         set(a,"z1",zoom);set(b,"z0",zoom);set(b,"in",0);
         set(a,"outFade",0);set(b,"inFade",0);

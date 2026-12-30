@@ -8,12 +8,15 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import static org.junit.Assert.*;
 import static ru.fraza.translate.Engine46.*;
 
 /** Check the normal application path separately from Quality491's raw neural decoder. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
+// Match EmbeddedScreen48 so Robolectric can reuse the loader of the JNI library.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class OpusAuto491 {
     @Test public void outsideDictionary()throws Exception{
         Context c=RuntimeEnvironment.getApplication();

@@ -1,0 +1,41 @@
+id	code	en	local	credit
+1	ru	I think the milk has gone sour.	Кажется, молоко скисло.	Atlas QA 0.49.5 · итоговый набор · дом
+2	ru	There's a sock stuck behind the radiator.	За батареей застрял носок.	Atlas QA 0.49.5 · итоговый набор · дом
+3	ru	This pillow is too high for me.	Эта подушка для меня слишком высокая.	Atlas QA 0.49.5 · итоговый набор · дом
+4	ru	Dad's asleep on the sofa.	Папа спит на диване.	Atlas QA 0.49.5 · итоговый набор · дом
+5	ru	Why is the floor so sticky?	Почему пол такой липкий?	Atlas QA 0.49.5 · итоговый набор · дом
+6	ru	Sorry, I didn't catch your name.	Извините, я не расслышала ваше имя.	Atlas QA 0.49.5 · итоговый набор · разговор
+7	ru	Would you mind speaking a little more slowly?	Не могли бы вы говорить чуть медленнее?	Atlas QA 0.49.5 · итоговый набор · разговор
+8	ru	Guess who I ran into yesterday!	Угадай, кого я вчера случайно встретил!	Atlas QA 0.49.5 · итоговый набор · разговор
+9	ru	That's exactly what I meant.	Именно это я и имела в виду.	Atlas QA 0.49.5 · итоговый набор · разговор
+10	ru	Let me finish, please.	Дайте мне договорить, пожалуйста.	Atlas QA 0.49.5 · итоговый набор · разговор
+11	ru	I can barely hear you. You're breaking up.	Я тебя еле слышу. Связь прерывается.	Atlas QA 0.49.5 · итоговый набор · связь
+12	ru	My phone died halfway through the call.	У меня посреди разговора разрядился телефон.	Atlas QA 0.49.5 · итоговый набор · связь
+13	ru	I sent the photo to the wrong person.	Я отправила фотографию не тому человеку.	Atlas QA 0.49.5 · итоговый набор · связь
+14	ru	Put me on speaker, please.	Включи громкую связь, пожалуйста.	Atlas QA 0.49.5 · итоговый набор · связь
+15	ru	Do you want me to forward you the email?	Хочешь, я перешлю тебе это электронное письмо?	Atlas QA 0.49.5 · итоговый набор · связь
+16	ru	I'd like to send this letter by registered mail.	Я хочу отправить это письмо заказной почтой.	Atlas QA 0.49.5 · итоговый набор · услуги
+17	ru	The cash machine kept my card.	Банкомат не вернул мою карту.	Atlas QA 0.49.5 · итоговый набор · услуги
+18	ru	Can you shorten these trousers by two centimetres?	Можете укоротить эти брюки на два сантиметра?	Atlas QA 0.49.5 · итоговый набор · услуги
+19	ru	Which counter handles returns?	У какой стойки оформляют возвраты?	Atlas QA 0.49.5 · итоговый набор · услуги
+20	ru	The price at the till was higher than the one on the shelf.	На кассе цена оказалась выше, чем на полке.	Atlas QA 0.49.5 · итоговый набор · услуги
+21	ru	Sign here and put today's date next to your signature.	Распишитесь здесь и поставьте рядом с подписью сегодняшнюю дату.	Atlas QA 0.49.5 · итоговый набор · работа
+22	ru	We still need to sort the invoices by date.	Нам ещё нужно рассортировать счета по датам.	Atlas QA 0.49.5 · итоговый набор · работа
+23	ru	Who's covering for Anna while she's on holiday?	Кто заменяет Анну, пока она в отпуске?	Atlas QA 0.49.5 · итоговый набор · работа
+24	ru	I've attached a copy of the contract.	Я приложил копию договора.	Atlas QA 0.49.5 · итоговый набор · работа
+25	ru	Save your changes before closing the document.	Сохраните изменения перед закрытием документа.	Atlas QA 0.49.5 · итоговый набор · работа
+26	ru	A tree fell across the road last night.	Прошлой ночью дерево упало поперёк дороги.	Atlas QA 0.49.5 · итоговый набор · дорога
+27	ru	There's a shortcut through the park.	Через парк можно срезать путь.	Atlas QA 0.49.5 · итоговый набор · дорога
+28	ru	I think we got on the wrong bus.	Кажется, мы сели не на тот автобус.	Atlas QA 0.49.5 · итоговый набор · дорога
+29	ru	The ticket machine only takes coins.	Билетный автомат принимает только монеты.	Atlas QA 0.49.5 · итоговый набор · дорога
+30	ru	How do I get to the other side of the tracks?	Как мне перейти на другую сторону железнодорожных путей?	Atlas QA 0.49.5 · итоговый набор · дорога
+31	ru	I haven't decided what to wear yet.	Я ещё не решила, что надеть.	Atlas QA 0.49.5 · итоговый набор · отрицание
+32	ru	Don't worry, nothing is broken.	Не волнуйся, ничего не сломано.	Atlas QA 0.49.5 · итоговый набор · отрицание
+33	ru	This isn't the address I gave you.	Это не тот адрес, который я вам дал.	Atlas QA 0.49.5 · итоговый набор · отрицание
+34	ru	We hardly ever eat meat.	Мы почти никогда не едим мясо.	Atlas QA 0.49.5 · итоговый набор · отрицание
+35	ru	You can't use both discounts at once.	Нельзя воспользоваться обеими скидками одновременно.	Atlas QA 0.49.5 · итоговый набор · отрицание
+36	ru	I got home just before midnight.	Я вернулся домой незадолго до полуночи.	Atlas QA 0.49.5 · итоговый набор · время
+37	ru	The clock in the hall is five minutes fast.	Часы в холле спешат на пять минут.	Atlas QA 0.49.5 · итоговый набор · время
+38	ru	The cleaner comes every other Friday.	Уборщица приходит по пятницам раз в две недели.	Atlas QA 0.49.5 · итоговый набор · время
+39	ru	Let's meet at 10:15 instead of 10:30.	Давай встретимся в 10:15 вместо 10:30.	Atlas QA 0.49.5 · итоговый набор · время
+40	ru	It took me nearly two hours to get here.	Я добиралась сюда почти два часа.	Atlas QA 0.49.5 · итоговый набор · время

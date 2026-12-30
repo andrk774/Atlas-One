@@ -40,25 +40,31 @@ final class ReadingTools {
     static String decode(byte[] data,String charset){
         return new String(data,Charset.forName(charset)).replaceFirst("^\ufeff","");
     }
+    private static final int SAMPLE_BYTES=2048;
+    static boolean utf8Preview(byte[] sample){
+        // The byte limit may split a character. Full document decoding is still strict.
+        return !StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(sample),
+            java.nio.CharBuffer.allocate(sample.length),sample.length<SAMPLE_BYTES).isError();
+    }
     void preview(Uri uri,boolean opening){
         a.stop();int ticket=++a.request;
         a.work(()->{
             try(InputStream in=a.getContentResolver().openInputStream(uri)){
                 if(in==null)throw new IOException("Нет доступа к книге");
-                byte[] buf=new byte[2048];int used=0;
+                byte[] buf=new byte[SAMPLE_BYTES];int used=0;
                 while(used<buf.length){int n=in.read(buf,used,buf.length-used);if(n<=0)break;used+=n;}
                 return Arrays.copyOf(buf,used);
             }
         },sample->{
             if(ticket!=a.request)return;
-            if(sample.length>=2&&sample[0]=='P'&&sample[1]=='K'){
+            if(Epub.zipHeader(sample)){
                 if(opening)a.load(uri);else a.say("Кодировка задаётся только для текстовых книг");
                 return;
             }
             String key="encoding/"+uri;
             String[] names={"UTF-8","windows-1251"};
             int first="windows-1251".equals(a.get(key))?1:0;
-            if(!a.prefs.contains(key)&&decode(sample,names[0]).indexOf('\uFFFD')>=0)first=1;
+            if(!a.prefs.contains(key)&&!utf8Preview(sample))first=1;
             int[] selected={first};
             LinearLayout panel=new LinearLayout(a);panel.setOrientation(LinearLayout.VERTICAL);
             RadioGroup options=new RadioGroup(a);

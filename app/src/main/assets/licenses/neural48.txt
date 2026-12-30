@@ -1,4 +1,4 @@
-Встроенный нейроперевод • Атлас One 0.49
+Встроенный нейроперевод • Атлас One 0.49.12
 
 NLLB-200 distilled 600M, Meta AI, NLLB Team, 2022.
 https://huggingface.co/facebook/nllb-200-distilled-600M
@@ -8,6 +8,14 @@ https://creativecommons.org/licenses/by-nc/4.0/
 Только некоммерческое использование. Модель предназначена для исследований. Перевод может содержать ошибки и пропуски. Для медицинских, юридических и других важных решений требуется проверка специалистом.
 
 OPUS-MT, Helsinki-NLP, University of Helsinki, Jörg Tiedemann et al.
+Двуязычные модели в сборках Universal и Full
+Английский → русский
+https://huggingface.co/Helsinki-NLP/opus-mt-en-ru/tree/38dc7d959c73074ee92f9e31a44ae8f942563679
+Русский → английский
+https://huggingface.co/Helsinki-NLP/opus-mt-ru-en/tree/cb05b7a31ef3a716041e549371619e49c59de016
+Обе модели распространяются здесь по Apache License 2.0. Для ru-en авторы также предлагают CC BY 4.0.
+
+Другие модели OPUS-MT
 https://huggingface.co/Helsinki-NLP/opus-mt-en-mul
 https://huggingface.co/Helsinki-NLP/opus-mt-mul-en
 https://huggingface.co/Helsinki-NLP/opus-mt-en-gaa
@@ -22,9 +30,19 @@ https://www.apache.org/licenses/LICENSE-2.0
 Текст в APK — assets/licenses/opus-apache-2.0.txt.
 Экспериментальные направления. Модель может неверно определять язык и искажать смысл.
 
-В сборке Full также доступна MADLAD-400 3B MT, Google, Kudugunta et al., 2023.
-https://huggingface.co/google/madlad400-3b-mt
-Лицензия Apache License 2.0. Файл GGUF Q2_K используется без изменения весов.
+Дополнительные модели в сборке Full
+
+MADLAD-400 3B MT, Google, Kudugunta et al., 2023.
+https://huggingface.co/google/madlad400-3b-mt/tree/fa184c675da0b5c9e1c8694fccd4e12e2d422094
+Лицензия Apache License 2.0. Файл model-q4k.gguf (Q4_K) используется без изменения весов.
+
+Английский ↔ клингонский (латиница)
+Адаптер NLLB-200-Distilled-600M-Klingon, MihaiPopa-1.
+https://huggingface.co/MihaiPopa-1/NLLB-200-Distilled-600M-Klingon/tree/654160b43b909e40251d6437941fbd4e90726648
+Адаптер и базовая модель NLLB-200 distilled 600M распространяются по лицензии Creative Commons Attribution-NonCommercial 4.0 International. Только некоммерческое использование.
+https://creativecommons.org/licenses/by-nc/4.0/
+Текст в APK — assets/licenses/cc-by-nc-4.0.txt.
+Для отдельной модели tlh.atlas48 адаптер LoRA объединён с квантованной копией NLLB. Использована таблица векторных представлений адаптера. Метка tlh_Latn перенесена в позицию 256001, матрицы повторно квантованы до INT8. Исходная модель для остальных направлений сохранена без этих изменений.
 
 Изменения для NLLB и OPUS
 Матрицы квантованы до INT8 по строкам. Общие веса хранятся один раз. Таблицы токенизации преобразованы для Java. Вычисления выполняет собственный модуль CPU. Языки и варианты перечислены в «Языки офлайн». Отсутствие интернет-соединения не влияет на работу встроенных моделей.

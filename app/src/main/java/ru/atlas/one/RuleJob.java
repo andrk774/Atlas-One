@@ -139,8 +139,8 @@ public final class RuleJob extends JobService {
         catch(IllegalArgumentException unknown){return false;}
     }
     static void restore(Context c)throws Exception{
-        JSONObject obj=new JSONObject(c.getSharedPreferences("atlas.rules",0).getString("desktop",""));
-        SharedPreferences home=c.getSharedPreferences(SettingsTransfer.HOME,0);
+        JSONObject obj=new JSONObject(LocalUsers.desktopSaves(c).getString("desktop",""));
+        SharedPreferences home=LocalUsers.prefs(c,SettingsTransfer.HOME);
         if(LayoutProfiles.locked(home))throw new IOException("Сначала разблокируйте раскладку на главном экране");
         JSONObject effective=new JSONObject(LayoutProfiles.snapshot(home,true));
         SharedPreferences.Editor e=home.edit();
@@ -192,19 +192,25 @@ public final class RuleJob extends JobService {
         return bad==0?RuleResult.success(text):RuleResult.error(text);
     }
     static boolean visible(Context c,Section target){
-        return !c.getSharedPreferences(SettingsTransfer.HOME,0).getBoolean("hide."+target.name(),false);
+        return !LocalUsers.prefs(c,SettingsTransfer.HOME).getBoolean("hide."+target.name(),false);
     }
     private static RuleResult step(Context c,int task,int section,RuleSignal signal)throws Exception{
         if(task==0)return RuleResult.success("Заряд "+(signal.battery<0?"—":signal.battery+"%")+" · Wi-Fi "+
             RuleSignal.label(signal.wifi)+" · свободно "+c.getFilesDir().getUsableSpace()/1048576+" МиБ");
         if(task==1)return snapshots(new File(c.getNoBackupFilesDir(),"snapshots"));
         if(task==2){
-            JSONObject out=new JSONObject();Map<String,?> settings=c.getSharedPreferences("atlas.one.launcher",0).getAll();
+            JSONObject out=new JSONObject();
+            SharedPreferences home,saved;
+            synchronized(LocalUsers.class){
+                home=LocalUsers.prefs(c,"atlas.one.launcher");
+                saved=LocalUsers.desktopSaves(c);
+            }
+            Map<String,?> settings=home.getAll();
             for(String key:"theme accent accentSeed font motion columns order".split(" "))out.put(key,JSONObject.NULL);
             for(Section s:Section.values())for(String prefix:new String[]{"hide.","pin.","folder.","color."})
                 out.put(prefix+s.name(),JSONObject.NULL);
             for(String key:settings.keySet())if(allowed(key))out.put(key,settings.get(key));
-            if(!c.getSharedPreferences("atlas.rules",0).edit().putString("desktop",out.toString()).commit())throw new IOException();
+            if(!saved.edit().putString("desktop",out.toString()).commit())throw new IOException();
             return RuleResult.success("Сохранены настройки рабочего стола");
         }
         Section target=Section.values()[section];

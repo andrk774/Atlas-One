@@ -1,0 +1,17 @@
+id	from	to	input	reference	tags	invariants
+V01	en	ru	My daughter has outgrown her school shoes.	Дочери стали малы школьные туфли.	обувь	Стали малы
+V02	en	ru	Would Monday work for the meeting?	Понедельник подойдёт для встречи?	время	Подходит ли день
+V03	ru	en	Когда я вернулся, дождь уже закончился.	By the time I got back, the rain had stopped.	погода	Дождь
+V04	ru	en	Завтра мы утвердим смету на ремонт.	We will approve the repair estimate tomorrow.	деньги	Одна смета
+V05	fr	en	Je dois récupérer mon manteau au pressing.	I have to pick up my coat at the dry cleaner's.	место	Химчистка
+V06	en	es	Let's split the cost equally between us.	Dividamos el coste a partes iguales.	доли	Поровну
+V07	en	es	Someone rang the doorbell twice.	Alguien tocó el timbre dos veces.	звук	Дверной звонок
+V08	de	en	Der Kurier hat den Brief bei uns abgegeben.	The courier left the letter with us.	предмет	У нас
+V09	en	de	Turn down the heating in the kitchen.	Dreh die Heizung in der Küche herunter.	отопление	Снизить нагрев
+V10	en	de	Turn off the heating in the kitchen.	Schalte die Heizung in der Küche aus.	отопление	Отключить
+V11	de	en	Ziehen Sie die Schrauben am Tischbein nach.	Tighten the screws on the table leg.	инструменты	Подтянуть
+V12	de	en	Zieh die Schraube aus dem Holz.	Pull the screw out of the wood.	инструменты	Вытащить
+V13	es	en	No tapes la entrada de aire.	Do not cover the air inlet.	воздух	Не закрывай
+V14	fr	en	Donne-moi les pinces à linge.	Give me the clothespins.	предмет	Прищепки
+V15	fr	en	Le mécanicien a pris les pinces dans la boîte à outils.	The mechanic took the pliers from the toolbox.	инструменты	Клещи
+V16	ru	en	Ты успела забрать ключ у охранника?	Did you manage to pick up the key from the security guard?	ключ	Успела ли получить ключ у охранника

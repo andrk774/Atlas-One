@@ -35,7 +35,7 @@ public final class Opus48 {
             in.readFully(replacements);
             int size = in.readInt();
             if (size != 64110 && size != 64172 && size != 57186 && size != 43620
-                    && size != 69667 && size != 58455 && size != 65001) throw new IOException("Invalid Marian vocabulary");
+                    && size != 62518 && size != 69667 && size != 58455 && size != 65001) throw new IOException("Invalid Marian vocabulary");
             byteFallback = size == 69667;
             unknown = byteFallback ? 783 : 1;
             eos = byteFallback ? 524 : 0;

@@ -250,11 +250,17 @@ public class Main extends Desk{
             if(i==actions){rules(source,()->assets(source,release));return;}
             if(i>actions){show("По имени файла • "+FILTERS[rule],skipped.toString());return;}
             String link=urls.get(i),name=names.get(i),sha=hashes.get(i);
-            String msg="Предварительная оценка по имени. Устройство • "+java.util.Arrays.toString(supported)+" · Android API "+android.os.Build.VERSION.SDK_INT+". После загрузки проверим содержимое APK.\n"+source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
+            String detail=source+"\n"+titles.get(i)+"\n"+link+"\nSHA-256 • "+(sha.isEmpty()?"не опубликован":sha);
+            if(!isApk(name,link)){
+                boolean part=name.toLowerCase(Locale.ROOT).matches(".*[.]apk[.][0-9]{3}");
+                String hint=part?"Это часть APK. Скачайте все части одного выпуска и объедините их по инструкции издателя. Перед установкой сверьте SHA-256 готового APK.":"Это вложение нельзя установить как APK.";
+                show("Вложение без проверки APK",hint+"\n\n"+detail);
+                return;
+            }
+            String msg="Предварительная оценка по имени. Устройство • "+java.util.Arrays.toString(supported)+" · Android API "+android.os.Build.VERSION.SDK_INT+". После загрузки проверим содержимое APK.\n"+detail;
             if(AbiChoice.rank(name,supported)==30)msg+="\nИмя указывает на другую архитектуру. Проверим содержимое.";
-            if(!isApk(name,link)){show("Вложение без проверки APK",msg);return;}
-            int checksum=names.indexOf("SHA256SUMS");
-            if(sha.isEmpty()&&checksum>=0)msg+="\nДо скачивания проверим точное имя в SHA256SUMS.";
+            int checksum=names.contains("SHA256SUMS")?names.indexOf("SHA256SUMS"):names.indexOf("SHA256SUMS.txt");
+            if(sha.isEmpty()&&checksum>=0)msg+="\nДо скачивания проверим точное имя в "+names.get(checksum)+".";
             confirm(msg+"\n\nСкачать и передать на проверку в «Пакет»?",()->{
                 say("Скачиваю выбранный файл…");
                 work(()->{

@@ -28,6 +28,15 @@ public class PartsTest{
             public void write(int n)throws IOException{throw new InterruptedIOException();}
         }));
     }
+    @Test public void blockDowngradesButAllowSameVersionAndMajorUpgrade()throws Exception{
+        Installer.checkVersion(57,57);
+        Installer.checkVersion(57,58);
+        Installer.checkVersion(57,1L<<32);
+        IOException down=assertThrows(IOException.class,()->Installer.checkVersion(58,57));
+        assertTrue(down.getMessage().contains("58"));
+        assertTrue(down.getMessage().contains("57"));
+        assertThrows(IOException.class,()->Installer.checkVersion(1L<<32,Integer.MAX_VALUE));
+    }
     @Test public void signatureVerdicts(){
         assertFalse(ApkPart.compatible("Несовместимые подписи"));
         assertFalse(ApkPart.compatible("Нет подтверждённой смены ключа"));

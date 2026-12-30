@@ -1,0 +1,155 @@
+id	status	engine	output
+N01	ok	OPUS-MT · офлайн	While I was looking for an umbrella, the rain was already over.
+N02	ok	OPUS-MT · офлайн	Мой сын вырос из своих зимних ботинок.
+N03	ok	NLLB	The mailman dropped the package off with us because there was no one next door.
+N04	ok	NLLB	S'il vous plaît, gardez-moi une tranche de tarte pour quand je rentrerai.
+N05	ok	NLLB	Julia dropped an earring while doing her hair.
+N06	ok	NLLB	The dry cleaner's closes earlier on Saturday than the rest of the week.
+N07	ok	NLLB	Das Baby schlief zur Hälfte der Geschichte ein.
+N08	ok	NLLB	¿Podemos dividir la cuenta a partes iguales entre los tres?
+N09	ok	OPUS-MT · офлайн	I got the bags mixed up and brought someone else's shopping home.
+N10	ok	OPUS-MT · офлайн	Соседи наверху ремонтируют ванную комнату.
+N11	ok	NLLB	Since we moved, I can't find my birth certificate.
+N12	ok	NLLB	Le papier d'emballage est fini avec deux cadeaux à emballer.
+N13	ok	NLLB	If you have any leftover rice, save it for dinner.
+N14	ok	NLLB	I had to turn around because I forgot my sunglasses.
+N15	ok	NLLB	Der Fleck auf meinem Hemd kam beim Waschen raus.
+N16	ok	NLLB	Nuestro perro ladra cada vez que alguien toca el timbre.
+D01	ok	OPUS-MT · офлайн	I signed up for the evening photo class.
+D02	ok	OPUS-MT · офлайн	Did you manage to pick up your security pass from the security guard?
+D03	ok	OPUS-MT · офлайн	Let's discuss the cost estimate after lunch.
+D04	ok	OPUS-MT · офлайн	Marina asked me to replace her on duty.
+D05	ok	OPUS-MT · офлайн	Моя тетя преподает керамику по субботам.
+D06	ok	OPUS-MT · офлайн	Подойдёт ли четверг для нашей следующей репетиции?
+D07	ok	OPUS-MT · офлайн	Он перепутал этикетки на образцах.
+D08	ok	OPUS-MT · офлайн	Пожалуйста, одолжи мне свой степлер на минуту.
+R01	ok	OPUS-MT · офлайн	Check if the thermos lid is closed tight.
+R02	ok	OPUS-MT · офлайн	Сверло застряло в стене.
+R03	ok	NLLB	The last tram leaves in twelve minutes.
+R04	ok	NLLB	Chargez les deux radios avant la randonnée.
+R05	ok	NLLB	The return ticket includes a 15 kg suitcase.
+R06	ok	NLLB	Put the pliers in the garage toolbox.
+R07	ok	NLLB	Bitte drehen Sie die Heizung im Gästezimmer herunter.
+R08	ok	NLLB	Necesitamos 2 litros de combustible para la estufa de campamento.
+R09	ok	NLLB · офлайн	Pump the front tire to 2.4 bar.
+R10	ok	OPUS-MT · офлайн	Наш поезд пропускает первые две остановки в будние дни.
+R11	ok	NLLB	Tighten the screw on the left door handle.
+R12	ok	NLLB	Le taxi commun nous dépose en face du quai.
+R13	ok	NLLB	Don't cover the air outlet from the dryer.
+R14	ok	NLLB	You can borrow my extension cord, but not my charger.
+R15	ok	NLLB	Der schmalste Teil des Tunnels ist 3,2 Meter hoch.
+R16	ok	NLLB	¿Podrías pasar un paño por mi maleta rápidamente?
+B01	ok	OPUS-MT · офлайн	Vera lent her neighbor her vacuum cleaner.
+B02	ok	OPUS-MT · офлайн	Медсестра передала посетителю одеяло.
+B03	ok	NLLB	The cook gave the gardener the knife back.
+B04	ok	NLLB	Le boulanger a vendu le dernier pain à mon oncle.
+B05	ok	NLLB	The judge called the defendant's sister.
+B06	ok	OPUS-MT · офлайн	We only managed to pick up 3 out of 8 boxes.
+B07	ok	OPUS-MT · офлайн	Восемь туристов разделили две палатки.
+B08	ok	NLLB	The bus leaves at 18:40, even on Sunday.
+B09	ok	NLLB	Das Paket wiegt knapp 6 kg.
+B10	ok	OPUS-MT · офлайн	Kolya hasn't returned my workshop keys yet.
+B11	ok	OPUS-MT · офлайн	Ни один из близнецов не ест рыбу.
+B12	ok	NLLB	Por favor, deje la llave de repuesto debajo de la maceta azul.
+B13	ok	NLLB · офлайн	The last tour was moved from 14:20 to 16:10.
+B14	ok	NLLB · офлайн	Паром не выйдет до 19:35.
+B15	ok	NLLB	The museum is only closed on Mondays.
+B16	ok	NLLB	Je n'ai pas vu ma nièce depuis avril.
+B17	ok	NLLB	We bought 4 bottles of 0.5 liters each.
+B18	ok	OPUS-MT · офлайн	Don't wake up Grandpa until the doctor comes.
+B19	ok	OPUS-MT · офлайн	Мальчик в красном шарфе - мой племянник.
+B20	ok	NLLB	Paul lent his bike to Leah's daughter.
+B21	ok	NLLB	Schalten Sie den Gefrierschrank während der Nacht nicht von der Stromversorgung ab.
+B22	ok	OPUS-MT · офлайн	The cat hid between the couch and the bookcase.
+B23	ok	NLLB · офлайн	К полудня нам нужно как минимум 12 стульев.
+B24	ok	NLLB	La puerta de la escuela se cierra a las ocho y cuarto.
+B25	ok	OPUS-MT · офлайн	There's one glove left in the box without a pair.
+B26	ok	OPUS-MT · офлайн	Сантехник починил раковину, но оставил кран протекающим.
+B27	ok	NLLB	We missed the train by three minutes.
+B28	ok	NLLB	Gardez les deux reçus jusqu'à la fin juin.
+B29	ok	NLLB	My grandmother still doesn't know we arrived yesterday.
+B30	ok	OPUS-MT · офлайн	My brother walked me to the stop, and then he went home.
+B31	ok	OPUS-MT · офлайн	Собака сбила стакан молока.
+B32	ok	NLLB	We paid 27 euros less than expected.
+B33	ok	NLLB	Die Lehrerin bat die Eltern, draußen zu warten.
+B34	ok	OPUS-MT · офлайн	There's a kilometer and a half left to the lighthouse.
+B35	ok	OPUS-MT · офлайн	Она перестала брать лифт после аварии.
+B36	ok	NLLB	Sólo la hermana menor sabe la contraseña.
+H01	ok	OPUS-MT · офлайн	This shelf needs a two-and-a-half-metre board.
+H02	ok	OPUS-MT · офлайн	Сумка муки весит пять фунтов.
+H03	ok	NLLB	Please hang the wet towel over the back of the chair.
+H04	ok	NLLB	Ajoutez 75 ml d'eau froide au bol.
+H05	ok	NLLB	My sister closed the gas valve before she left.
+H06	ok	OPUS-MT · офлайн	Lena poured half a liter of water out of the vase.
+H07	ok	OPUS-MT · офлайн	Запасные простыни в нижнем ящике.
+H08	ok	NLLB	Die Waschmaschine ist sechzig Zentimeter breit.
+H09	ok	OPUS-MT · офлайн	Grandma left the iron on the windowsill.
+H10	ok	OPUS-MT · офлайн	Убери кресло на шесть дюймов от стены.
+H11	ok	NLLB	The gardener used three kilos of potting soil.
+H12	ok	NLLB	El mop está detrás de la puerta de la cocina.
+H13	ok	OPUS-MT · офлайн	Aunt gave her nephew an old coffee grinder.
+H14	ok	NLLB · офлайн	Установите температуру духовки на 180 °C.
+V01	ok	OPUS-MT · офлайн	Моя дочь выросла из своей школьной обуви.
+V02	ok	OPUS-MT · офлайн	Подойдёт ли понедельник для совещания?
+V03	ok	OPUS-MT · офлайн	When I got back, the rain was over.
+V04	ok	OPUS-MT · офлайн	We'll approve the cost estimate for the renovations tomorrow.
+V05	ok	NLLB	I have to get my coat back from the dry cleaner's.
+V06	ok	NLLB	Dividamos el costo por igual entre nosotros.
+V07	ok	NLLB	Alguien tocó el timbre dos veces.
+V08	ok	NLLB	The courier left the letter with us.
+V09	ok	NLLB	Schalten Sie die Heizung in der Küche runter.
+V10	ok	NLLB	Schalten Sie die Heizung in der Küche aus.
+V11	ok	NLLB	Tighten the screws on the table leg.
+V12	ok	NLLB	Pull the screw out of the wood.
+V13	ok	NLLB	Don't cover the air intake.
+V14	ok	NLLB	Give me the clothespins.
+V15	ok	NLLB	The mechanic took the pliers from the toolbox.
+V16	ok	OPUS-MT · офлайн	Did you manage to pick up the key from the guard?
+T01	ok	OPUS-MT · офлайн	My husband and I take turns picking up my son from kindergarten.
+T02	ok	OPUS-MT · офлайн	Не могли бы вы купить несколько марок по пути назад?
+T03	ok	NLLB	I set the alarm clock for half past six.
+T04	ok	NLLB	Mon téléphone est resté en mode silencieux toute la matinée.
+T05	ok	NLLB	Do you mind if I sit by the window?
+T06	ok	NLLB	There's a missing piece to this puzzle.
+T07	ok	NLLB	Ich komme nicht zum Picknick, wenn mich nicht jemand mitfahren lässt.
+T08	ok	NLLB	El salvavidas nos pidió que nos quedáramos cerca de la orilla.
+T09	ok	OPUS-MT · офлайн	Do you have any change for the coffee machine?
+T10	ok	NLLB · офлайн	Я бы предпочел идти, чем ждать еще двадцать минут.
+T11	ok	OPUS-MT · офлайн	Check the yogurt's expiration date while we're at the store.
+T12	ok	OPUS-MT · офлайн	У моего рюкзака есть скрытый карман для ценных вещей.
+T13	ok	NLLB	At the baker's, the line was twice as long as usual today.
+T14	ok	NLLB	Les billets se sont vendus avant que je puisse vous appeler.
+T15	ok	NLLB	Don't charge me for the coffee, which Ana already paid for.
+T16	ok	NLLB	Next time, at least let me know the day before.
+T17	ok	NLLB	Könnten Sie mein Fahrrad für eine Minute im Auge behalten?
+T18	ok	NLLB	Por lo general, obtenemos nuestro agua potable de una fuente cercana.
+T19	ok	OPUS-MT · офлайн	Mom still can't get used to new glasses.
+T20	ok	OPUS-MT · офлайн	Сколько краски нам нужно для комнаты такого размера?
+T21	ok	OPUS-MT · офлайн	I've been in traffic for almost an hour because of the bridge repair.
+T22	ok	NLLB · офлайн	Кошка не притронется к еде, если я подмешаю в неё лекарство.
+T23	ok	OPUS-MT · офлайн	Don't forget to attach the scan of the contract to the email.
+T24	ok	OPUS-MT · офлайн	Я слышу музыку через стену, даже с затычками на ухо.
+F01	ok	OPUS-MT · офлайн	See if breakfast is part of the cost of living.
+F02	ok	OPUS-MT · офлайн	Персики все еще слишком трудно есть.
+F03	ok	NLLB	The new scarf is scratching my neck.
+F04	ok	NLLB	Je vous envoie un SMS dès l'atterrissage.
+F05	ok	NLLB	My toast burned on one side.
+F06	ok	NLLB	I'll meet you at the main entrance or in front of the boxes?
+F07	ok	NLLB	Ich möchte diesen Pullover gegen eine kleinere Größe tauschen.
+F08	ok	NLLB	Esperamos invitados, así que pon dos lugares adicionales en la mesa.
+F09	ok	OPUS-MT · офлайн	The lashes were nesting again on our balcony.
+F10	ok	OPUS-MT · офлайн	В такую погоду мои волосы сушатся целую вечность.
+F11	ok	OPUS-MT · офлайн	I'm gonna bake a cake, and you do the decorating.
+F12	ok	OPUS-MT · офлайн	Сколько нужно времени, чтобы получить библиотечную карточку?
+F13	ok	NLLB	We'll have to turn left at the next light.
+F14	ok	NLLB	On peut accueillir trois personnes de plus sur ce banc.
+F15	ok	NLLB	I'm sorry, I think I got the wrong number.
+F16	ok	NLLB	These flowers last a week without water.
+F17	ok	NLLB	Ist es für Kinder sicher, das Leitungswasser hier zu trinken?
+F18	ok	NLLB	El cachorro me masticó los cordones.
+F19	ok	OPUS-MT · офлайн	Move a little, I want to get into the frame, too.
+F20	ok	OPUS-MT · офлайн	Я теряю счет времени, когда рисую.
+F21	ok	OPUS-MT · офлайн	Careful, the porch is slippery after the rain.
+F22	ok	OPUS-MT · офлайн	Хотел бы я, чтобы местный бассейн был открыт позже.
+F23	ok	OPUS-MT · офлайн	Help me tie my tie, I'm already late.
+F24	ok	OPUS-MT · офлайн	Я думал, ты шутишь о переезде в Канаду.

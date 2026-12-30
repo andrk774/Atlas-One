@@ -13,11 +13,19 @@ final class TimedText {
     final TreeMap<Long,String> lines=new TreeMap<>();
     static TimedText parse(String raw){
         TimedText result=new TimedText();
-        String text=raw.replace("\r","").replace("\ufeff","");
+        String text=raw.replace("\r\n","\n").replace('\r','\n').replace("\ufeff","");
         Matcher m=SRT.matcher(text);
+        Map<Long,Long> ends=new HashMap<>();
         while(m.find()){
-            result.lines.put(stamp(m,1),m.group(9).replaceAll("<[^>]+>","").trim());
-            result.lines.putIfAbsent(stamp(m,5),"");
+            long start=stamp(m,1),end=stamp(m,5);
+            if(end<=start)continue;
+            result.lines.put(start,m.group(9).replaceAll("<[^>]+>","").trim());
+            ends.put(start,end);
+        }
+        // A later cue replaces the earlier one, even if the file is out of order.
+        for(Map.Entry<Long,Long> cue:ends.entrySet()){
+            Long next=result.lines.higherKey(cue.getKey());
+            if(next==null||cue.getValue()<next)result.lines.put(cue.getValue(),"");
         }
         if(result.lines.isEmpty())for(String line:text.split("\n")){
             m=LRC.matcher(line);String lyric=LRC.matcher(line).replaceAll("").trim();

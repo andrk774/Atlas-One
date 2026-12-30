@@ -12,6 +12,10 @@ public final class Epub {
     private final ZipFile zip;
     private int remaining=LIMIT;
     private Epub(ZipFile zip){this.zip=zip;}
+    static boolean zipHeader(byte[] sample){
+        return sample.length>=4&&sample[0]=='P'&&sample[1]=='K'&&
+            (sample[2]==3&&sample[3]==4||sample[2]==5&&sample[3]==6||sample[2]==7&&sample[3]==8);
+    }
     public static String read(File cache,InputStream source)throws Exception{return read(cache,source,null);}
     static String read(File cache,InputStream source,NavigableMap<Integer,Integer> chapters)throws Exception{
         return read(cache,source,chapters,"UTF-8",null);
@@ -36,8 +40,14 @@ public final class Epub {
     static String read(File cache,InputStream source,NavigableMap<Integer,Integer> chapters,String encoding,Notes notes)throws Exception{
         if(source==null)throw new IOException("Нет доступа к книге");
         try(BufferedInputStream in=new BufferedInputStream(source)){
-            in.mark(4);int first=in.read(),second=in.read();in.reset();
-            if(first!='P'||second!='K')return Desk.text(in,encoding);
+            byte[] header=new byte[4];
+            in.mark(header.length);
+            for(int i=0;i<header.length;i++){
+                int b=in.read();if(b<0)break;
+                header[i]=(byte)b;
+            }
+            in.reset();
+            if(!zipHeader(header))return Desk.text(in,encoding);
             File tmp=File.createTempFile("book-",".epub",cache);
             try{
                 try(OutputStream out=new FileOutputStream(tmp)){

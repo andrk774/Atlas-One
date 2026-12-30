@@ -9,6 +9,13 @@ import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk=35)
 public class EpubTest {
+    @Test public void plainTextStartingWithPkIsNotAnArchive()throws Exception{
+        File cache=new File(System.getProperty("java.io.tmpdir"));
+        for(String text:new String[]{"PK","PK — обозначение формата"}){
+            byte[] bytes=text.getBytes("UTF-8");
+            assertEquals(text,Epub.read(cache,new ByteArrayInputStream(bytes)));
+        }
+    }
     static void add(ZipOutputStream z,String name,String value)throws Exception{
         z.putNextEntry(new ZipEntry(name));z.write(value.getBytes("UTF-8"));z.closeEntry();
     }

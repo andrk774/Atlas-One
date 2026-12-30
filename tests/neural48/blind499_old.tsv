@@ -1,0 +1,37 @@
+id	status	engine	output
+B01	ok	OPUS-MT · офлайн	Vera lent her roommate her vacuum cleaner.
+B02	ok	OPUS-MT · офлайн	Медсестра передала посетителю одеяло.
+B03	ok	NLLB	The cook gave the gardener the knife back.
+B04	ok	NLLB	Le boulanger a vendu le dernier pain à mon oncle.
+B05	ok	NLLB	The judge called the defendant's sister.
+B06	ok	OPUS-MT · офлайн	We only got 3 out of 8 boxes.
+B07	ok	OPUS-MT · офлайн	Восемь туристов разделили две палатки.
+B08	Unreliable	NLLB	
+B09	ok	NLLB	Das Paket wiegt knapp 6 kg.
+B10	ok	OPUS-MT · офлайн	Kolya hasn't returned my workshop keys yet.
+B11	ok	OPUS-MT · офлайн	Ни один из близнецов не ест рыбу.
+B12	ok	NLLB	Por favor, deje la llave de repuesto debajo del bote azul.
+B13	ok	NLLB · офлайн	The last tour was moved from 14:20 to 16:10.
+B14	ok	NLLB · офлайн	Паром не выйдет до 19:35.
+B15	ok	NLLB	The museum is only closed on Mondays.
+B16	ok	NLLB	Je n'ai pas vu ma nièce depuis avril.
+B17	Unreliable	NLLB	
+B18	ok	OPUS-MT · офлайн	Don't wake up Grandpa until the doctor comes.
+B19	ok	OPUS-MT · офлайн	Мальчик в красном шарфе - мой племянник.
+B20	ok	NLLB	Paul lent his bike to Leah's daughter.
+B21	ok	NLLB	Schalten Sie den Kühlschrank nachts nicht ab.
+B22	ok	OPUS-MT · офлайн	The cat hid between the couch and the bookcase.
+B23	ok	NLLB · офлайн	К полудня нам нужно как минимум 12 стульев.
+B24	ok	NLLB	La puerta de la escuela se cierra a las ocho y cuarto.
+B25	ok	OPUS-MT · офлайн	There's one glove left in the box without a pair.
+B26	ok	OPUS-MT · офлайн	Сантехник починил раковину, но оставил кран протекающим.
+B27	ok	NLLB	We missed the train by three minutes.
+B28	ok	NLLB	Gardez les deux reçus jusqu'à la fin juin.
+B29	ok	NLLB	My grandmother still doesn't know we arrived yesterday.
+B30	ok	OPUS-MT · офлайн	My brother walked me to the stop, and then he went home.
+B31	ok	OPUS-MT · офлайн	Собака сбила стакан молока.
+B32	ok	NLLB	We paid 27 euros less than expected.
+B33	ok	NLLB	Die Lehrerin bat die Eltern, draußen zu warten.
+B34	ok	OPUS-MT · офлайн	There's a mile and a half left to the lighthouse.
+B35	ok	OPUS-MT · офлайн	Она перестала брать лифт после аварии.
+B36	ok	NLLB	Sólo la hermana menor sabe la contraseña.

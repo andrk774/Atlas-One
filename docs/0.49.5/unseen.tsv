@@ -1,0 +1,37 @@
+id	code	en	local	credit
+1	ru	There's a long line at the checkout.	У кассы длинная очередь.	Atlas QA 0.49.5 · новый набор · многозначность
+2	ru	Could you hang the washing on the line?	Не могли бы вы развесить бельё на верёвке?	Atlas QA 0.49.5 · новый набор · многозначность
+3	ru	The batteries are flat.	Батарейки сели.	Atlas QA 0.49.5 · новый набор · многозначность
+4	ru	I rent a small flat above a café.	Я снимаю небольшую квартиру над кафе.	Atlas QA 0.49.5 · новый набор · многозначность
+5	ru	The scales in the bathroom are broken.	Весы в ванной сломались.	Atlas QA 0.49.5 · новый набор · многозначность
+6	ru	How much do you charge for delivery?	Сколько вы берёте за доставку?	Atlas QA 0.49.5 · новый набор · многозначность
+7	ru	Please rinse the rice in cold water.	Пожалуйста, промойте рис в холодной воде.	Atlas QA 0.49.5 · новый набор · действия
+8	ru	Don't forget to take out the rubbish.	Не забудь вынести мусор.	Atlas QA 0.49.5 · новый набор · действия
+9	ru	Could you zip up my jacket?	Можешь застегнуть молнию на моей куртке?	Atlas QA 0.49.5 · новый набор · действия
+10	ru	Can I try these boots on?	Можно примерить эти сапоги?	Atlas QA 0.49.5 · новый набор · действия
+11	ru	She rolled up her sleeves and started kneading the dough.	Она засучила рукава и начала месить тесто.	Atlas QA 0.49.5 · новый набор · действия
+12	ru	I need to get my hair cut.	Мне нужно подстричься.	Atlas QA 0.49.5 · новый набор · действия
+13	ru	Do I have to change trains in Vienna?	Мне нужно пересесть на другой поезд в Вене?	Atlas QA 0.49.5 · новый набор · поездки
+14	ru	Can we leave our bags here after we check out?	Можно оставить здесь наши сумки после выезда из отеля?	Atlas QA 0.49.5 · новый набор · поездки
+15	ru	The ferry was cancelled because of the fog.	Паром отменили из-за тумана.	Atlas QA 0.49.5 · новый набор · поездки
+16	ru	Does this bus go all the way to the airport?	Этот автобус идёт до самого аэропорта?	Atlas QA 0.49.5 · новый набор · поездки
+17	ru	We missed the last tram.	Мы опоздали на последний трамвай.	Atlas QA 0.49.5 · новый набор · поездки
+18	ru	Is breakfast included in the room rate?	Завтрак входит в стоимость номера?	Atlas QA 0.49.5 · новый набор · поездки
+19	ru	Staff only	Только для персонала	Atlas QA 0.49.5 · новый набор · объявления
+20	ru	Please keep off the grass.	Пожалуйста, не ходите по газону.	Atlas QA 0.49.5 · новый набор · объявления
+21	ru	No parking in front of the garage.	Перед гаражом парковка запрещена.	Atlas QA 0.49.5 · новый набор · объявления
+22	ru	Caution! Wet floor.	Осторожно! Мокрый пол.	Atlas QA 0.49.5 · новый набор · объявления
+23	ru	Use the side entrance during repairs.	Во время ремонта пользуйтесь боковым входом.	Atlas QA 0.49.5 · новый набор · объявления
+24	ru	Children under six travel free.	Детям до шести лет проезд бесплатный.	Atlas QA 0.49.5 · новый набор · объявления
+25	ru	If you can't reach me, call my sister.	Если не сможешь до меня дозвониться, позвони моей сестре.	Atlas QA 0.49.5 · новый набор · сложные предложения
+26	ru	Although the shop was still open, we couldn't get in.	Хотя магазин был ещё открыт, мы не смогли войти.	Atlas QA 0.49.5 · новый набор · сложные предложения
+27	ru	Let me know as soon as you get home.	Дай мне знать, как только доберёшься до дома.	Atlas QA 0.49.5 · новый набор · сложные предложения
+28	ru	The woman who lives downstairs found my dog.	Женщина, которая живёт этажом ниже, нашла мою собаку.	Atlas QA 0.49.5 · новый набор · сложные предложения
+29	ru	I don't know which button to press.	Я не знаю, на какую кнопку нажать.	Atlas QA 0.49.5 · новый набор · сложные предложения
+30	ru	We'll eat outside unless it gets too cold.	Мы поедим на улице, если не станет слишком холодно.	Atlas QA 0.49.5 · новый набор · сложные предложения
+31	ru	The concert starts at half past seven.	Концерт начинается в половине восьмого.	Atlas QA 0.49.5 · новый набор · время и даты
+32	ru	Your order will be ready in fifteen minutes.	Ваш заказ будет готов через пятнадцать минут.	Atlas QA 0.49.5 · новый набор · время и даты
+33	ru	The pool is open from 07:30 to 21:00.	Бассейн открыт с 07:30 до 21:00.	Atlas QA 0.49.5 · новый набор · время и даты
+34	ru	The library will reopen on 14 May.	Библиотека снова откроется 14 мая.	Atlas QA 0.49.5 · новый набор · время и даты
+35	ru	My shift ends at midnight.	Моя смена заканчивается в полночь.	Atlas QA 0.49.5 · новый набор · время и даты
+36	ru	They've been waiting for an hour and a half.	Они ждут уже полтора часа.	Atlas QA 0.49.5 · новый набор · время и даты

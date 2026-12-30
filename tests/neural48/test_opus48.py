@@ -2,6 +2,7 @@
 """Cross-check the Android class against sentencepiece==0.2.1 (Python) and HF vocab.
 Requires Java 11+ (javac and java on PATH). No downloads. Run with python3 tests/neural48/test_opus48.py INPUT TABLE_DIR
 INPUT has the form used by make_opus48.py and additionally needs target.spm.
+Repeat --direction to check a subset of the models.
 """
 import argparse
 import base64
@@ -12,6 +13,9 @@ import subprocess
 import tempfile
 
 import sentencepiece as sp
+
+DIRECTIONS = ('en-mul', 'mul-en', 'en-gaa', 'gaa-en', 'en-crs', 'crs-en',
+              'en-bcl', 'bcl-en', 'bible', 'en-ru', 'ru-en')
 
 JAVA = """
 package ru.fraza.translate;
@@ -76,11 +80,15 @@ def b64(s):
 
 
 def check(direction, root, tables, tmp):
-    def path(name):
-        p = root / direction / name
-        return p if p.exists() else root / (direction+'-'+name)
+    def path(name, pair=direction):
+        p = root / pair / name
+        return p if p.exists() else root / (pair+'-'+name)
     source = sp.SentencePieceProcessor(model_file=str(path('source.spm')))
-    target = sp.SentencePieceProcessor(model_file=str(path('target.spm')))
+    target_file = path('target.spm')
+    if not target_file.exists() and direction in ('en-ru', 'ru-en'):
+        # At the pinned revisions, each target.spm is the other source.spm.
+        target_file = path('source.spm', 'ru-en' if direction == 'en-ru' else 'en-ru')
+    target = sp.SentencePieceProcessor(model_file=str(target_file))
     vocab = json.loads(path('vocab.json').read_text())
     pad = vocab['<pad>']
     rows = []
@@ -114,6 +122,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input', type=Path)
     parser.add_argument('tables', type=Path)
+    parser.add_argument('--direction', action='append', choices=DIRECTIONS)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
@@ -121,8 +130,7 @@ def main():
         java.write_text(JAVA)
         subprocess.run(['javac', '--release', '11', '-encoding', 'UTF-8', '-d', folder,
                         str(Path(__file__).resolve().parents[2]/'app/src/main/java/ru/fraza/translate/Opus48.java'), str(java)], check=True)
-        for direction in ('en-mul', 'mul-en', 'en-gaa', 'gaa-en', 'en-crs', 'crs-en',
-                          'en-bcl', 'bcl-en', 'bible'):
+        for direction in args.direction or DIRECTIONS:
             check(direction, args.input, args.tables, tmp)
 
 if __name__ == '__main__':

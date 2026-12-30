@@ -1,0 +1,17 @@
+id	from	to	input	reference	tags	invariants
+R01	ru	en	Проверь, плотно ли закрыта крышка термоса.	Check that the lid of the thermos is on tight.	поручение,предмет	Проверить, плотно ли закрыта крышка термоса
+R02	en	ru	The drill bit is stuck in the wall.	Сверло застряло в стене.	инструмент,место	В стене застряло именно сверло
+R03	de	en	Die letzte Straßenbahn fährt in zwölf Minuten ab.	The last tram leaves in twelve minutes.	путешествие,время	Последний трамвай отправляется через 12 минут
+R04	en	fr	Charge both radios before the hike.	Recharge les deux radios avant la randonnée.	устройство,время	До похода зарядить оба радиоустройства
+R05	es	en	El billete de vuelta incluye una maleta de 15 kg.	The return ticket includes one 15 kg suitcase.	путешествие,масса	В обратный билет включён один чемодан массой 15 кг
+R06	fr	en	Range les pinces dans la boîte à outils du garage.	Put the pliers away in the toolbox in the garage.	инструмент,место	Положить клещи или плоскогубцы в ящик для инструментов в гараже
+R07	en	de	Please turn down the heating in the guest room.	Bitte dreh die Heizung im Gästezimmer herunter.	поручение,устройство	Убавить отопление в комнате для гостей, не отключать полностью
+R08	en	es	We need 2 liters of fuel for the camping stove.	Necesitamos 2 litros de combustible para el hornillo de camping.	объём,предмет	Нам необходимо 2 литра горючего для походной плитки
+R09	ru	en	Накачай переднюю шину до 2,4 бара.	Inflate the front tire to 2.4 bar.	давление,поручение	Переднюю шину накачать до давления 2,4 бара
+R10	en	ru	Our train skips the first two stops on weekdays.	По будням наш поезд не останавливается на первых двух станциях.	путешествие,ограничение	В будние дни наш поезд не останавливается на первых двух остановках
+R11	de	en	Zieh die Schraube am linken Türgriff nach.	Tighten the screw on the left door handle.	поручение,предмет	Подтянуть винт на левой дверной ручке
+R12	en	fr	The shared taxi drops us off across from the pier.	Le taxi collectif nous dépose en face de l’embarcadère.	путешествие,место	Маршрутное или коллективное такси высаживает нас напротив причала
+R13	es	en	No tapes la salida de aire del secador.	Don’t block the hair dryer’s air outlet.	отрицание,устройство	Запрещено закрывать выход воздуха у фена или сушилки
+R14	fr	en	Tu peux emprunter ma rallonge, mais pas mon chargeur.	You can borrow my extension cord, but not my charger.	роль,отрицание	Собеседнику разрешено взять у говорящего удлинитель, но запрещено брать зарядное устройство
+R15	en	de	The narrowest part of the tunnel is 3.2 meters high.	An der engsten Stelle ist der Tunnel 3,2 Meter hoch.	длина,путешествие	На самом узком участке тоннеля именно высота равна 3,2 метра
+R16	en	es	Could you give my suitcase a quick wipe?	¿Podrías pasarle un paño a mi maleta un momento?	поручение,предмет	Просьба быстро протереть чемодан говорящего

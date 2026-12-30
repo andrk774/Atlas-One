@@ -11,10 +11,13 @@ import org.junit.*;
 import org.junit.runner.RunWith;
 import org.robolectric.*;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import static org.junit.Assert.*;
 import static ru.fraza.translate.Engine46.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
+// Match EmbeddedScreen48 so Robolectric can reuse the loader of the JNI library.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class FullTest {
     @Test public void opusMenu()throws Exception {
         Context c=RuntimeEnvironment.getApplication();

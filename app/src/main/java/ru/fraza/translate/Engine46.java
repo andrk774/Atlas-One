@@ -97,22 +97,43 @@ final class Engine46 {
         return candidates.isEmpty()?"":candidates.get(0);
     }
     static final class Plan {
-        final String from,to,engine,revision,destination;
+        final String from,to,engine,revision,destination,user;
         final ArrayList<String> rows,send;
         final Glossary glossary;
+        final String pairMode;
+        final Bilingual495.Usage usage=new Bilingual495.Usage();
         int missing,spans;
+        final int corrected;
         boolean literal;
         Plan(Context c,String f,String t,String id,List<String> raw,Glossary dict) throws Failure{
-            from=f;to=t;engine=id;glossary=dict;
+            from=f;to=t;engine=id;glossary=dict;user=ru.atlas.one.LocalUsers.session(c);
+            pairMode=Neural48.ID.equals(id)&&Bilingual495.index(f,t)>=0?
+                    prefs(c).getString(Bilingual495.KEY,Bilingual495.AUTO):null;
             rows=new ArrayList<>(raw);send=new ArrayList<>();
-            for(String s:rows)if(dict.exact(s)==null)send.add(dict.mask(s));
+            int fixed=0;
+            for(String s:rows){
+                if(dict.exact(s)==null)send.add(dict.mask(s));
+                else if(!dict.entries.containsKey(s.trim()))fixed++;
+            }
+            corrected=fixed;
+            if(!dict.owner.equals(user))throw new Failure("Сменился пользователь. Повторите перевод.");
             if(remote()){
                 revision=Cloud46.revision(c,id);destination=Cloud46.destination(c,id);
                 if(destination.isEmpty()||!revision.equals(Cloud46.revision(c,id)))throw new Failure("Проверьте настройки сервиса");
             }else{revision="";destination="";}
         }
+        void checkUser(Context c)throws Failure{
+            if(!user.equals(ru.atlas.one.LocalUsers.active(c))||!user.equals(ru.atlas.one.LocalUsers.session(c)))
+                throw new Failure("Сменился пользователь. Повторите перевод.");
+        }
         boolean remote(){return !Neural48.ID.equals(engine)&&!LOCAL.equals(engine)&&!TERMS.equals(engine)&&!Offline47.ID.equals(engine);}
         String description(){
+            if(corrected==rows.size())return "Мои исправления · офлайн";
+            if(corrected>0&&TERMS.equals(engine))return "Мой глоссарий + исправления · офлайн";
+            return baseDescription()+(corrected>0?" · мои исправления ("+corrected+")":"");
+        }
+        private String baseDescription(){
+            if(pairMode!=null)return usage.name(pairMode);
             if(Neural48.ID.equals(engine))return Neural48.label(from,to);
             if(!Offline47.ID.equals(engine))return LOCAL.equals(engine)?"Google ML Kit · на устройстве":title(engine);
             if(!literal)return "Офлайн · готовые фразы и слова";
@@ -120,6 +141,9 @@ final class Engine46 {
         }
     }
     static Plan plan(Context c,List<String> rows,String source,String target,String preference)throws Exception{
+        return plan(c,rows,source,target,preference,true);
+    }
+    static Plan plan(Context c,List<String> rows,String source,String target,String preference,boolean useCorrections)throws Exception{
         if(!validRows(rows))throw new Failure("До 100 фрагментов, 3 500 знаков в строке и 16 000 всего");
         String from=source;
         if(AUTO.equals(source)){
@@ -127,25 +151,29 @@ final class Engine46 {
             if(from.isEmpty())throw new Failure("Язык не определён уверенно. Выберите исходный язык вручную.");
         }
         if(from.equals(target))throw new Failure("Выберите другой язык перевода");
-        Glossary dict=new Glossary(c,from,target);
+        Glossary dict=new Glossary(c,from,target,useCorrections&&AUTO.equals(preference));
         boolean covered=true;for(String row:rows)if(dict.exact(row)==null){covered=false;break;}
+        if(covered)return new Plan(c,from,target,TERMS,rows,dict);
         boolean possible=local().keySet().containsAll(Arrays.asList(from,target));
         boolean bundled=Offline47.available(c,from,target);
-        if(covered)return new Plan(c,from,target,TERMS,rows,dict);
         if(Neural48.ID.equals(preference)||AUTO.equals(preference)){
             if(AUTO.equals(preference)&&bundled&&Neural48.manual(c,from,target))
                 return new Plan(c,from,target,Offline47.ID,rows,dict);
-            if(AUTO.equals(preference)&&bundled&&dict.entries.isEmpty()&&Neural48.opus(c,from,target)
-                    &&rows.stream().allMatch(row->row.length()<=128)){
+            boolean available=Neural48.available(c,from,target);
+            boolean opus=Neural48.opus(c,from,target);
+            if(AUTO.equals(preference)&&bundled&&(available||opus)
+                    &&rows.stream().allMatch(row->dict.exact(row)!=null||
+                            (opus?row.length()<=128:Offline47.shortTerm(row)))){
+                // Check only untranslated rows, after protecting the user's terms.
+                Plan candidate=new Plan(c,from,target,Offline47.ID,rows,dict);
                 try{
                     Offline47.Pair pair=Offline47.load(c,from,target);
-                    if(rows.stream().allMatch(pair::contains))
-                        return new Plan(c,from,target,Offline47.ID,rows,dict);
+                    if(candidate.send.stream().allMatch(s->pair.preferred(s,opus)))return candidate;
                 }catch(Failure noSharedTable){
                     // A pair of dictionaries can have no shared entries. Try the offline model.
                 }
             }
-            if(Neural48.available(c,from,target))return new Plan(c,from,target,Neural48.ID,rows,dict);
+            if(available)return new Plan(c,from,target,Neural48.ID,rows,dict);
             if(Neural48.ID.equals(preference))throw new Failure(Neural48.unavailable(c,from,target));
         }
         if(Offline47.ID.equals(preference)){
@@ -179,6 +207,7 @@ final class Engine46 {
         return new Plan(c,from,target,chosen,rows,dict);
     }
     static ArrayList<String> run(Context c,Plan plan,boolean approved,Consumer<Integer> progress)throws Exception{
+        plan.checkUser(c);
         if(plan.remote()&&!approved)throw new Failure("Требуется подтверждение передачи");
         Translator device=null;
         Offline47.Pair pair=Offline47.ID.equals(plan.engine)?Offline47.load(c,plan.from,plan.to):null;
@@ -192,6 +221,7 @@ final class Engine46 {
             ArrayList<String> out=new ArrayList<>();
             int pos=0;
             for(String raw:plan.rows){
+                plan.checkUser(c);
                 if(Thread.currentThread().isInterrupted())throw new InterruptedException();
                 String result=plan.glossary.exact(raw);
                 if(result==null){
@@ -199,11 +229,12 @@ final class Engine46 {
                     if(pair!=null){
                         Offline47.Result offline=pair.translate(input);
                         plan.literal|=!offline.exact;
-                        plan.spans+=offline.matches;
+                        // Masking a real term counts as a match. Literal ATX46 text does not.
+                        plan.spans+=offline.matches+(input.equals(raw)?0:1);
                         plan.missing+=offline.unknown;
                         result=offline.text;
                     }
-                    else if(Neural48.ID.equals(plan.engine))result=Neural48.translate(c,plan.from,plan.to,input);
+                    else if(Neural48.ID.equals(plan.engine))result=Neural48.translate(c,plan.from,plan.to,input,plan.pairMode,plan.usage);
                     else if(device!=null)result=Tasks.await(device.translate(input),60,TimeUnit.SECONDS);
                     else if(plan.remote()){
                         try{result=Cloud46.translate(c,plan.engine,plan.from,plan.to,input,plan.revision);}
@@ -214,6 +245,7 @@ final class Engine46 {
                     result=plan.glossary.restore(input,result);
                 }
                 if(result.length()>14000)throw new Failure("Слишком длинный ответ");
+                plan.checkUser(c);
                 out.add(result);progress.accept(out.size());
             }
             if(pair!=null&&plan.spans==0&&plan.send.size()==plan.rows.size())
@@ -221,11 +253,16 @@ final class Engine46 {
             return out;
         }finally{if(device!=null)device.close();}
     }
-    static SharedPreferences prefs(Context c){return c.getSharedPreferences("translate46",0);}
+    static SharedPreferences prefs(Context c){return ru.atlas.one.LocalUsers.prefs(c,"translate46");}
     static final class Glossary {
+        private static final Pattern MARKER=Pattern.compile("ATX46(?:[0-9]+ZX)?");
         final LinkedHashMap<String,String> entries=new LinkedHashMap<>();
-        final String key;
-        Glossary(Context c,String from,String to){
+        final String key,owner;
+        private final Map<String,String> corrections;
+        Glossary(Context c,String from,String to){this(c,from,to,false);}
+        Glossary(Context c,String from,String to,boolean includeCorrections){
+            owner=ru.atlas.one.LocalUsers.session(c);
+            corrections=includeCorrections?Corrections496.forPair(c,from,to):Collections.emptyMap();
             key="terms."+from+"."+to;
             try{
                 JSONArray rows=new JSONArray(prefs(c).getString(key,"[]"));
@@ -240,7 +277,10 @@ final class Engine46 {
             for(Map.Entry<String,String> e:entries.entrySet())rows.put(new JSONArray().put(e.getKey()).put(e.getValue()));
             prefs(c).edit().putString(key,rows.toString()).apply();
         }
-        String exact(String raw){return entries.get(raw.trim());}
+        String exact(String raw){
+            String term=entries.get(raw.trim());
+            return term!=null?term:corrections.get(raw);
+        }
         private List<String> terms(){
             List<String> list=new ArrayList<>(entries.keySet());
             list.sort((a,b)->Integer.compare(b.length(),a.length()));return list;
@@ -251,35 +291,41 @@ final class Engine46 {
             StringBuilder exp=new StringBuilder();
             List<String> terms=terms();
             for(String s:terms){if(exp.length()>0)exp.append('|');exp.append(Pattern.quote(s));}
-            Matcher m=Pattern.compile("(?<![\\p{L}\\p{N}])(?:"+exp+")(?![\\p{L}\\p{N}])").matcher(raw);
+            String word="\\p{L}\\p{M}\\p{N}\\p{Pc}\u200C\u200D";
+            String join="'’‐‑-";
+            // Consume and restore the left separator. A lookbehind can miss a surrogate
+            // pair before a hyphen. An apostrophe joins letters but may also quote a term.
+            String before="(^|[^"+word+join+"]|(?:^|[^"+word+"])["+join+"])";
+            String after="(?!["+join+"]?["+word+"])";
+            Matcher m=Pattern.compile(before+"("+exp+")"+after).matcher(raw);
             StringBuffer b=new StringBuffer();
             Matcher links=Offline47.LINK.matcher(raw);
             boolean linked=links.find();
             while(m.find()){
-                while(linked&&links.end()<=m.start())linked=links.find();
+                while(linked&&links.end()<=m.start(2))linked=links.find();
                 if(linked&&links.start()<m.end())continue;
-                m.appendReplacement(b,"ATX46"+terms.indexOf(m.group())+"ZX");
+                m.appendReplacement(b,Matcher.quoteReplacement(m.group(1))+"ATX46"+terms.indexOf(m.group(2))+"ZX");
             }
             m.appendTail(b);
             if(b.length()>9000)throw new Failure("Сократите фрагмент для глоссария");
             return b.toString();
         }
         String restore(String input,String result)throws Failure{
-            if(entries.isEmpty())return result;
-            if(occurrences(input,"ATX46")!=occurrences(result,"ATX46"))
-                throw new Failure("Движок изменил число меток глоссария.");
+            if(!input.contains("ATX46")&&!result.contains("ATX46"))return result;
+            if(!markers(input).equals(markers(result)))
+                throw new Failure("Движок изменил метку глоссария. Разделите фразу или измените правило.");
             int i=0;
             for(String term:terms()){
                 String mark="ATX46"+i+++"ZX";
-                if(occurrences(input,mark)!=occurrences(result,mark))
-                    throw new Failure("Движок изменил метку глоссария. Разделите фразу или измените правило.");
                 result=result.replace(mark,entries.get(term));
             }
             return result;
         }
-        private int occurrences(String text,String token){
-            int n=0;for(int i=0;(i=text.indexOf(token,i))!=-1;i+=token.length())n++;
-            return n;
+        private static Map<String,Integer> markers(String text){
+            Map<String,Integer> counts=new HashMap<>();
+            Matcher m=MARKER.matcher(text);
+            while(m.find())counts.merge(m.group(),1,Integer::sum);
+            return counts;
         }
     }
 }

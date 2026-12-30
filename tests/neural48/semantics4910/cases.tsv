@@ -1,0 +1,155 @@
+id	from	to	input	reference	tags	invariants
+N01	ru	en	Пока я искал зонт, дождь уже закончился.	The rain stopped while I was still looking for my umbrella.	время,действие	Дождь закончился, пока говорящий искал зонт
+N02	en	ru	My son has outgrown his winter boots.	Сын вырос из своих зимних ботинок.	человек,предмет	Зимняя обувь стала мала сыну говорящего
+N03	de	en	Der Briefträger hat das Päckchen bei uns abgegeben, weil nebenan niemand da war.	The postman left the parcel with us because nobody was home next door.	причина,место	Почтальон оставил посылку у нас из-за отсутствия соседей
+N04	en	fr	Please save me a slice of pie for when I get home.	Garde-moi une part de tarte pour mon retour, s’il te plaît.	просьба,время	Говорящий просит оставить ему кусок пирога к возвращению домой
+N05	es	en	A Julia se le cayó un pendiente mientras se peinaba.	One of Julia’s earrings fell off while she was combing her hair.	человек,действие	У Хулии упала одна серьга, пока она причёсывалась
+N06	fr	en	Le pressing ferme plus tôt le samedi que le reste de la semaine.	The dry cleaner’s closes earlier on Saturdays than on other days of the week.	время,сравнение	По субботам химчистка закрывается раньше, чем в остальные дни недели
+N07	en	de	The baby fell asleep halfway through the story.	Das Baby schlief mitten in der Geschichte ein.	время,действие	Малыш заснул в середине рассказа
+N08	en	es	Can we split the bill evenly among the three of us?	¿Podemos dividir la cuenta a partes iguales entre los tres?	количество,просьба	Предложено разделить счёт поровну на троих, включая говорящего
+N09	ru	en	Я перепутала пакеты и принесла домой чужие покупки.	I mixed up the bags and brought someone else’s shopping home.	принадлежность,причина	Говорящая перепутала пакеты и из-за этого принесла домой чужие покупки
+N10	en	ru	The upstairs neighbors are having their bathroom renovated.	У соседей сверху идёт ремонт ванной.	место,действие	В ванной комнате у соседей сверху сейчас делают ремонт
+N11	de	en	Seit dem Umzug finde ich meine Geburtsurkunde nicht mehr.	I haven’t been able to find my birth certificate since the move.	документ,отрицание	С момента переезда говорящий не может найти своё свидетельство о рождении
+N12	en	fr	We ran out of wrapping paper with two presents still to wrap.	Nous avons manqué de papier cadeau alors qu’il restait encore deux cadeaux à emballer.	количество,последовательность	Упаковочная бумага закончилась, когда оставалось завернуть два подарка
+N13	es	en	Si te sobra arroz, guárdalo para la cena.	If you have any rice left over, save it for dinner.	условие,просьба	Если останется рис, его просят сохранить к ужину
+N14	fr	en	J’ai dû faire demi-tour parce que j’avais oublié mes lunettes de soleil.	I had to turn back because I’d forgotten my sunglasses.	причина,предмет	Говорящему пришлось повернуть назад из-за забытых солнцезащитных очков
+N15	en	de	The stain on my shirt came out in the wash.	Der Fleck auf meinem Hemd ist beim Waschen rausgegangen.	результат,предмет	Пятно на рубашке говорящего исчезло при стирке
+N16	en	es	Our dog barks whenever someone rings the doorbell.	Nuestro perro ladra cada vez que alguien toca el timbre.	условие,действие	Наша собака лает каждый раз, когда кто-то звонит в дверь
+D01	ru	en	Я записалась на вечерний курс фотографии.	I signed up for an evening photography course.	учёба,первое лицо,время	Говорящая уже записалась на курс фотографии, занятия вечерние
+D02	ru	en	Ты успел забрать свой пропуск у охранника?	Did you manage to pick up your pass from the security guard?	вопрос,второе лицо,предмет	Вопрос к собеседнику, успел ли он получить свой пропуск у охранника
+D03	ru	en	Давайте обсудим смету после обеда.	Let's discuss the cost estimate after lunch.	предложение,работа,время	Предложение вместе обсудить смету после обеда
+D04	ru	en	Марина попросила меня заменить её на дежурстве.	Marina asked me to cover her shift.	просьба,роли,работа	Марина попросила говорящего подежурить вместо неё, просьба уже прозвучала
+D05	en	ru	My aunt teaches pottery on Saturdays.	Моя тётя преподаёт гончарное дело по субботам.	родство,занятие,периодичность	Тётя говорящего сама обучает гончарному делу, занятия повторяются по субботам
+D06	en	ru	Would Thursday work for our next rehearsal?	Четверг подойдёт для нашей следующей репетиции?	вопрос,планирование,время	Вопрос о том, подходит ли четверг для следующей совместной репетиции, дата ещё не утверждена
+D07	en	ru	He mixed up the labels on the samples.	Он перепутал этикетки на образцах.	работа,предмет,прошедшее время	Мужчина перепутал этикетки на образцах, ошибка уже произошла
+D08	en	ru	Please lend me your stapler for a minute.	Пожалуйста, одолжи мне свой степлер на минуту.	просьба,роли,предмет	Вежливая просьба ненадолго дать говорящему степлер собеседника
+R01	ru	en	Проверь, плотно ли закрыта крышка термоса.	Check that the lid of the thermos is on tight.	поручение,предмет	Проверить, плотно ли закрыта крышка термоса
+R02	en	ru	The drill bit is stuck in the wall.	Сверло застряло в стене.	инструмент,место	В стене застряло именно сверло
+R03	de	en	Die letzte Straßenbahn fährt in zwölf Minuten ab.	The last tram leaves in twelve minutes.	путешествие,время	Последний трамвай отправляется через 12 минут
+R04	en	fr	Charge both radios before the hike.	Recharge les deux radios avant la randonnée.	устройство,время	До похода зарядить оба радиоустройства
+R05	es	en	El billete de vuelta incluye una maleta de 15 kg.	The return ticket includes one 15 kg suitcase.	путешествие,масса	В обратный билет включён один чемодан массой 15 кг
+R06	fr	en	Range les pinces dans la boîte à outils du garage.	Put the pliers away in the toolbox in the garage.	инструмент,место	Положить клещи или плоскогубцы в ящик для инструментов в гараже
+R07	en	de	Please turn down the heating in the guest room.	Bitte dreh die Heizung im Gästezimmer herunter.	поручение,устройство	Убавить отопление в комнате для гостей, не отключать полностью
+R08	en	es	We need 2 liters of fuel for the camping stove.	Necesitamos 2 litros de combustible para el hornillo de camping.	объём,предмет	Нам необходимо 2 литра горючего для походной плитки
+R09	ru	en	Накачай переднюю шину до 2,4 бара.	Inflate the front tire to 2.4 bar.	давление,поручение	Переднюю шину накачать до давления 2,4 бара
+R10	en	ru	Our train skips the first two stops on weekdays.	По будням наш поезд не останавливается на первых двух станциях.	путешествие,ограничение	В будние дни наш поезд не останавливается на первых двух остановках
+R11	de	en	Zieh die Schraube am linken Türgriff nach.	Tighten the screw on the left door handle.	поручение,предмет	Подтянуть винт на левой дверной ручке
+R12	en	fr	The shared taxi drops us off across from the pier.	Le taxi collectif nous dépose en face de l’embarcadère.	путешествие,место	Маршрутное или коллективное такси высаживает нас напротив причала
+R13	es	en	No tapes la salida de aire del secador.	Don’t block the hair dryer’s air outlet.	отрицание,устройство	Запрещено закрывать выход воздуха у фена или сушилки
+R14	fr	en	Tu peux emprunter ma rallonge, mais pas mon chargeur.	You can borrow my extension cord, but not my charger.	роль,отрицание	Собеседнику разрешено взять у говорящего удлинитель, но запрещено брать зарядное устройство
+R15	en	de	The narrowest part of the tunnel is 3.2 meters high.	An der engsten Stelle ist der Tunnel 3,2 Meter hoch.	длина,путешествие	На самом узком участке тоннеля именно высота равна 3,2 метра
+R16	en	es	Could you give my suitcase a quick wipe?	¿Podrías pasarle un paño a mi maleta un momento?	поручение,предмет	Просьба быстро протереть чемодан говорящего
+B01	ru	en	Вера одолжила соседу свой пылесос.	Vera lent her vacuum cleaner to her neighbor.	роль,предмет	Вера даёт взаймы свой пылесос, сосед получает
+B02	en	ru	The nurse handed the visitor a blanket.	Медсестра передала посетителю одеяло.	роль,предмет	Медработник передаёт одеяло посетителю
+B03	de	en	Die Köchin gab dem Gärtner das Messer zurück.	The cook gave the knife back to the gardener.	роль,предмет	Повар возвращает садовнику нож
+B04	en	fr	The baker sold the last loaf to my uncle.	Le boulanger a vendu le dernier pain à mon oncle.	роль,человек	Пекарь продал последнюю буханку моему дяде
+B05	es	en	La jueza llamó a la hermana del acusado.	The judge called the defendant’s sister.	человек,роль	Судья вызывает сестру обвиняемого
+B06	ru	en	Мы успели забрать только 3 из 8 коробок.	We only managed to pick up 3 of the 8 boxes.	количество,ограничение	Забрать успели лишь 3 коробки из 8
+B07	en	ru	Eight hikers shared two tents.	Восемь туристов разместились в двух палатках.	количество,роль	Восемь пеших туристов делят две палатки
+B08	fr	en	Le bus part à 18 h 40, même le dimanche.	The bus leaves at 6:40 p.m., even on Sundays.	время,условие	Автобус отправляется в 18:40 и по воскресеньям тоже
+B09	en	de	The parcel weighs just under 6 kg.	Das Paket wiegt knapp 6 kg.	количество,ограничение	Вес посылки чуть меньше 6 кг
+B10	ru	en	Коля ещё не вернул мне ключи от мастерской.	Kolya still hasn’t returned my workshop keys.	отрицание,предмет	Коля пока не вернул мне ключи от мастерской
+B11	en	ru	Neither of the twins eats fish.	Никто из близнецов не ест рыбу.	отрицание,человек	Оба близнеца не едят рыбу
+B12	en	es	Please leave the spare key under the blue flowerpot.	Por favor, deja la llave de repuesto debajo de la maceta azul.	предмет,место	Запасной ключ оставить под синим цветочным горшком
+B13	ru	en	Последнюю экскурсию перенесли с 14:20 на 16:10.	The last tour was moved from 2:20 p.m. to 4:10 p.m.	время,направление	Последняя экскурсия была в 14:20, новое время 16:10
+B14	en	ru	The ferry won't leave before 19:35.	Паром отправится не раньше 19:35.	время,отрицание	Паром может отправиться начиная с 19:35, но не раньше
+B15	de	en	Das Museum ist nur montags geschlossen.	The museum is closed only on Mondays.	условие,ограничение	Музей закрыт исключительно по понедельникам
+B16	en	fr	I haven't seen my niece since April.	Je n’ai pas vu ma nièce depuis avril.	отрицание,человек	С апреля я не видел племянницу
+B17	es	en	Compramos 4 botellas de medio litro cada una.	We bought 4 half-liter bottles.	количество,единица	Куплены 4 бутылки по пол-литра
+B18	ru	en	Не буди дедушку, пока не придёт врач.	Don’t wake Grandpa until the doctor arrives.	отрицание,время	Дедушку нельзя будить до прихода врача
+B19	en	ru	The boy in the red scarf is my nephew.	Мальчик в красном шарфе — мой племянник.	человек,предмет	Мальчик в красном шарфе приходится мне племянником
+B20	fr	en	Paul a prêté son vélo à la fille de Léa.	Paul lent his bicycle to Léa’s daughter.	роль,человек	Поль даёт напрокат или одалживает свой велосипед дочери Леа
+B21	en	de	Don't unplug the freezer during the night.	Zieh nachts nicht den Stecker der Gefriertruhe.	отрицание,предмет	Ночью морозильник нельзя отключать от сети
+B22	ru	en	Кот спрятался между диваном и книжным шкафом.	The cat hid between the sofa and the bookcase.	место,предмет	Кот спрятался между диваном и шкафом для книг
+B23	en	ru	We need at least 12 chairs by noon.	К полудню нам нужно не менее 12 стульев.	количество,время	Минимум 12 стульев нужны к полудню
+B24	en	es	The school gate closes at a quarter past eight.	La puerta de la escuela se cierra a las ocho y cuarto.	время,предмет	Ворота школы закрывают в 8:15
+B25	ru	en	В коробке осталась одна перчатка без пары.	One unpaired glove was left in the box.	количество,предмет	В коробке осталась одна перчатка, пары к ней нет
+B26	en	ru	The plumber fixed the sink but left the tap leaking.	Сантехник починил раковину, но кран так и остался течь.	действие,предмет	Раковина исправлена сантехником, кран всё ещё течёт
+B27	de	en	Wir haben den Zug um drei Minuten verpasst.	We missed the train by three minutes.	время,действие	Мы опоздали на поезд на три минуты
+B28	en	fr	Keep both receipts until the end of June.	Conservez les deux reçus jusqu’à la fin du mois de juin.	время,количество	Сохранить оба чека до конца июня
+B29	es	en	Mi abuela todavía no sabe que llegamos ayer.	My grandmother still doesn’t know we arrived yesterday.	отрицание,время	Бабушка пока не знает о нашем вчерашнем приезде
+B30	ru	en	Брат проводил меня до остановки, а потом ушёл домой.	My brother walked me to the bus stop and then went home.	роль,направление	Брат сопровождал меня до остановки, затем брат ушёл домой
+B31	en	ru	The dog knocked over a glass of milk.	Собака опрокинула стакан молока.	действие,предмет	Собака опрокинула стакан с молоком
+B32	fr	en	Nous avons payé 27 euros de moins que prévu.	We paid 27 euros less than expected.	количество,направление	Мы заплатили на 27 евро меньше ожидаемого
+B33	en	de	The teacher asked the parents to wait outside.	Die Lehrkraft bat die Eltern, draußen zu warten.	роль,место	Учитель просит родителей ждать снаружи
+B34	ru	en	Отсюда до маяка осталось полтора километра.	There’s a kilometer and a half left to go from here to the lighthouse.	количество,единица	Оставшееся расстояние отсюда до маяка равно 1,5 км
+B35	en	ru	She stopped taking the lift after the accident.	После аварии она перестала пользоваться лифтом.	действие,время	После происшествия она больше не ездит на лифте
+B36	en	es	Only the younger sister knows the password.	Solo la hermana menor sabe la contraseña.	ограничение,человек	Пароль известен только младшей сестре
+H01	ru	en	Для этой полки нужна доска длиной два с половиной метра.	We need a board two and a half meters long for this shelf.	длина,предмет	Для полки нужна доска, длина доски 2,5 м
+H02	en	ru	The bag of flour weighs five pounds.	Пакет муки весит пять фунтов.	масса,предмет	Масса пакета с мукой составляет пять фунтов
+H03	de	en	Bitte häng das nasse Handtuch über die Stuhllehne.	Please hang the wet towel over the back of the chair.	предмет,место	Мокрое полотенце просят повесить на спинку стула
+H04	en	fr	Add 75 ml of cold water to the bowl.	Ajoutez 75 ml d’eau froide dans le bol.	объём,предмет	В миску требуется добавить 75 мл холодной воды
+H05	es	en	Mi hermana cerró la llave del gas antes de salir.	My sister turned off the gas before leaving.	действие,роль	Сестра перекрыла газ перед уходом
+H06	ru	en	Лена вылила пол-литра воды из вазы.	Lena poured half a liter of water out of the vase.	объём,направление	Лена вылила 0,5 л воды из вазы, а не в неё
+H07	en	ru	The spare sheets are in the bottom drawer.	Запасные простыни лежат в нижнем ящике.	предмет,место	Запасные простыни находятся в нижнем выдвижном ящике
+H08	en	de	The washing machine is sixty centimeters wide.	Die Waschmaschine ist sechzig Zentimeter breit.	длина,предмет	Ширина стиральной машины составляет 60 см
+H09	ru	en	Бабушка оставила утюг на подоконнике.	Grandma left the iron on the windowsill.	предмет,место	Бабушка оставила утюг на подоконнике
+H10	en	ru	Move the armchair six inches away from the wall.	Отодвиньте кресло от стены на шесть дюймов.	длина,направление	Кресло нужно отодвинуть от стены на 6 дюймов
+H11	fr	en	Le jardinier a utilisé trois kilos de terreau.	The gardener used three kilograms of potting soil.	масса,предмет	Садовник использовал 3 кг почвенной смеси для растений
+H12	en	es	The mop is behind the kitchen door.	La fregona está detrás de la puerta de la cocina.	предмет,место	Швабра находится за дверью кухни
+H13	ru	en	Тётя отдала племяннику старую кофемолку.	The aunt gave her nephew the old coffee grinder.	роль,предмет	Тётя передала старую кофемолку племяннику
+H14	en	ru	Set the oven to 180 °C.	Установите температуру духовки на 180 °C.	температура,предмет	Духовку нужно установить на 180 градусов Цельсия
+V01	en	ru	My daughter has outgrown her school shoes.	Дочери стали малы школьные туфли.	обувь	Стали малы
+V02	en	ru	Would Monday work for the meeting?	Понедельник подойдёт для встречи?	время	Подходит ли день
+V03	ru	en	Когда я вернулся, дождь уже закончился.	By the time I got back, the rain had stopped.	погода	Дождь
+V04	ru	en	Завтра мы утвердим смету на ремонт.	We will approve the repair estimate tomorrow.	деньги	Одна смета
+V05	fr	en	Je dois récupérer mon manteau au pressing.	I have to pick up my coat at the dry cleaner's.	место	Химчистка
+V06	en	es	Let's split the cost equally between us.	Dividamos el coste a partes iguales.	доли	Поровну
+V07	en	es	Someone rang the doorbell twice.	Alguien tocó el timbre dos veces.	звук	Дверной звонок
+V08	de	en	Der Kurier hat den Brief bei uns abgegeben.	The courier left the letter with us.	предмет	У нас
+V09	en	de	Turn down the heating in the kitchen.	Dreh die Heizung in der Küche herunter.	отопление	Снизить нагрев
+V10	en	de	Turn off the heating in the kitchen.	Schalte die Heizung in der Küche aus.	отопление	Отключить
+V11	de	en	Ziehen Sie die Schrauben am Tischbein nach.	Tighten the screws on the table leg.	инструменты	Подтянуть
+V12	de	en	Zieh die Schraube aus dem Holz.	Pull the screw out of the wood.	инструменты	Вытащить
+V13	es	en	No tapes la entrada de aire.	Do not cover the air inlet.	воздух	Не закрывай
+V14	fr	en	Donne-moi les pinces à linge.	Give me the clothespins.	предмет	Прищепки
+V15	fr	en	Le mécanicien a pris les pinces dans la boîte à outils.	The mechanic took the pliers from the toolbox.	инструменты	Клещи
+V16	ru	en	Ты успела забрать ключ у охранника?	Did you manage to pick up the key from the security guard?	ключ	Успела ли получить ключ у охранника
+T01	ru	en	Мы с мужем по очереди забираем сына из садика.	My husband and I take turns picking up our son from kindergarten.	роль,очерёдность	Говорящая и её муж забирают сына из детского сада по очереди
+T02	en	ru	Could you pick up some stamps on your way back?	Можешь купить несколько марок на обратном пути?	поручение,предмет	Просьба приобрести почтовые марки по пути обратно
+T03	de	en	Ich habe den Wecker auf halb sieben gestellt.	I set the alarm for six thirty.	время,устройство	Говорящий поставил будильник на половину седьмого, то есть на 6:30
+T04	en	fr	My phone has been on silent all morning.	Mon téléphone est en mode silencieux depuis ce matin.	устройство,длительность	На телефоне говорящего всё утро был включён беззвучный режим
+T05	es	en	¿Te importa si me siento junto a la ventana?	Do you mind if I sit by the window?	вопрос,место	Говорящий спрашивает, не возражает ли собеседник против того, чтобы говорящий сел у окна
+T06	fr	en	Il manque une pièce à ce puzzle.	This puzzle is missing a piece.	количество,предмет	В этом пазле не хватает одной детали
+T07	en	de	I can’t make it to the picnic unless someone gives me a ride.	Ich kann nur zum Picknick kommen, wenn mich jemand mitnimmt.	условие,отрицание	Рассказывающий сможет попасть на пикник, только если его кто-нибудь подвезёт
+T08	en	es	The lifeguard asked us to stay close to shore.	El socorrista nos pidió que nos quedáramos cerca de la orilla.	роль,место	Спасатель попросил нас держаться близко к берегу
+T09	ru	en	У тебя найдётся мелочь для кофейного автомата?	Do you have any change for the coffee machine?	вопрос,предмет	У собеседника спрашивают, нет ли мелких денег для автомата с кофе
+T10	en	ru	I’d rather walk than wait another twenty minutes.	Я лучше пойду пешком, чем буду ждать ещё двадцать минут.	выбор,длительность	Говорящий предпочитает идти пешком вместо ожидания ещё 20 минут
+T11	ru	en	Проверь срок годности йогурта, пока мы в магазине.	Check the expiration date on the yogurt while we’re still in the store.	поручение,время	Просьба проверить срок годности йогурта до выхода из магазина
+T12	en	ru	My backpack has a hidden pocket for valuables.	В моём рюкзаке есть потайной карман для ценных вещей.	предмет,назначение	В рюкзаке говорящего имеется скрытый карман для ценностей
+T13	de	en	Beim Bäcker war die Schlange heute doppelt so lang wie sonst.	The line at the bakery was twice as long as usual today.	сравнение,количество	Сегодня очередь в булочной была вдвое длиннее обычной
+T14	en	fr	The tickets sold out before I could call you.	Tous les billets ont été vendus avant que je puisse t’appeler.	время,результат	Все билеты раскупили до того, как говорящий успел позвонить собеседнику
+T15	es	en	No me cobres el café, que ya lo pagó Ana.	Don’t charge me for the coffee. Ana has already paid for it.	отрицание,роль	Говорящий просит не брать с него деньги за кофе, поскольку Ана уже заплатила
+T16	fr	en	La prochaine fois, préviens-moi au moins la veille.	Next time, let me know at least a day in advance.	поручение,время	В следующий раз просят предупредить заранее, самое позднее накануне
+T17	en	de	Could you keep an eye on my bike for a minute?	Könntest du kurz auf mein Fahrrad aufpassen?	поручение,предмет	Собеседника просят ненадолго присмотреть за велосипедом говорящего
+T18	en	es	We usually get our drinking water from a nearby spring.	Normalmente recogemos agua potable de un manantial cercano.	источник,частота	Обычно питьевую воду мы берём из расположенного рядом родника
+T19	ru	en	Мама никак не привыкнет к новым очкам.	Mom still can’t get used to her new glasses.	отрицание,человек	Мама до сих пор не может привыкнуть к новым очкам
+T20	en	ru	How much paint do we need for a room this size?	Сколько краски нам понадобится для комнаты такого размера?	вопрос,количество	Спрашивают о необходимом количестве краски для комнаты данного размера
+T21	ru	en	Я простояла в пробке почти час из-за ремонта моста.	I was stuck in traffic for almost an hour because of repairs to the bridge.	причина,длительность	Говорящая почти час провела в дорожной пробке из-за ремонта моста
+T22	en	ru	The cat won’t touch its food if I mix in the medicine.	Кошка не притронется к еде, если я подмешаю в неё лекарство.	условие,отрицание	Кошка отказывается есть корм, если говорящий добавляет в него лекарство
+T23	ru	en	Не забудь приложить к письму скан договора.	Don’t forget to attach a scan of the contract to the email.	поручение,документ	Напоминание приложить скан договора к письму
+T24	en	ru	I can hear the music through the wall even with earplugs in.	Я слышу музыку сквозь стену даже в берушах.	восприятие,условие	Говорящий слышит музыку через стену даже при использовании берушей
+F01	ru	en	Заодно узнай, входит ли завтрак в стоимость проживания.	While you’re at it, find out if breakfast is included in the room rate.	просьба,стоимость	Попутно просят выяснить, включён ли завтрак в плату за проживание
+F02	en	ru	The peaches are still too hard to eat.	Персики пока ещё слишком твёрдые, чтобы их есть.	состояние,ограничение	Персики ещё нельзя нормально есть из-за их твёрдости
+F03	de	en	Der neue Schal kratzt mich am Hals.	The new scarf makes my neck itch.	ощущение,предмет	Новый шарф колет или раздражает шею говорящего
+F04	en	fr	I’ll text you as soon as we land.	Je t’enverrai un message dès qu’on aura atterri.	действие,время	Говорящий отправит собеседнику сообщение сразу после того, как они приземлятся
+F05	es	en	Se me ha quemado la tostada por un lado.	I’ve burnt my toast on one side.	результат,место	У говорящего с одной стороны подгорел тост
+F06	fr	en	On se retrouve à l’entrée principale ou devant les caisses ?	Shall we meet at the main entrance or in front of the checkouts?	выбор,место	Предлагают выбрать место встречи между главным входом и зоной перед кассами
+F07	en	de	I’d like to exchange this sweater for a smaller size.	Ich möchte diesen Pullover gegen einen kleineren umtauschen.	покупка,размер	Говорящий хочет обменять этот свитер на такой же меньшего размера
+F08	en	es	We’re expecting guests, so set two extra places at the table.	Esperamos invitados, así que pon dos cubiertos más en la mesa.	количество,поручение	Ждут гостей и просят накрыть на два дополнительных места за столом
+F09	ru	en	Ласточки опять свили гнездо на нашем балконе.	The swallows have built a nest on our balcony again.	место,повтор	Ласточки снова построили гнездо на нашем балконе
+F10	en	ru	My hair takes ages to dry in this weather.	В такую погоду мои волосы сохнут целую вечность.	длительность,условие	В такую погоду волосы говорящего сохнут очень долго
+F11	ru	en	Я испеку торт, а ты займись украшением зала.	I’ll bake the cake and you take care of decorating the hall.	роль,поручение	Говорящий испечёт торт, собеседнику поручает украсить зал
+F12	en	ru	How long does it take to get a library card?	Сколько времени занимает оформление читательского билета?	вопрос,длительность	Спрашивают о времени получения читательского билета
+F13	de	en	An der nächsten Ampel müssen wir links abbiegen.	We need to turn left at the next traffic light.	место,направление	Нам необходимо повернуть налево у следующего светофора
+F14	en	fr	We can fit three more people on this bench.	On peut encore faire asseoir trois personnes sur ce banc.	количество,возможность	На этой скамейке есть место ещё для трёх человек
+F15	es	en	Perdone, creo que me he equivocado de número.	Sorry, I think I’ve dialed the wrong number.	извинение,предположение	Говорящий извиняется и предполагает, что ошибся номером телефона
+F16	fr	en	Ces fleurs tiennent une semaine sans eau.	These flowers last a week without water.	длительность,условие	Эти цветы могут продержаться неделю без воды
+F17	en	de	Is it safe for children to drink the tap water here?	Können Kinder hier bedenkenlos Leitungswasser trinken?	вопрос,безопасность	Спрашивают, безопасно ли детям пить местную водопроводную воду
+F18	en	es	The puppy chewed through my shoelaces.	El cachorro me rompió los cordones de los zapatos a mordiscos.	действие,результат	Щенок перегрыз шнурки на обуви говорящего
+F19	ru	en	Подвинься чуть-чуть, я тоже хочу попасть в кадр.	Move over a little. I want to be in the picture too.	поручение,цель	Просят немного подвинуться, чтобы говорящий тоже попал в кадр
+F20	en	ru	I lose track of time whenever I draw.	Когда я рисую, я перестаю замечать, как идёт время.	ощущение,частота	Во время рисования говорящий каждый раз теряет ощущение времени
+F21	ru	en	Осторожно, на крыльце скользко после дождя.	Watch out, the porch is slippery after the rain.	предупреждение,место	Предупреждают о скользком крыльце после дождя
+F22	en	ru	I wish the local pool stayed open later.	Жаль, что местный бассейн так рано закрывается.	желание,время	Говорящему хотелось бы, чтобы местный бассейн работал дольше по вечерам
+F23	ru	en	Помоги мне завязать галстук, я уже опаздываю.	Help me tie my tie. I’m already running late.	поручение,причина	Говорящий уже опаздывает и просит помочь ему завязать галстук
+F24	en	ru	I thought you were kidding about moving to Canada.	Я думал, ты шутишь насчёт переезда в Канаду.	предположение,направление	Говорящий раньше считал, что собеседник шутит о переезде в Канаду

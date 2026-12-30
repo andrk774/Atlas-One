@@ -1,0 +1,31 @@
+id	code	en	local	credit
+1	ru	The kitchen window won't stay open.	Окно на кухне само закрывается.	Atlas QA 0.49.6 · контрольный набор · дом
+2	ru	I found a button in the washing machine.	В стиральной машине нашлась пуговица.	Atlas QA 0.49.6 · контрольный набор · дом
+3	ru	Please peel the carrots and cut them into thin strips.	Пожалуйста, почистите морковь и нарежьте её тонкой соломкой.	Atlas QA 0.49.6 · контрольный набор · дом
+4	ru	Something smells burnt in here.	Здесь пахнет горелым.	Atlas QA 0.49.6 · контрольный набор · дом
+5	ru	Where do you keep the spare light bulbs?	Где вы храните запасные лампочки?	Atlas QA 0.49.6 · контрольный набор · дом
+6	ru	Could you hold the ladder while I hang this picture?	Придержишь лестницу, пока я вешаю эту картину?	Atlas QA 0.49.6 · контрольный набор · поручения
+7	ru	Make sure the dog doesn't get out.	Проследи, чтобы собака не выбежала.	Atlas QA 0.49.6 · контрольный набор · поручения
+8	ru	Please put the chairs back where they were.	Пожалуйста, поставьте стулья на место.	Atlas QA 0.49.6 · контрольный набор · поручения
+9	ru	Leave enough room for a wheelchair.	Оставьте достаточно места для инвалидной коляски.	Atlas QA 0.49.6 · контрольный набор · поручения
+10	ru	We need to weigh the flour before adding it to the bowl.	Нужно взвесить муку, прежде чем высыпать её в миску.	Atlas QA 0.49.6 · контрольный набор · поручения
+11	ru	The rehearsal went on until half past nine.	Репетиция продолжалась до половины десятого.	Atlas QA 0.49.6 · контрольный набор · время
+12	ru	The gates open an hour before the match.	Ворота открывают за час до матча.	Atlas QA 0.49.6 · контрольный набор · время
+13	ru	The deadline has been extended by two days.	Срок продлили на два дня.	Atlas QA 0.49.6 · контрольный набор · время
+14	ru	It's been a week since I last saw her.	Я в последний раз видел её неделю назад.	Atlas QA 0.49.6 · контрольный набор · время
+15	ru	We landed at 06:40, twenty minutes early.	Мы приземлились в 06:40, на двадцать минут раньше срока.	Atlas QA 0.49.6 · контрольный набор · время
+16	ru	You don't have to answer every question.	Необязательно отвечать на все вопросы.	Atlas QA 0.49.6 · контрольный набор · отрицание
+17	ru	None of the shops nearby sell stamps.	Ни в одном из ближайших магазинов не продают марки.	Atlas QA 0.49.6 · контрольный набор · отрицание
+18	ru	I haven't heard from my cousin since March.	С марта от моего двоюродного брата нет вестей.	Atlas QA 0.49.6 · контрольный набор · отрицание
+19	ru	He never goes out without his umbrella.	Он никогда не выходит из дома без зонта.	Atlas QA 0.49.6 · контрольный набор · отрицание
+20	ru	No one else knows the combination to the safe.	Больше никто не знает код от сейфа.	Atlas QA 0.49.6 · контрольный набор · отрицание
+21	ru	The leaves are starting to turn yellow.	Листья начинают желтеть.	Atlas QA 0.49.6 · контрольный набор · контекст
+22	ru	The train is due to arrive on time.	Поезд должен прибыть вовремя.	Atlas QA 0.49.6 · контрольный набор · контекст
+23	ru	Her glasses fogged up as soon as she came inside.	Как только она вошла, у неё запотели очки.	Atlas QA 0.49.6 · контрольный набор · контекст
+24	ru	We need a bigger pot for this plant.	Для этого растения нам нужен горшок побольше.	Atlas QA 0.49.6 · контрольный набор · контекст
+25	ru	The patient is in stable condition.	Состояние пациента стабильное.	Atlas QA 0.49.6 · контрольный набор · контекст
+26	ru	I didn't mean to interrupt you.	Я не хотел вас перебивать.	Atlas QA 0.49.6 · контрольный набор · разговор
+27	ru	What did you end up buying for your dad?	Что ты в итоге купила папе?	Atlas QA 0.49.6 · контрольный набор · разговор
+28	ru	We took turns driving on the way back.	На обратном пути мы по очереди садились за руль.	Atlas QA 0.49.6 · контрольный набор · разговор
+29	ru	Would you rather sit in the shade?	Может, лучше сядем в тени?	Atlas QA 0.49.6 · контрольный набор · разговор
+30	ru	I must have left my headphones at the gym.	Должно быть, я оставил наушники в спортзале.	Atlas QA 0.49.6 · контрольный набор · разговор

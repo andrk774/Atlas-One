@@ -75,7 +75,7 @@ public final class SourceLinks {
     }
     static void fingerprint(Activity host,String id,Uri source,String original){
         Context app=host.getApplicationContext();
-        SharedPreferences cards=app.getSharedPreferences("data.fraza",0);
+        SharedPreferences cards=ru.atlas.one.LocalUsers.prefs(host,"data.fraza");
         ru.tools.StudioUI.submit(host,()->{
             try{
                 String digest=hash(app.getContentResolver().openInputStream(source));
@@ -105,7 +105,7 @@ public final class SourceLinks {
     public static SourceLinks prepare(Context context,String old,boolean book,Uri next)throws Exception{
         if(!old.startsWith("content://")||!"content".equals(next.getScheme()))
             throw new IOException("Выберите файл через системное меню.");
-        SharedPreferences cards=context.getSharedPreferences("data.fraza",0);
+        SharedPreferences cards=ru.atlas.one.LocalUsers.prefs(context,"data.fraza");
         SourceLinks change=new SourceLinks(old,next,book,linked(cards,old,book));
         if(change.count==0)throw new IOException("Нет связанных карточек во «Фразе».");
         ContentResolver resolver=context.getContentResolver();
@@ -145,7 +145,7 @@ public final class SourceLinks {
     }
     private static IOException mismatch(){return new IOException("Источник не совпадает. Карточки не изменены.");}
     boolean apply(Context context){
-        SharedPreferences cards=context.getSharedPreferences("data.fraza",0);
+        SharedPreferences cards=ru.atlas.one.LocalUsers.prefs(context,"data.fraza");
         if(!before.equals(linked(cards,old,book)))return false;
         SharedPreferences.Editor editor=cards.edit();
         for(Map.Entry<String,String> entry:after.entrySet())editor.putString(entry.getKey(),entry.getValue());

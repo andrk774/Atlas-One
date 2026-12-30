@@ -30,7 +30,13 @@ public class Neural48Test {
         int count=0,extra=0,added=0,lab=0;
         for(Neural48.Language language:rows.values()){
             if(!language.supported())continue;
-            if(language.isMad()){
+            if(language.klingon()){
+                assertEquals("tlh.atlas48",Neural48.filename(language.index(false)));
+                assertEquals(256001,n.id(language.nativeTag()));
+            }else if(language.meitei()){
+                assertEquals("mni_Beng",language.nativeTag());
+                assertEquals(0,language.index(true));
+            }else if(language.isMad()){
                 assertTrue(language.code,mad.id(language.prefix(false))>0);
                 assertEquals("en",language.prefix(true));lab++;
             }else if(language.isOpus()){
@@ -48,17 +54,35 @@ public class Neural48Test {
                 assertTrue(language.code,n.id(language.tag)>=256001);count++;
             }
         }
-        assertEquals(177,count);assertEquals(13,extra);assertEquals(10,added);assertEquals(Neural48.hasMad(app)?6:0,lab);
+        assertEquals(177,count);assertEquals(13,extra);assertEquals(10,added);assertEquals(Neural48.hasMad(app)?10:0,lab);
         assertFalse(Neural48.route(rows.get("en-US"),rows.get("en-GB")));
-        assertFalse(Neural48.route(rows.get("ru"),rows.get("tlh-Latn")));
+        assertEquals(Neural48.hasKlingon(app),Neural48.route(rows.get("ru"),rows.get("tlh-Latn")));
         assertFalse(Neural48.route(rows.get("ru"),rows.get("mn-Mong")));
         assertTrue(Neural48.route(rows.get("ru"),rows.get("la")));
         assertTrue(Neural48.label("en","gaa").contains("OPUS"));
         assertFalse(Neural48.label("en","crs").contains("через"));
         assertTrue(Neural48.label("bik","ru").contains("через"));
-        assertFalse(Neural48.route(rows.get("en"),rows.get("tlh-Piqd")));
+        assertEquals(Neural48.hasKlingon(app),Neural48.route(rows.get("en"),rows.get("tlh-Piqd")));
+        assertTrue(Neural48.sameWritingPair(rows.get("mni"),rows.get("mni-Mtei")));
+        assertTrue(Neural48.label("mni","mni-Mtei").startsWith("Смена письменности"));
+        assertFalse(Neural48.label("mni-Mtei","ru").contains("английский"));
         assertEquals(Neural48.hasMad(app),Neural48.route(rows.get("en"),rows.get("haw")));
+        assertFalse(Neural48.route(rows.get("hmn"),rows.get("mww")));
         assertTrue(Neural48.route(rows.get("zh-Hant"),rows.get("zh-Hans")));
+    }
+    @Test public void guardHmongNameAndDedicatedWeights(){
+        Neural48.Language h=new Neural48.Language(new String[]{"mww","~hmn","experimental",""});
+        assertEquals("I'm learning to speak Hmong.",h.checkPivot("Kuv tab tom kawm hais lus Hmoob.","I'm learning to speak Khmer."));
+        assertEquals("Khmer and Hmong",h.checkPivot("lus Khab Meem thiab lus Hmoob","Khmer and Hmong"));
+        assertEquals("Khmer",h.checkPivot("Khmer, lus Hmoob","Khmer"));
+        assertEquals("Khmer",h.checkPivot("https://host/lus Hmoob","Khmer"));
+        Neural48.Language a=new Neural48.Language(new String[]{"tlh-Latn","!tlh_Latn","experimental",""});
+        Neural48.Language b=new Neural48.Language(new String[]{"tlh-Piqd","!tlh_Piqd","experimental",""});
+        assertEquals("tlh.atlas48",Neural48.filename(a.index(false)));
+        assertEquals("tlh.atlas48",Neural48.filename(b.index(true)));
+        assertEquals("nmt.atlas48",Neural48.filename(0));
+        assertTrue(Neural48.sameWritingPair(a,b));
+        assertEquals("paq vIneH.",b.input(b.output("paq vIneH.")));
     }
     @Test public void rejectCopiesAndRepetitions(){
         assertTrue(Inference48.unreliable("The children are reading a book.","1. The children are reading a book."));

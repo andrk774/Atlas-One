@@ -73,7 +73,7 @@ final class Library {
         return !c.getSharedPreferences(profile(c),0).contains("pin");
     }
     static boolean shared(Context c,String source){return settings(c).getBoolean("publish."+source,false);}
-    static SharedPreferences cards(Context c){return c.getSharedPreferences("data.fraza",0);}
+    static SharedPreferences cards(Context c){return ru.atlas.one.LocalUsers.prefs(c,"data.fraza");}
     static SharedPreferences data(Context c){return c.getSharedPreferences("data.reader",0);}
     static String title(Context c,Uri u){
         try(Cursor cur=c.getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){

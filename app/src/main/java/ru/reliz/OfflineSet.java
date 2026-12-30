@@ -36,11 +36,19 @@ final class OfflineSet {
     private void choose(){
         selected.clear();
         List<JSONObject> rows=new ArrayList<>();List<String> names=new ArrayList<>();
-        for(String key:prefs.getAll().keySet())if(key.startsWith("apk."))try{
-            JSONObject row=new JSONObject(prefs.getString(key,""));
+        // apk.rule.*, apk.pin.* and apk.floor.* are subscription settings, not cache entries.
+        for(Map.Entry<String,?> entry:prefs.getAll().entrySet())try{
+            String key=entry.getKey();
+            if(!key.startsWith("apk.")||!(entry.getValue() instanceof String))continue;
+            String id=key.substring(4);
+            if(!id.matches("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"))continue;
+            JSONObject row=new JSONObject((String)entry.getValue());
+            if(!id.equals(row.optString("id")))continue;
             File apk=file(row);
             if(!apk.isFile()||System.currentTimeMillis()-apk.lastModified()>Assets.TTL){prefs.edit().remove(key).apply();continue;}
-            rows.add(row);names.add(row.getString("name")+" • "+row.getString("version"));
+            String title=row.getString("name")+" • "+row.getString("version");
+            if(!row.optString("sha256").matches("(?i)[a-f0-9]{64}"))continue;
+            rows.add(row);names.add(title);
         }catch(JSONException ignored){}
         if(rows.isEmpty()){host.say("Сначала загрузите APK с постоянными адресами");return;}
         boolean[] checked=new boolean[rows.size()];
@@ -86,6 +94,7 @@ final class OfflineSet {
     private int verify(String raw)throws Exception{
         if(raw.isEmpty())throw new IOException("Сначала создайте набор");
         JSONArray index=new JSONArray(raw);
+        if(index.length()==0)throw new IOException("В наборе нет APK для проверки");
         for(int i=0;i<index.length();i++){
             JSONObject entry=index.getJSONObject(i);MessageDigest hash=MessageDigest.getInstance("SHA-256");
             try(InputStream in=resolver.openInputStream(Uri.parse(entry.getString("uri")))){

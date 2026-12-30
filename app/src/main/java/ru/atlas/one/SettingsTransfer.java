@@ -165,7 +165,7 @@ public final class SettingsTransfer extends SheetPage {
         for(String name:new String[]{HOME,RULES}){
             if(!(name.equals(HOME)?home:rules))continue;
             JSONObject data=new JSONObject();
-            for(Map.Entry<String,?> entry:c.getSharedPreferences(name,0).getAll().entrySet()){
+            for(Map.Entry<String,?> entry:LocalUsers.prefs(c,name).getAll().entrySet()){
                 String k=entry.getKey();
                 if(name.equals(HOME)?desktopKey(k):k.matches(Sequences.KEY))data.put(k,entry.getValue());
             }
@@ -251,7 +251,7 @@ public final class SettingsTransfer extends SheetPage {
         for(String name:new String[]{HOME,RULES}){
             boolean desktop=HOME.equals(name);
             if(!(desktop?home:rules)||!root.has(name))continue;
-            SharedPreferences db=c.getSharedPreferences(name,0);
+            SharedPreferences db=LocalUsers.prefs(c,name);
             SharedPreferences.Editor edit=db.edit();if(desktop)LayoutProfiles.clear(edit);JSONObject group=root.getJSONObject(name);
             if(desktop){
                 if(!hasVisibleSection(group))throw new IOException("В профиле скрыты все разделы");

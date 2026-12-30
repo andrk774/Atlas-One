@@ -15,7 +15,7 @@ public final class CardBridge46 {
     }
     public static synchronized boolean save(Activity a,String text,String translation,String uri,long ms,
                                            String book,int paragraph,int chapter,String from,String to,String note){
-        SharedPreferences p=a.getSharedPreferences("data.fraza",0);
+        SharedPreferences p=ru.atlas.one.LocalUsers.prefs(a,"data.fraza");
         String src=text.trim(),dst=translation.trim();
         if(src.isEmpty()||dst.isEmpty())return false;
         String n=identity(src),m=identity(dst),pair=from+" → "+to;

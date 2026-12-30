@@ -5,6 +5,19 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class CaptionBridge46Test {
+    @Test public void carriageReturnSeparatedLyricsAndCaptionsKeepTheirTiming(){
+        TimedText lyrics=TimedText.parse("[00:01.50]One\r[00:02.00]Two");
+        assertEquals("One",lyrics.current(1500));assertEquals("Two",lyrics.current(2000));
+        TimedText subtitles=TimedText.parse("\ufeff1\r00:00:01,000 --> 00:00:02,000\rOne\r\r2\r00:00:02,000 --> 00:00:03,000\rTwo");
+        assertEquals("One",subtitles.current(1999));assertEquals("Two",subtitles.current(2000));
+        assertEquals("",subtitles.current(3000));
+    }
+    @Test public void previousEndCannotHideLaterCaption(){
+        TimedText subtitles=TimedText.parse("1\n00:00:01,000 --> 00:00:05,000\nNew\n\n2\n00:00:00,100 --> 00:00:02,000\nOld");
+        assertEquals("Old",subtitles.current(999));assertEquals("New",subtitles.current(1000));
+        assertEquals("New",subtitles.current(2000));assertEquals("New",subtitles.current(4999));
+        assertEquals("",subtitles.current(5000));
+    }
     TimedText read(){return TimedText.parse("1\n00:00:00,100 --> 00:00:02,000\nHello\n\n2\n00:00:03,500 --> 00:00:05,000\nDay\n");}
     @Test public void bilingualDoesNotReplaceOriginalOrFillGaps(){
         CaptionBridge46 b=new CaptionBridge46();TimedText track=read();

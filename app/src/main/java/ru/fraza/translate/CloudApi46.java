@@ -2,6 +2,7 @@ package ru.fraza.translate;
 
 import java.io.*;
 import java.net.URI;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -162,7 +163,7 @@ final class CloudApi46 {
                 case "libre":text=json.get("translatedText");break;
                 case "model":
                     JSONObject choice=json.getJSONArray("choices").getJSONObject(0);
-                    if(!choice.isNull("finish_reason")&&!"stop".equals(choice.optString("finish_reason")))
+                    if(choice.has("finish_reason")&&!"stop".equals(choice.optString("finish_reason")))
                         throw new IOException("Модель не завершила перевод");
                     text=choice.getJSONObject("message").get("content");break;
                 default:throw new IOException("Неизвестный сервис");
@@ -170,7 +171,10 @@ final class CloudApi46 {
         }
         if(!(text instanceof String)||((String)text).trim().isEmpty()||((String)text).length()>65536)
             throw new IOException("Сервис не вернул перевод");
-        return (String)text;
+        String result=(String)text;
+        if(result.indexOf('\0')>=0||!StandardCharsets.UTF_8.newEncoder().canEncode(result))
+            throw new IOException("Сервис вернул повреждённый текст");
+        return result;
     }
     static String error(int code){
         if(code==401||code==403)return "Сервис отклонил доступ. Проверьте ключ и права";
@@ -192,9 +196,10 @@ final class CloudApi46 {
                     if(buffer.size()+n>cap)throw new IOException("Слишком большой ответ сервиса");
                     buffer.write(data,0,n);
                 }
-                return new String(buffer.toByteArray(),StandardCharsets.UTF_8);
+                return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(buffer.toByteArray())).toString();
             }
-        }catch(InterruptedIOException e){throw new IOException("Ожидание прервано или истекло время ответа");}
+        }catch(java.nio.charset.CharacterCodingException e){throw new IOException("Сервис вернул повреждённый текст");}
+        catch(InterruptedIOException e){throw new IOException("Ожидание прервано или истекло время ответа");}
         catch(IOException e){
             String msg=e.getMessage();
             if(msg!=null&&(msg.startsWith("Ответ сервиса HTTP ")||msg.startsWith("Сервис отклонил доступ")||

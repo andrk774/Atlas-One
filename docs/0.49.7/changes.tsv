@@ -1,0 +1,17 @@
+set	id	direction	source	reference	before	after	delta
+last	3	from-en	Please shake the bottle before opening it.	Пожалуйста, встряхните бутылку перед тем, как её открыть.	Пожалуйста, пожмите бутылку перед открытием.	Пожалуйста, встряхните бутылку перед открытием.	20.0629
+last	11	from-en	Let's go for a walk along the river.	Давай прогуляемся вдоль реки.	Пойдем прогуляемся по реке.	Давайте прогуляемся по берегу реки.	11.454
+last	14	from-en	The barber is fully booked today.	У парикмахера на сегодня всё расписано.	Парикмахер забронирован сегодня.	У парикмахера нет свободного времени сегодня.	9.383
+last	15	from-en	This machine doesn't give change.	Этот автомат не выдаёт сдачу.	Эта машина не меняет.	Эта машина не выдаёт сдачу.	47.2414
+last	16	from-en	The nurse will take your blood pressure.	Медсестра измерит вам давление.	Медсестра примет ваше давление.	Медсестра будет измерять ваше кровяное давление.	-1.9103
+last	20	from-en	Please underline the main idea in each paragraph.	Пожалуйста, подчеркните главную мысль в каждом абзаце.	Просьба подчеркнуть основную идею в каждом пункте.	Подчеркните главную идею в каждом абзаце.	29.4599
+blind	1	to-en	Варенье на верхней полке домашнее.	The jam on the top shelf is homemade.	The wine on the top shelf is homemade.	The jam on the top shelf is homemade.	19.0801
+blind	4	from-en	Please draw the curtains before you get changed.	Пожалуйста, задёрните шторы, прежде чем переодеваться.	Пожалуйста, наденьте шторы, прежде чем переодеться.	Пожалуйста, закройте шторы, прежде чем переодеться.	3.323
+blind	4	to-en	Пожалуйста, задёрните шторы, прежде чем переодеваться.	Please draw the curtains before you get changed.	Please put the curtains back before you change.	Please close the curtains before you change.	5.2215
+blind	5	from-en	The iron is still hot, so leave it on the ironing board.	Утюг ещё горячий, поэтому оставьте его на гладильной доске.	Утюг все еще горячий, так что оставь его на гладителе.	Утюг все еще горячий, так что оставь его на гладильной доске.	19.3509
+blind	5	to-en	Утюг ещё горячий, поэтому оставьте его на гладильной доске.	The iron is still hot, so leave it on the ironing board.	The iron is still hot, so leave it on the ironboard.	The iron is still hot, so leave it on the ironing board.	11.8805
+blind	7	from-en	Can you change a twenty-pound note?	Можете разменять купюру в двадцать фунтов?	Можешь поменять двадцать фунтов?	Вы можете обменять банкноту в двадцать фунтов на меньшие банкноты?	-2.1641
+blind	7	to-en	Можете разменять купюру в двадцать фунтов?	Can you change a twenty-pound note?	Can you change the bill to £20?	Can you exchange a £20 note for smaller notes?	-3.471
+blind	10	from-en	The handle on the frying pan is loose.	У сковородки разболталась ручка.	Ручка на сковородке свободна.	Ручка на сковородке разболталась.	29.6309
+blind	10	to-en	У сковородки разболталась ручка.	The handle on the frying pan is loose.	The frying pan's got a sprained pen.	The frying pan's got a loose handle.	19.7818
+blind	20	to-en	Давайте подождём, пока дождь не закончится.	Let's wait until the rain stops.	Let's wait until it's over.	Let's wait until the rain stops.	46.6307

@@ -1,0 +1,25 @@
+id	status	engine	output
+N01	ok	OPUS-MT · офлайн	While I was looking for an umbrella, it was already over.
+N02	ok	OPUS-MT · офлайн	Мой сын вырастил свои зимние ботинки.
+N03	ok	NLLB	The mailman dropped the package off because there was no one next door.
+N04	ok	NLLB	S'il vous plaît, gardez-moi une tranche de tarte pour quand je rentrerai.
+N05	ok	NLLB	Julia dropped an earring while doing her hair.
+N06	ok	NLLB	The press closes earlier on Saturday than the rest of the week.
+N07	ok	NLLB	Das Baby schlief zur Hälfte der Geschichte ein.
+N08	ok	NLLB	¿Podemos dividir la cuenta entre los tres?
+N09	ok	OPUS-MT · офлайн	I got the bags mixed up and brought someone else's shopping home.
+N10	ok	OPUS-MT · офлайн	Соседи наверху ремонтируют ванную комнату.
+N11	ok	NLLB	Since we moved, I can't find my birth certificate.
+N12	ok	NLLB	Le papier d'emballage est fini avec deux cadeaux à emballer.
+N13	ok	NLLB	If you have any leftover rice, save it for dinner.
+N14	ok	NLLB	I had to turn around because I forgot my sunglasses.
+N15	ok	NLLB	Der Fleck auf meinem Hemd kam beim Waschen raus.
+N16	ok	NLLB	Nuestro perro ladra cada vez que alguien suena la campana.
+D01	ok	OPUS-MT · офлайн	I signed up for the evening photo class.
+D02	ok	OPUS-MT · офлайн	Did you get your security pass back?
+D03	ok	OPUS-MT · офлайн	Let's discuss the estimates after lunch.
+D04	ok	OPUS-MT · офлайн	Marina asked me to replace her on duty.
+D05	ok	OPUS-MT · офлайн	Моя тетя преподает керамику по субботам.
+D06	ok	OPUS-MT · офлайн	Будет ли четверг работать на нашу следующую репетицию?
+D07	ok	OPUS-MT · офлайн	Он перепутал этикетки на образцах.
+D08	ok	OPUS-MT · офлайн	Пожалуйста, одолжи мне свой степлер на минуту.

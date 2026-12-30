@@ -107,6 +107,7 @@ public class Main extends Desk {
                 FileOutputStream raw=file.startWrite();
                 try{
                     String result=ImageReader.blocks(in,new DataOutputStream(new BufferedOutputStream(raw)),null,this::stopped);
+                    ImageReader.check(this::stopped);
                     file.finishWrite(raw);return result;
                 }catch(Exception failure){file.failWrite(raw);throw failure;}
             }
@@ -183,14 +184,15 @@ public class Main extends Desk {
             imageName=x[2];hash=x[0];length=Long.parseLong(x[1]);info.setText(length+" байт\n"+hash);info.setTextIsSelectable(true);});
     }
     static List<String> sums(String raw,String name)throws Exception{
-        java.util.regex.Pattern gnu=java.util.regex.Pattern.compile("^([a-fA-F0-9]{64})(?:[ \\t]+\\*?(.+))?$");
+        // GNU uses a space followed by a text/binary marker. Further spaces and '*' belong to the name.
+        java.util.regex.Pattern gnu=java.util.regex.Pattern.compile("^[ \\t]*([a-fA-F0-9]{64})(?:[ \\t]*|(?: [ *]|[ \\t])(.+))$");
         java.util.regex.Pattern bsd=java.util.regex.Pattern.compile("^SHA256 \\((.+)\\) = ([A-Fa-f0-9]{64})$");
         BufferedReader in=new BufferedReader(new StringReader(raw.replaceFirst("^\ufeff","")));
         List<String> found=new ArrayList<>();String line;int n=0;
         String prior=null;int first=0;
         while((line=in.readLine())!=null){
             n++;if(line.length()>4096)continue;
-            java.util.regex.Matcher a=gnu.matcher(line.trim()),b=bsd.matcher(line.trim());String value,file;
+            java.util.regex.Matcher a=gnu.matcher(line),b=bsd.matcher(line.trim());String value,file;
             if(a.matches()){value=a.group(1);file=a.group(2);}
             else if(b.matches()){value=b.group(2);file=b.group(1);}else continue;
             if(file==null||file.equals(name)||file.equals("./"+name)){

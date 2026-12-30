@@ -13,6 +13,23 @@ public class StorageIntegrityTest {
     File file(String name,String data)throws Exception{
         return Files.write(new File(root,name).toPath(),data.getBytes("UTF-8")).toFile();
     }
+    @Test public void folderBackupRestoresHiddenFilesButSkipsTrashAndInvalidNames()throws Exception{
+        File folder=new File(root,"docs"),restored=new File(root,"restored");
+        assertTrue(new File(folder,".AtlasTrash/record").mkdirs());
+        file("docs/.AtlasTrash/record/old.txt","deleted");
+        file("docs/.notes","keep");
+        file("docs/bad\nname","invalid");
+        BackupPlan plan=new BackupPlan();
+        plan.add(folder,folder.getName(),0);
+        assertEquals(1,plan.files);
+        assertEquals(2,plan.skipped.size());
+        assertTrue(plan.skipped.contains("docs/.AtlasTrash"));
+        assertTrue(plan.skipped.contains("docs/bad\nname"));
+        File zip=plan.write(new File(root,"copy.zip"),name->{});
+        Packs.unpack(zip,restored,null,null,name->{});
+        assertEquals("keep",Files.readString(new File(restored,"docs/.notes").toPath()));
+        assertEquals(1,Ops.list(new File(restored,"docs")).length);
+    }
     @Test public void losingPublishedVolumeLeavesEverySource()throws Exception{
         File source=new File(root,"source"),dest=new File(root,"copy");assertTrue(source.mkdir());
         file("source/a","A");file("source/b","B");

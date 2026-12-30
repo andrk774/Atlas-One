@@ -103,7 +103,7 @@ final class TileEditor {
         for (Section s:tiles.order()) {
             String previous=tiles.folder(s);
             if (!previous.isEmpty() && !previous.equals(current)) continue;
-            boolean hidden=owner.getSharedPreferences(OnePalette.PREFS,0).getBoolean("hide."+s.name(),false);
+            boolean hidden=LocalUsers.prefs(owner,OnePalette.PREFS).getBoolean("hide."+s.name(),false);
             if (hidden && previous.isEmpty()) continue;
             CheckBox check=new CheckBox(Fields.light(owner));
             check.setTag("member:"+s.name());

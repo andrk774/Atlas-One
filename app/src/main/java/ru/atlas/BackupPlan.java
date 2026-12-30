@@ -27,10 +27,13 @@ final class BackupPlan {
     void add(File f,String key,int depth)throws IOException{
         Ops.check();
         if(++visited>20000)throw new IOException("Выберите не более 20 000 объектов");
-        if(depth>80||Files.isSymbolicLink(f.toPath())||!f.canRead()||!f.isFile()&&!f.isDirectory()
+        if(depth>80||TrashStore.inTrash(f)||Files.isSymbolicLink(f.toPath())||!f.canRead()||!f.isFile()&&!f.isDirectory()
             ||key.contains("\\")||key.contains(":")||key.startsWith("/")||Arrays.asList(key.split("/")).contains("..")){
             skipped.add(key);return;
         }
+        // Apply the same component rules as Packs.safe before offering a restorable ZIP.
+        try{Ops.name(f.getName());}
+        catch(IOException invalid){skipped.add(key);return;}
         if(!paths.add(key))throw new IOException("Одинаковое имя в копии • "+key);
         Part part=new Part(f,key);
         if(part.folder){

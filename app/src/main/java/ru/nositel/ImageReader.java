@@ -37,6 +37,7 @@ final class ImageReader {
             if(n==0)throw new IOException("Поток не возвращает данные");
             result.length+=n;md.update(data,0,n);
         }
+        check(cancel);
         result.sha=hex(md.digest());
         return result;
     }
@@ -49,6 +50,7 @@ final class ImageReader {
             if(n==0)throw new IOException("Поток не возвращает данные");
             pos+=n;
         }
+        check(cancel);
         return pos;
     }
     static String compare(InputStream a,InputStream b,BooleanSupplier cancel)throws IOException{
@@ -89,6 +91,7 @@ final class ImageReader {
         boolean oldEnd=prior==null,newEnd=false,shortBlock=false;
         StringBuilder ranges=new StringBuilder();
         while(true){
+            check(cancel); // The previous map can continue after the current image ends.
             int n=newEnd?0:fill(in,buf,cancel);
             newEnd=n<BLOCK;
             int before=oldEnd?0:prior.readInt();
@@ -107,6 +110,7 @@ final class ImageReader {
             pos+=BLOCK;
         }
         if(prior!=null&&prior.read()!=-1)throw new IOException("Лишние данные в карте");
+        check(cancel);
         if(save!=null){save.writeInt(0);save.flush();return "Карта сохранена • блоков "+blocks;}
         return "Различаются блоки • "+changed+" из "+blocks+"\nСмещения с нуля, границы включены"+ranges;
     }

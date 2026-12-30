@@ -325,11 +325,13 @@ public class Home extends Screen {
     }
     void launch(Item x,List<Item> queue,boolean live){
         if(kids()&&stars.stream().noneMatch(a->a.url.equals(x.url)))return;
+        int selected=queue.indexOf(x);
         save("queue",queue);
         history.removeIf(a->a.url.equals(x.url)); history.add(0,x);
         if(history.size()>60)history.remove(60);
         save("history",history); refresh();
-        startActivity(new Intent(this,Player.class).putExtra("live",live).putExtra("url",x.url).putExtra("title",x.title));
+        startActivity(new Intent(this,Player.class).putExtra("live",live).putExtra("url",x.url).putExtra("title",x.title)
+            .putExtra("queueIndex",selected));
     }
     void source(){
         if(busy)return;

@@ -1,0 +1,15 @@
+id	from	to	input	reference	tags	invariants
+H01	ru	en	Для этой полки нужна доска длиной два с половиной метра.	We need a board two and a half meters long for this shelf.	длина,предмет	Для полки нужна доска, длина доски 2,5 м
+H02	en	ru	The bag of flour weighs five pounds.	Пакет муки весит пять фунтов.	масса,предмет	Масса пакета с мукой составляет пять фунтов
+H03	de	en	Bitte häng das nasse Handtuch über die Stuhllehne.	Please hang the wet towel over the back of the chair.	предмет,место	Мокрое полотенце просят повесить на спинку стула
+H04	en	fr	Add 75 ml of cold water to the bowl.	Ajoutez 75 ml d’eau froide dans le bol.	объём,предмет	В миску требуется добавить 75 мл холодной воды
+H05	es	en	Mi hermana cerró la llave del gas antes de salir.	My sister turned off the gas before leaving.	действие,роль	Сестра перекрыла газ перед уходом
+H06	ru	en	Лена вылила пол-литра воды из вазы.	Lena poured half a liter of water out of the vase.	объём,направление	Лена вылила 0,5 л воды из вазы, а не в неё
+H07	en	ru	The spare sheets are in the bottom drawer.	Запасные простыни лежат в нижнем ящике.	предмет,место	Запасные простыни находятся в нижнем выдвижном ящике
+H08	en	de	The washing machine is sixty centimeters wide.	Die Waschmaschine ist sechzig Zentimeter breit.	длина,предмет	Ширина стиральной машины составляет 60 см
+H09	ru	en	Бабушка оставила утюг на подоконнике.	Grandma left the iron on the windowsill.	предмет,место	Бабушка оставила утюг на подоконнике
+H10	en	ru	Move the armchair six inches away from the wall.	Отодвиньте кресло от стены на шесть дюймов.	длина,направление	Кресло нужно отодвинуть от стены на 6 дюймов
+H11	fr	en	Le jardinier a utilisé trois kilos de terreau.	The gardener used three kilograms of potting soil.	масса,предмет	Садовник использовал 3 кг почвенной смеси для растений
+H12	en	es	The mop is behind the kitchen door.	La fregona está detrás de la puerta de la cocina.	предмет,место	Швабра находится за дверью кухни
+H13	ru	en	Тётя отдала племяннику старую кофемолку.	The aunt gave her nephew the old coffee grinder.	роль,предмет	Тётя передала старую кофемолку племяннику
+H14	en	ru	Set the oven to 180 °C.	Установите температуру духовки на 180 °C.	температура,предмет	Духовку нужно установить на 180 градусов Цельсия
