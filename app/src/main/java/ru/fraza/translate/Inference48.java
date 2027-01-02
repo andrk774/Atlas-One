@@ -549,6 +549,7 @@ final class Inference48 {
             translated=DomesticSense.fix(sourceTag,targetTag,text,translated);
             translated=EverydayUsage.fix(sourceTag,targetTag,text,translated);
             translated=EuropeanSense.fix(sourceTag,targetTag,text,translated);
+            translated=EverydayContext.fix(sourceTag,targetTag,text,translated);
             translated=VisitWindow.reconcile(sourceTag,targetTag,text,translated);
             if ("spa_Latn".equals(sourceTag) && "eng_Latn".equals(targetTag))
                 translated=Alarm417.fix(text,translated);

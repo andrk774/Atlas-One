@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+E33-01	ru	en	Ты не помнишь, куда мы дели запасной ключ от сарая?	-	-	-
+E33-02	ru	en	Кофе уже остыл, тебе налить свежего?	-	-	-
+E33-03	ru	en	Брат одолжил нам машину, пока нашу ремонтируют.	-	-	-
+E33-04	ru	en	Кто-нибудь уже объяснил новичку, как закрывать кассу?	-	-	-
+E33-05	ru	en	У меня будильник по выходным не звонит.	-	-	-
+E33-06	ru	en	Хочешь завтра перед игрой потренировать подачи?	-	-	-
+E33-07	en	ru	Do you know when the power will be back on?	-	-	-
+E33-08	en	ru	Can you save me a seat by the window?	-	-	-
+E33-09	en	ru	Please keep the cat inside until the fence is fixed.	-	-	-
+E33-10	en	ru	Those hiking boots pinch my toes even with thin socks on.	-	-	-
+E33-11	en	ru	I left the washing out and now it's raining.	-	-	-
+E33-12	en	ru	My cousin started playing the violin when she was six.	-	-	-
+E33-13	en	de	We usually take the bus back after our hike.	-	-	-
+E33-14	en	de	Do these shoes come in a narrower fit?	-	-	-
+E33-15	de	en	Kannst du mir beim Tragen der Kisten helfen?	-	-	-
+E33-16	de	en	Der Bäcker um die Ecke hat montags geschlossen.	-	-	-
+E33-17	en	fr	Can I borrow your umbrella for the afternoon?	-	-	-
+E33-18	en	fr	We still have half an hour before the film starts.	-	-	-
+E33-19	fr	en	Tu peux baisser un peu le son de la télé ?	-	-	-
+E33-20	fr	en	On a dû faire demi-tour à cause du brouillard.	-	-	-
+E33-21	en	es	The neighbours are moving out at the end of the month.	-	-	-
+E33-22	en	es	Did you remember to bring the picnic blanket?	-	-	-
+E33-23	es	en	Todavía hay arroz en la olla por si quieres repetir.	-	-	-
+E33-24	es	en	¿Puedes repetir la pregunta un poco más despacio?	-	-	-

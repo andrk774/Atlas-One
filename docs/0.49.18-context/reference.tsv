@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+E33-01	ru	en	Ты не помнишь, куда мы дели запасной ключ от сарая?	Do you remember where we put the spare key to the shed?	near,D32-05	Говорящий спрашивает, помнит ли собеседник, куда они ранее убрали запасной ключ от сарая.
+E33-02	ru	en	Кофе уже остыл, тебе налить свежего?	The coffee's gone cold. Would you like me to pour you some fresh coffee?	general,напитки	Кофе уже остыл. Говорящий предлагает налить собеседнику свежего кофе.
+E33-03	ru	en	Брат одолжил нам машину, пока нашу ремонтируют.	My brother lent us his car while ours is being repaired.	near,D32-01	Брат дал говорящему и его близким машину во временное пользование на время ремонта их собственной машины.
+E33-04	ru	en	Кто-нибудь уже объяснил новичку, как закрывать кассу?	Has anyone explained to the new hire how to close out the till yet?	near,D32-03	Спрашивают, успел ли кто-нибудь объяснить конкретному новичку, как закрывать кассу.
+E33-05	ru	en	У меня будильник по выходным не звонит.	My alarm doesn't go off on weekends.	general,будильник	По выходным у говорящего не звонит будильник.
+E33-06	ru	en	Хочешь завтра перед игрой потренировать подачи?	Do you want to practice your serves before the game tomorrow?	near,D32-02	Собеседнику предлагают завтра перед игрой потренировать именно подачи.
+E33-07	en	ru	Do you know when the power will be back on?	Ты знаешь, когда снова дадут электричество?	near,D32-11	Вопрос, знает ли собеседник, когда восстановят подачу электричества.
+E33-08	en	ru	Can you save me a seat by the window?	Можешь занять мне место у окна?	general,место	Говорящий просит собеседника придержать для него место у окна.
+E33-09	en	ru	Please keep the cat inside until the fence is fixed.	Пожалуйста, не выпускай кошку из дома, пока не починят забор.	near,C32-12	Вежливая просьба держать кошку дома до окончания ремонта забора.
+E33-10	en	ru	Those hiking boots pinch my toes even with thin socks on.	В этих походных ботинках мне жмёт пальцы даже в тонких носках.	near,D32-12	Те походные ботинки жмут говорящему в пальцах ног, даже когда на нём тонкие носки.
+E33-11	en	ru	I left the washing out and now it's raining.	Я оставила бельё сушиться на улице, а теперь идёт дождь.	general,бельё	Говорящий оставил бельё на улице, а сейчас идёт дождь.
+E33-12	en	ru	My cousin started playing the violin when she was six.	Моя двоюродная сестра начала играть на скрипке в шесть лет.	near,D32-10	Двоюродная сестра говорящего начала играть на скрипке, когда ей было шесть лет.
+E33-13	en	de	We usually take the bus back after our hike.	Nach unserer Wanderung fahren wir meistens mit dem Bus zurück.	near,D32-14	После пешего похода они обычно возвращаются на автобусе.
+E33-14	en	de	Do these shoes come in a narrower fit?	Gibt es diese Schuhe auch in einer schmaleren Ausführung?	near,D32-13	Покупатель спрашивает, есть ли более узкий вариант этой обуви.
+E33-15	de	en	Kannst du mir beim Tragen der Kisten helfen?	Can you help me carry the boxes?	general,переноска	Говорящий просит собеседника помочь ему перенести ящики или коробки.
+E33-16	de	en	Der Bäcker um die Ecke hat montags geschlossen.	The bakery around the corner is closed on Mondays.	general,магазин	Булочная за углом закрыта по понедельникам.
+E33-17	en	fr	Can I borrow your umbrella for the afternoon?	Tu peux me prêter ton parapluie pour l’après-midi ?	general,зонт	Говорящий просит на время одолжить ему зонт собеседника на вторую половину дня.
+E33-18	en	fr	We still have half an hour before the film starts.	Il nous reste encore une demi-heure avant le début du film.	general,кино	До начала фильма у них ещё полчаса.
+E33-19	fr	en	Tu peux baisser un peu le son de la télé ?	Can you turn the TV down a bit?	general,громкость	Собеседника просят немного уменьшить громкость телевизора.
+E33-20	fr	en	On a dû faire demi-tour à cause du brouillard.	We had to turn back because of the fog.	general,погода	Им пришлось повернуть обратно из-за тумана.
+E33-21	en	es	The neighbours are moving out at the end of the month.	Los vecinos se mudan a finales de mes.	general,переезд	Соседи съезжают в конце месяца.
+E33-22	en	es	Did you remember to bring the picnic blanket?	¿Te acordaste de traer la manta para el pícnic?	general,пикник	Спрашивают, не забыл ли собеседник принести плед для пикника.
+E33-23	es	en	Todavía hay arroz en la olla por si quieres repetir.	There's still some rice in the pot if you'd like seconds.	near,D32-23	В кастрюле ещё есть рис на случай, если собеседник захочет добавки.
+E33-24	es	en	¿Puedes repetir la pregunta un poco más despacio?	Can you repeat the question a little more slowly?	near,D32-23,contrast	Собеседника просят ещё раз произнести вопрос немного медленнее.

@@ -1,0 +1,25 @@
+id	output	grade	reason
+E33-01	Do you remember where we put the spare key to the shed?	OK	Сохранены вопрос о том, куда убрали ключ, и уточнения про сарай и запасной ключ.
+E33-02	The coffee's cold, so can I get you a fresh one?	OK	Вместо остывшего кофе предлагают свежий.
+E33-03	My brother loaned us a car while ours was being repaired.	ERROR	Ремонт собственной машины перенесён в прошлое. В исходной реплике он ещё идёт.
+E33-04	Has anyone explained to the rookie how to close the register?	OK	Спрашивают, объяснил ли кто-нибудь новичку порядок закрытия кассы.
+E33-05	My alarm doesn't ring on weekends.	OK	Передано, что по выходным будильник говорящего не звонит.
+E33-06	Do you want to practice before the game tomorrow?	ERROR	Пропали подачи. Осталось общее предложение потренироваться перед игрой.
+E33-07	Знаешь, когда снова включится электричество?	OK	Вопрос о времени восстановления электричества понятен и естественен.
+E33-08	Можешь сохранить мне место у окна?	PARTIAL	Место у окна и просьба понятны, но «сохранить мне место» звучит как калька. Естественнее «занять мне место».
+E33-09	Пожалуйста, держите кошку дома, пока забор не будет починен.	OK	Сохранены вежливая просьба, нахождение кошки дома и срок до окончания ремонта забора.
+E33-10	Эти ботинки ущипнули мои пальцы даже с тонкими носками.	ERROR	Постоянное давление на пальцы ног стало разовым щипком. Потеряно уточнение про походные ботинки.
+E33-11	Я забыла мытье, а теперь идет дождь.	ERROR	Вместо оставленного на улице белья говорится о забытом мытье.
+E33-12	Моя кузина начала играть на скрипке, когда ей было шесть.	OK	Правильно указаны родство, пол, инструмент и возраст начала занятий.
+E33-13	Wir nehmen normalerweise den Bus nach dem Wanderung zurück.	PARTIAL	Смысл поездки обратно передан. После nach требуется der Wanderung вместо dem Wanderung.
+E33-14	Kommen diese Schuhe in engeren Passformen?	PARTIAL	Вопрос о более узкой обуви понятен, но kommen in engeren Passformen звучит как калька. Естественнее Gibt es diese Schuhe auch schmaler?
+E33-15	Can you help me carry the boxes?	OK	Сохранена просьба помочь перенести коробки.
+E33-16	The baker around the corner closed Monday.	ERROR	Регулярный выходной по понедельникам заменён разовым закрытием в понедельник.
+E33-17	Puis-je emprunter ton parapluie pour l'après-midi ?	OK	Сохранена просьба одолжить зонт собеседника на вторую половину дня.
+E33-18	Nous avons encore une demi-heure avant le début du film.	OK	Точно передано, что до начала фильма остаётся полчаса.
+E33-19	Can you turn the TV down a little bit?	OK	Естественная просьба немного убавить громкость телевизора.
+E33-20	We had to turn around because of the fog.	OK	Сохранены вынужденный разворот и его причина, туман.
+E33-21	Los vecinos se mudarán a finales de mes.	OK	Соседи переезжают в конце месяца. Срок и действие переданы.
+E33-22	¿Recuerdas traer la manta para el picnic?	ERROR	Настоящее время recuerdas не передаёт проверку уже совершённого действия. Требуется ¿Te acordaste de traer…?
+E33-23	There's still rice in the pot if you want to repeat.	ERROR	Буквальное repeat не передаёт предложение добавки риса.
+E33-24	Can you repeat the question a little slower?	OK	Сохранены просьба повторить вопрос и уточнение «немного медленнее».
