@@ -43,7 +43,7 @@ badging=run("aapt2","dump","badging",apk)
 assert "package: name='ru.atlas.one'" in badging
 assert "minSdkVersion:'26'" in badging
 assert re.findall(r"^launchable-activity: name='([^']+)'",badging,re.M)==[launcher]
-assert "versionCode='68'" in badging and "versionName='0.49.12-preview'" in badging
+assert "versionCode='75'" in badging and "versionName='0.49.18-b32-preview'" in badging
 print("Single launcher OK",launcher)
 classes=set()
 with zipfile.ZipFile(apk) as z:
@@ -64,7 +64,7 @@ with zipfile.ZipFile(apk) as z:
     assert z.read("assets/licenses/jsoup.txt")==pathlib.Path("app/src/main/assets/licenses/jsoup.txt").read_bytes()
     print("Atlas AI, jsoup and license present")
     assert {"ru.atlas.one.net."+name for name in ("Analyzer","MonitorService","Packet","Relay","Pcap","Trace","Rules","Frames")} <= classes
-    assert {"ru.fraza.translate."+x for x in ("TranslatorActivity","Cloud46","Photo46","Subtitles46","TranslateShare46","Engine46","Offline47","Neural48","Inference48","Opus48","MadTokenizer49","Native48","Tokenizer48","Bilingual495","Reading499","Refine499","Sense499","Measure499","Instructions410","Everyday410","Cross410","TimeMode410","Context410","Situations411","Periods411","Transit411","Precision411","Direction411","Grammar411","Context412","Weekly412","Usage412","Aspect412","Choices412","Place412","Retry411","Details411")} <= classes
+    assert {"ru.fraza.translate."+x for x in ("TranslatorActivity","Cloud46","Photo46","Subtitles46","TranslateShare46","Engine46","Offline47","Neural48","Inference48","Opus48","MadTokenizer49","Native48","Tokenizer48","Bilingual495","Reading499","Refine499","Sense499","Measure499","Instructions410","Everyday410","Cross410","TimeMode410","Context410","Situations411","Periods411","Transit411","Precision411","Direction411","Grammar411","Context412","Weekly412","Usage412","Aspect412","Choices412","Place412","Location413","Slavic413","French413","Retry413","Gerund413","Roles413","English413","Service413","Euro413","Views414","Retail414","Consistency414","German414","Temporal414","Places414","Weather414","Plans415","Arrivals415","PostTime415","Appointments415","Venues415","Everyday416","Household416","Admission416","Service416","German416","Transit416","Journey416","Requests416","Paths416","Idiom416","Details417","Everyday417","Errands417","Requests417","Alarm417","Plans417","Transit417","Idioms417","Context418","Usage418","Retry411","Details411")} <= classes
     assert {"com.google.mlkit.nl.translate.Translation","com.google.mlkit.nl.languageid.LanguageIdentification","com.googlecode.tesseract.android.TessBaseAPI"} <= classes
     assert "assets/tflite_langid.tflite.jpg" in z.namelist()
     for abi in libs:
@@ -124,7 +124,7 @@ with zipfile.ZipFile(apk) as z:
     assert {"ru.paket.CodeCompiler","ru.paket.ManifestEditor","org.codehaus.janino.SimpleCompiler",
             "org.jf.smali.smaliParser","com.android.dx.dex.cf.CfTranslator"}<=classes
     assert "assets/licenses/code-tools.txt" in z.namelist()
-    assert "versionCode='68' versionName='0.49.12-preview'" in badging
+    assert "versionCode='75' versionName='0.49.18-b32-preview'" in badging
     assert {"ru.kadr."+name for name in "Creative Folio Restore CanvasLab ArtBoard Montage MoviePanel RunwayDesk".split()} <= classes
     assert {"ru.volna.ProMixer","ru.volna.MixState","ru.volna.MixTransport","ru.volna.MixScenes","ru.volna.MixEngine","ru.volna.MixShare"} <= classes
     assert {"ru.volna.SpeakerDesk","ru.volna.SpeakerLink","ru.volna.JblProfile","ru.volna.SceneCloud","ru.volna.PortableProfile"}<=classes

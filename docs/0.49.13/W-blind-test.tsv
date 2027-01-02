@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+W01	ru	en	В нашем саду яблоки созревают в августе.	The apples in our garden ripen in August.	сад,сезонность	Речь о нашем саде, где яблоки созревают в августе.
+W02	ru	en	Ты знаешь, как вывести пятно от кофе?	Do you know how to get a coffee stain out?	уход за вещами,вопрос	Говорящий спрашивает, знает ли собеседник способ удалить пятно от кофе.
+W03	ru	en	Я поставила будильник на семь, но проснулась раньше.	I set my alarm for seven but woke up earlier.	сон,время,противопоставление	Говорящая поставила будильник на семь часов, но сама проснулась до этого времени.
+W04	ru	en	Можно у вас сегодня подстричься без записи?	Can I get a haircut here today without an appointment?	услуги,возможность	Говорящий спрашивает, можно ли у адресата сегодня получить стрижку без предварительной записи.
+W05	ru	en	Давай поедем вдоль реки, там меньше машин.	Let's take the road along the river. There are fewer cars that way.	маршрут,предложение,сравнение	Говорящий предлагает вместе поехать вдоль реки и обосновывает выбор меньшим количеством машин на этом пути.
+W06	ru	en	Выключишь духовку через десять минут, пожалуйста?	Could you please turn off the oven in ten minutes?	кухня,просьба,время	Вежливая просьба к собеседнику выключить духовку через десять минут.
+W07	en	ru	Please rinse the grapes before you put them in the bowl.	Пожалуйста, сполосни виноград, прежде чем класть его в миску.	еда,просьба,порядок действий	Собеседника вежливо просят ополоснуть виноград до того, как он положит его в миску.
+W08	en	ru	How much do you charge for a single room per night?	Сколько у вас стоит ночь в одноместном номере?	гостиница,цена,вопрос	Говорящий спрашивает о цене у адресата за одну ночь в одноместном номере.
+W09	en	ru	We got off the subway one stop too early.	В метро мы вышли на одну станцию раньше, чем нужно.	транспорт,ошибка,количество	Говорящий и его спутники вышли из поезда метро на одну остановку раньше нужной.
+W10	en	ru	If the baby starts crying, try singing to her.	Если малышка заплачет, попробуй ей спеть.	уход за ребёнком,условие,совет	Если малышка заплачет, собеседнику советуют попробовать спеть ей.
+W11	en	ru	My aunt sent me a postcard from Italy.	Моя тётя прислала мне открытку из Италии.	семья,почта,направление	Тётя говорящего отправила ему или ей открытку из Италии.
+W12	en	ru	I can give you a ride if you finish by six.	Я могу тебя подвезти, если закончишь к шести.	поездка,предложение,условие	Говорящий предлагает подвезти собеседника при условии, что тот закончит не позднее шести часов.
+W13	en	de	Could you tell me which bin the bottles go in?	Könnten Sie mir sagen, in welche Tonne die Flaschen gehören?	сортировка отходов,вопрос	Вежливая просьба объяснить говорящему, в какой контейнер следует выбрасывать бутылки.
+W14	en	de	The water in the shower takes forever to get warm.	Es dauert ewig, bis das Wasser in der Dusche warm wird.	душ,ожидание,жалоба	Говорящий жалуется, что приходится очень долго ждать, пока вода в душе станет тёплой.
+W15	de	en	Mein Sohn hat gestern seinen ersten Zahn verloren.	My son lost his first tooth yesterday.	семья,время,порядковое числительное	Вчера у сына говорящего выпал первый зуб.
+W16	de	en	Hast du die Blumen für Mama schon bestellt?	Have you ordered the flowers for Mom yet?	семья,заказ,вопрос	Говорящий спрашивает, заказал ли уже собеседник цветы для мамы.
+W17	en	es	The zipper on my backpack broke this morning.	Esta mañana se rompió la cremallera de mi mochila.	вещи,поломка,время	Сегодня утром на рюкзаке говорящего сломалась застёжка-молния.
+W18	en	es	Do I need a ticket for my dog on the train?	¿Tengo que sacar un billete de tren para mi perro?	поезд,питомцы,необходимость	Говорящий спрашивает, нужен ли билет для его собаки при поездке на поезде.
+W19	es	en	¿Puedes leerme lo que pone en esta etiqueta?	Can you read what's on this label to me?	этикетка,просьба	Говорящий просит собеседника прочитать ему вслух написанное на этой этикетке.
+W20	es	en	En mi barrio hay mercado todos los jueves.	There's a market in my neighborhood every Thursday.	район,торговля,периодичность	В районе говорящего каждый четверг работает рынок.
+W21	en	fr	Could I have the salad dressing on the side, please?	Est-ce que je pourrais avoir la vinaigrette à part, s'il vous plaît ?	кафе,еда,просьба	Говорящий вежливо просит подать ему заправку для салата отдельно.
+W22	en	fr	We had to take a detour because the bridge was closed.	On a dû faire un détour parce que le pont était fermé.	маршрут,необходимость,причина	Говорящему и его спутникам пришлось сделать крюк из-за того, что мост был закрыт.
+W23	fr	en	J'ai mal aux bras depuis le cours de natation.	My arms have been sore since my swimming lesson.	самочувствие,спорт,длительность	У говорящего с занятия по плаванию и до настоящего времени болят руки.
+W24	fr	en	Tu sais si le musée est gratuit pour les enfants ?	Do you know if the museum is free for children?	музей,дети,вопрос	Говорящий спрашивает, знает ли собеседник, бесплатен ли вход в музей для детей.

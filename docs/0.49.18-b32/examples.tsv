@@ -1,0 +1,89 @@
+id	from	to	input	reference	tags	invariants
+B31-01	ru	en	После обжига моя кружка стала синей, хотя я ждала зелёную.	-	-	-
+B31-02	ru	en	Я на полчаса задержусь, начинайте ужин без меня.	-	-	-
+B31-03	ru	en	У нас на балконе впервые за три года зацвёл лимон.	-	-	-
+B31-04	ru	en	Давайте сперва покажем заказчику эскиз, а смету пришлём завтра.	-	-	-
+B31-05	ru	en	Бабушке теперь гораздо легче читать с планшета, чем с бумаги.	-	-	-
+B31-06	ru	en	На блошином рынке я за двести рублей купила целый ящик пластинок.	-	-	-
+B31-07	en	ru	Does the last ferry still run on Sundays in October?	-	-	-
+B31-08	en	ru	My left earbud keeps cutting out whenever I turn my head.	-	-	-
+B31-09	en	ru	We were going to camp, but the kids voted for a cabin.	-	-	-
+B31-10	en	ru	I'd rather keep my camera off during the call, if that's okay.	-	-	-
+B31-11	en	ru	Even with the discount, those boots cost nearly a week's pay.	-	-	-
+B31-12	en	ru	Try adding a pinch of salt before you whip the egg whites.	-	-	-
+B31-13	en	de	Could you feed the cat tonight and leave the hall light on?	-	-	-
+B31-14	en	de	I finally managed to swim two lengths without taking a break.	-	-	-
+B31-15	de	en	Zum Glück hat die Apotheke am Bahnhof heute bis zehn auf.	-	-	-
+B31-16	de	en	Für den Chor suchen wir noch jemanden, der Klavier spielt.	-	-	-
+B31-17	en	fr	The plumber said he'd come by sometime between two and four.	-	-	-
+B31-18	en	fr	How about we rent bikes instead of taking the bus back?	-	-	-
+B31-19	fr	en	Le coiffeur m'a coupé la frange beaucoup trop court cette fois.	-	-	-
+B31-20	fr	en	Ma sœur a raté son train à cinq minutes près.	-	-	-
+B31-21	en	es	I thought the concert tickets went on sale next Friday.	-	-	-
+B31-22	en	es	Please keep the receipt in case the jacket doesn't fit Dad.	-	-	-
+B31-23	es	en	Se me olvidó poner la alarma y llegué tarde a clase.	-	-	-
+B31-24	es	en	¿Desde cuándo hace falta reservar para jugar al tenis aquí?	-	-	-
+C32-01	ru	en	С соседского балкона опять капает прямо на наши цветы.	-	-	-
+C32-02	ru	en	Почему ты перестал ходить на вечерние тренировки по плаванию?	-	-	-
+C32-03	ru	en	Ключ от кладовки я оставил в кармане синей куртки.	-	-	-
+C32-04	ru	en	Передай Лене, что смету обсудим после обеда.	-	-	-
+C32-05	ru	en	По дороге домой я забрала твои ботинки из ремонта.	-	-	-
+C32-06	ru	en	На обратном пути давай выйдем на остановку раньше.	-	-	-
+C32-07	en	ru	Does your uncle still build model boats in his garage?	-	-	-
+C32-08	en	ru	We picked nearly six kilos of gooseberries before the rain started.	-	-	-
+C32-09	en	ru	I can cover your Saturday shift if you take mine on Monday.	-	-	-
+C32-10	en	ru	Our goalkeeper hurt her wrist warming up before the match.	-	-	-
+C32-11	en	ru	Whatever happened to that little cinema behind the library?	-	-	-
+C32-12	en	ru	Please keep the dog inside while I paint the gate.	-	-	-
+C32-13	en	de	I thought the last ferry left at eight.	-	-	-
+C32-14	en	de	My foot slipped off that tiny yellow foothold again.	-	-	-
+C32-15	de	en	Meine Tochter hat sich zum Geburtstag ein Fernglas gewünscht.	-	-	-
+C32-16	de	en	Im Büro ist heute schon zum dritten Mal der Strom ausgefallen.	-	-	-
+C32-17	en	fr	Have you ever tried growing strawberries on your windowsill?	-	-	-
+C32-18	en	fr	Who's supposed to ring the bell backstage during the wedding scene?	-	-	-
+C32-19	fr	en	Il reste assez de soupe pour deux, si tu veux.	-	-	-
+C32-20	fr	en	J'ai croisé ton frère en allant chercher le journal.	-	-	-
+C32-21	en	es	Those otters cracked the mussels open with little stones.	-	-	-
+C32-22	en	es	I'm saving up for a secondhand electric guitar.	-	-	-
+C32-23	es	en	Me quedan grandes las botas que me prestaste.	-	-	-
+C32-24	es	en	Avisa a los niños cuando empiece a nevar.	-	-	-
+D32-01	ru	en	Мне соседка одолжила дрель, пока нашу чинят.	-	-	-
+D32-02	ru	en	Давай сегодня потренируем подачи, у нас как раз час до ужина.	-	-	-
+D32-03	ru	en	Кто-нибудь уже показал стажёру, как оформлять возвраты?	-	-	-
+D32-04	ru	en	После обеда я обычно рисую в парке у пруда.	-	-	-
+D32-05	ru	en	Мам, а куда мы дели дедушкин складной стул?	-	-	-
+D32-06	ru	en	Можно я оставлю рюкзак здесь до вечернего поезда?	-	-	-
+D32-07	en	ru	The peaches are cheaper if you buy a whole box.	-	-	-
+D32-08	en	ru	How about we move the bookcase away from the radiator?	-	-	-
+D32-09	en	ru	My sister's band is playing at the library this Saturday.	-	-	-
+D32-10	en	ru	A crowd gathered when the street musician started playing the accordion.	-	-	-
+D32-11	en	ru	Did the plumber say when the water will be back on?	-	-	-
+D32-12	en	ru	These skates still pinch my toes even with thin socks.	-	-	-
+D32-13	en	de	Do these boots come in a wider fit?	-	-	-
+D32-14	en	de	We always take the ferry back after our bike ride.	-	-	-
+D32-15	de	en	Für die Suppe fehlt uns nur noch etwas frische Petersilie.	-	-	-
+D32-16	de	en	Ich würde gern mal beim Chor zuhören, bevor ich mitmache.	-	-	-
+D32-17	en	fr	The wind knocked over both pots on the balcony.	-	-	-
+D32-18	en	fr	Which trail would you recommend for a family with young children?	-	-	-
+D32-19	fr	en	Il a tellement neigé cette nuit qu’on ne voit plus les marches.	-	-	-
+D32-20	fr	en	Mon frère passe chercher les cartons vides demain matin.	-	-	-
+D32-21	en	es	I'd rather watch the match at home with friends.	-	-	-
+D32-22	en	es	Could you print two more copies of the schedule?	-	-	-
+D32-23	es	en	Queda un poco de tarta por si quieres repetir.	-	-	-
+D32-24	es	en	A mi hija le encanta sacar fotos de pájaros.	-	-	-
+G1	ru	en	После обжига эта ваза стала белой, хотя я ждала синюю.	-	-	-
+G2	ru	en	На нашем балконе впервые за пять лет зацвёл лимон.	-	-	-
+G3	ru	en	Папе теперь гораздо легче читать с телефона, чем с бумаги.	-	-	-
+G4	ru	en	Вчера мы купили на блошином рынке целую коробку пластинок.	-	-	-
+G5	ru	en	На блошином рынке мы купили ящик старых тарелок.	-	-	-
+G6	en	ru	My right earbud keeps cutting out whenever I nod.	-	-	-
+G7	en	ru	We were going to camp, but my friends voted for a hotel.	-	-	-
+G8	en	ru	Even with the discount, the coat costs almost a month's pay.	-	-	-
+G9	en	ru	Add a pinch of pepper before you beat the eggs.	-	-	-
+G10	en	fr	The electrician will stop by between three and five tomorrow.	-	-	-
+G11	en	fr	Can we walk instead of taking the train back?	-	-	-
+G12	fr	en	Mon père a raté son train à dix minutes près.	-	-	-
+G13	en	de	Could you feed the dog tonight and leave the hall light on?	-	-	-
+G14	de	en	Für die Band suchen wir noch jemanden, der Gitarre spielt.	-	-	-
+G15	en	es	I thought the tickets went on sale next Monday.	-	-	-
+G16	en	es	Keep the receipt in case the coat doesn't fit Mom.	-	-	-

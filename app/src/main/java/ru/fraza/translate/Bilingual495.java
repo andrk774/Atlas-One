@@ -1,6 +1,7 @@
 package ru.fraza.translate;
 
 import java.io.IOException;
+import java.text.BreakIterator;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
@@ -341,7 +342,7 @@ final class Bilingual495 {
         if(GENERAL.equals(mode))return checked(local,false,text,usage);
         String original=text;
         boolean literal=technical(text);
-        if(!literal)text=paraphrase(clockWords(text));
+        if(!literal)text=paraphrase(clockWords(Journey416.prepare(text)));
         boolean direct=!literal&&text.equals(original)&&!SERVICE.matcher(text).find()
                 &&!CONTEXT.matcher(text).find()&&!CLOCK_DRIFT.matcher(text).find()
                 &&!NONE.matcher(text).find()&&!PERFECT_NEG.matcher(text).find()&&!PAYMENT.matcher(text).find();
@@ -357,10 +358,22 @@ final class Bilingual495 {
                     if(Thread.currentThread().isInterrupted())throw new InterruptedException();
                 }
             }else if(direct){
+                Retry413 context=Retry413.plan(original,first);
+                if(context!=null){
+                    try{
+                        return context.select(checked(local,true,context.normalized,usage),first);
+                    }catch(IllegalStateException|UnsupportedOperationException|IOException ignored){
+                        if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+                        return first;
+                    }
+                }
+            }
+            // The general model can lose a concrete detail too. Never chain retries.
+            if(retry==null&&!literal&&text.equals(original)){
                 Details411 missing=Details411.missing(original,first);
                 if(missing!=null){
                     try{
-                        String second=corrected(original,text,checked(local,false,text,usage));
+                        String second=corrected(original,text,checked(local,!direct,text,usage));
                         if(missing.prefer(original,first,second))return second;
                     }catch(IllegalStateException|UnsupportedOperationException|IOException ignored){
                         if(Thread.currentThread().isInterrupted())throw new InterruptedException();
@@ -374,6 +387,41 @@ final class Bilingual495 {
             return corrected(original,text,checked(local,!direct,text,usage));
         }
     }
+    private static final Pattern HAS_BOUNDARY=Pattern.compile("[.!?][\\p{Zs}\\t]+\\p{Lu}");
+    private static final Pattern ABBREVIATION=Pattern.compile(
+            "(?:^|[\\s(])(?:\\p{Lu}|(?i:Dr|Prof|Sr|Jr|Ms|Mrs|Mr|St|Mt|e\\.g|i\\.e)|г|ул|им|стр|д|рис|см)\\.$");
+    private static final Pattern CYRILLIC=Pattern.compile("[А-Яа-яЁё]");
+    private static boolean blank(char c){return Character.isWhitespace(c)||Character.isSpaceChar(c);}
+
+    // Inference48 already decodes one sentence at a time. Select its model
+    // at the same boundary so that neighbouring dates and domain vocabulary
+    // cannot reroute the other sentence. Leave protected spans intact.
+    private static String paragraph(String text,String mode,Local local,Usage usage)
+            throws InterruptedException,IOException {
+        if(DIRECT.equals(mode)||GENERAL.equals(mode)||!HAS_BOUNDARY.matcher(text).find()
+                ||text.indexOf(96)>=0||Inference48.LITERAL.matcher(text).find())
+            return line(text,mode,local,usage);
+        BreakIterator iterator=BreakIterator.getSentenceInstance(
+                CYRILLIC.matcher(text).find()?Locale.forLanguageTag("ru"):Locale.ENGLISH);
+        iterator.setText(text);
+        int start=iterator.first();
+        StringBuilder out=new StringBuilder();
+        for(int end=iterator.next();end!=BreakIterator.DONE;end=iterator.next()){
+            if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+            int left=start,right=end;
+            while(left<right&&blank(text.charAt(left)))left++;
+            while(right>left&&blank(text.charAt(right-1)))right--;
+            if(end<text.length()&&(right==end||!Character.isUpperCase(text.codePointAt(end))
+                    ||ABBREVIATION.matcher(text.substring(Math.max(start,right-12),right)).find()))continue;
+            if(start==0&&end==text.length())return line(text,mode,local,usage);
+            out.append(text,start,left);
+            if(right>left)out.append(line(text.substring(left,right),mode,local,usage));
+            out.append(text,right,end);
+            if(out.length()>14000)throw new IllegalStateException();
+            start=end;
+        }
+        return out.toString();
+    }
     static String translate(String text,String mode,Local local,Usage usage)throws InterruptedException,IOException{
         // A code or a price in a neighboring line must not select the model for the entire document.
         int start=0;
@@ -381,7 +429,7 @@ final class Bilingual495 {
         for(int i=0;i<=text.length();i++){
             if(i<text.length()&&text.charAt(i)!='\n'&&text.charAt(i)!='\r')continue;
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
-            out.append(line(text.substring(start,i),mode,local,usage));
+            out.append(paragraph(text.substring(start,i),mode,local,usage));
             if(i<text.length())out.append(text.charAt(i));
             if(out.length()>14000)throw new IllegalStateException();
             start=i+1;

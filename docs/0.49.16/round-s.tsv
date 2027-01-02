@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+S01	ru	en	Я буду у главного входа минут через пятнадцать.	I'll be at the main entrance in about fifteen minutes.	встреча	Говорящий будет у главного входа примерно через 15 минут.
+S02	ru	en	Можно мне кофе с собой и ещё один стаканчик?	Could I get a coffee to go and an extra cup?	кафе	Просьба дать кофе навынос и дополнительный стаканчик.
+S03	ru	en	В квартире над нами опять потекла труба.	A pipe in the apartment above us is leaking again.	жильё	В квартире над говорящими снова течёт труба.
+S04	ru	en	Ты случайно не помнишь, куда я положила ключи?	Do you happen to remember where I put my keys?	потерянные вещи	Вопрос, помнит ли собеседник, куда говорящая положила ключи.
+S05	ru	en	Я записан на среду, но хотел бы перенести приём на пятницу.	I have an appointment on Wednesday, but I'd like to move it to Friday.	запись на приём	Говорящий хочет перенести свой приём со среды на пятницу.
+S06	ru	en	Этот автобус идёт до вокзала или нужно пересаживаться?	Does this bus go to the train station, or do I need to change buses?	транспорт	Вопрос, можно ли доехать на этом автобусе до вокзала без пересадки.
+S07	en	ru	We're out of milk. Can you grab some on your way home?	У нас закончилось молоко. Купишь по дороге домой?	покупки	Молоко закончилось, собеседника просят купить его по пути домой.
+S08	en	ru	Is there a place nearby where I can get my glasses fixed?	Где-нибудь поблизости можно починить очки?	ремонт	Вопрос, есть ли рядом место, где чинят очки.
+S09	en	ru	My daughter's had a fever since last night.	У дочки со вчерашнего вечера держится температура.	здоровье	У дочери говорящего со вчерашнего вечера или ночи сохраняется повышенная температура.
+S10	en	ru	Please leave the package with the neighbors across the hall.	Оставьте, пожалуйста, посылку у соседей напротив.	доставка	Вежливая просьба оставить посылку у соседей напротив.
+S11	en	ru	Could you send me the updated schedule before lunch?	Можете прислать мне обновлённое расписание до обеда?	работа	Просьба прислать говорящему обновлённое расписание до обеда.
+S12	en	ru	We had to turn back because the trail was closed.	Нам пришлось повернуть назад, потому что тропу закрыли.	поход	Группе пришлось повернуть назад из-за закрытой тропы.
+S13	en	de	Will these shoes stretch a little over time?	Weiten sich diese Schuhe mit der Zeit noch ein bisschen?	обувь	Вопрос, растянется ли эта обувь немного со временем.
+S14	en	de	Can we split the bill evenly between the three of us?	Können wir die Rechnung einfach durch drei teilen?	оплата	Вопрос, можно ли разделить счёт поровну на троих.
+S15	de	en	Ich hab den letzten Zug verpasst und komme erst morgen früh.	I missed the last train and won't be there until tomorrow morning.	поездка	Говорящий опоздал на последний поезд и приедет только завтра утром.
+S16	de	en	Weißt du, ob die Apotheke heute noch offen hat?	Do you know if the pharmacy is still open today?	аптека	Вопрос, знает ли собеседник, открыта ли сегодня ещё аптека.
+S17	en	fr	Do you mind if I open the window a little?	Ça vous dérange si j’entrouvre la fenêtre ?	быт	Говорящий спрашивает, не возражает ли собеседник, если он приоткроет окно.
+S18	en	fr	The room was lovely, but the shower had no hot water.	La chambre était très agréable, mais il n’y avait pas d’eau chaude dans la douche.	гостиница	Комната очень понравилась, но в душе не было горячей воды.
+S19	fr	en	On se retrouve devant le cinéma après le boulot ?	Shall we meet outside the cinema after work?	досуг	Предложение встретиться перед кинотеатром после работы.
+S20	fr	en	J’ai beau essayer, je n’arrive pas à ouvrir la pièce jointe.	No matter how hard I try, I can't open the attachment.	переписка	Несмотря на попытки, говорящий не может открыть вложение.
+S21	en	es	Does the soup come with bread, or is that extra?	¿La sopa viene con pan o se paga aparte?	ресторан	Вопрос, входит ли хлеб в стоимость супа или за него нужно доплатить.
+S22	en	es	Can I borrow your charger for a few minutes?	¿Me prestas tu cargador unos minutos?	техника	Говорящий просит у собеседника его зарядное устройство на несколько минут.
+S23	es	en	A mi hijo le da miedo dormir con la luz apagada.	My son is afraid to sleep with the lights off.	семья	Сын говорящего боится спать при выключенном свете.
+S24	es	en	¿Me guardas un sitio a la sombra mientras compro las entradas?	Can you save me a spot in the shade while I buy the tickets?	очередь за билетами	Говорящий просит занять ему место в тени, пока он покупает билеты.

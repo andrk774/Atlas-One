@@ -1,0 +1,491 @@
+diff --git a/app/src/main/java/ru/fraza/translate/German416.java b/app/src/main/java/ru/fraza/translate/German416.java
+new file mode 100644
+index 0000000..9050e6c
+--- /dev/null
++++ b/app/src/main/java/ru/fraza/translate/German416.java
+@@ -0,0 +1,70 @@
++package ru.fraza.translate;
++
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Preserve a schedule direction, a metric quantity, and an unspecified mover. */
++final class German416 {
++    private German416() {}
++
++    private static final String EVENT = "(?:(?:the|our|your|my|this|their) )?" +
++            "(?:appointment|meeting|session|interview|conference)";
++    private static final Pattern EARLIER = Pattern.compile(
++            "(?i)\\bmove (?:up " + EVENT + "|" + EVENT + " up) (?:by )?" +
++            "(?:half an hour|a half hour|an hour|a day|a week|" +
++            "(?:one|two|three|four|five|ten|fifteen|twenty|thirty|[0-9]+) (?:minutes?|hours?|days?|weeks?))\\b");
++    private static final Pattern SHIFT = Pattern.compile(
++            "(?iu)\\b(?:Termin|Treffen|Besprechung|Sitzung|Interview|Konferenz) um " +
++            "(?:eine halbe Stunde|eine Stunde|einen Tag|eine Woche|" +
++            "(?:eine|zwei|drei|vier|fünf|zehn|fünfzehn|zwanzig|dreißig|[0-9]+) " +
++            "(?:Minuten?|Stunden?|Tage?|Wochen?)) (verschieben)\\b");
++    private static final Pattern OTHER_SHIFT = Pattern.compile(
++            "(?iu)\\b(?:back|later|postpone|and|or|früher|später|vorziehen|vorverlegen|vorne?|hinten|oder|und)\\b");
++    private static final Pattern HALF_KILO = Pattern.compile(
++            "(?i)\\b(?:ein halbes|einem halben) Kilo(?:gramm)?\\b");
++    private static final Pattern POUND = Pattern.compile("(?i)(?<!half )(?<!of )\\b(?:a|one) pound(?= of \\p{L})");
++    private static final Pattern MASS = Pattern.compile(
++            "(?i)(?<!\\p{L})(?:kilo(?:gramm?e?)?s?|kg|gramm?e?s?|g|pfund|pounds?|lbs?|ounces?|oz)\\b");
++    private static final Pattern MOVE = Pattern.compile("(?i)\\bseit dem Umzug\\b");
++    private static final Pattern MOVED = Pattern.compile("(?i)(?:^since we moved(?=, )|\\bsince we moved(?=[.!?]?$))");
++    private static final Pattern FIRST_PERSON = Pattern.compile("(?i)\\bich\\b");
++    private static final Pattern GROUP = Pattern.compile(
++            "(?i)\\b(?:wir|uns|unser\\p{L}*|zusammen|gemeinsam|Umzüge|umgezogen|seitdem)\\b");
++    private static final Pattern COMPLEX = Pattern.compile("[,;:\\r\\n]|[.!?].");
++
++    private static boolean once(Pattern pattern, String text) {
++        Matcher match = pattern.matcher(text);
++        return match.find() && !match.find();
++    }
++
++    private static String replace(String result, Matcher match, String phrase) {
++        if (Character.isUpperCase(result.charAt(match.start())))
++            phrase = Character.toUpperCase(phrase.charAt(0)) + phrase.substring(1);
++        return result.substring(0, match.start()) + phrase + result.substring(match.end());
++    }
++
++    static String fix(String sourceTag, String targetTag, String source, String result) {
++        if (source == null || result == null || source.length() > 240 || result.length() > 260
++                || COMPLEX.matcher(source).find()) return result;
++        if ("eng_Latn".equals(sourceTag) && "deu_Latn".equals(targetTag)) {
++            Matcher shift = SHIFT.matcher(result);
++            if (shift.find() && once(EARLIER, source) && !COMPLEX.matcher(result).find()
++                    && !OTHER_SHIFT.matcher(source + " " + result).find() && once(SHIFT, result))
++                return result.substring(0, shift.start(1)) + "vorverlegen" + result.substring(shift.end(1));
++        }
++        if ("deu_Latn".equals(sourceTag) && "eng_Latn".equals(targetTag)) {
++            Matcher pound = POUND.matcher(result);
++            // Only one weight on either side. A second quantity could refer to a different item.
++            if (pound.find() && HALF_KILO.matcher(source).find() && once(MASS, source) && once(MASS, result)
++                    && !COMPLEX.matcher(result).find())
++                result = replace(result, pound, "half a kilo");
++
++            Matcher moved = MOVED.matcher(result);
++            if (moved.find() && (moved.start() == 0 || !COMPLEX.matcher(result).find())
++                    && once(MOVE, source) && once(FIRST_PERSON, source) && !GROUP.matcher(source).find()
++                    && once(MOVED, result))
++                return replace(result, moved, "since the move");
++        }
++        return result;
++    }
++}
+diff --git a/app/src/main/java/ru/fraza/translate/Inference48.java b/app/src/main/java/ru/fraza/translate/Inference48.java
+index 5b12ff1..cc2aab1 100644
+--- a/app/src/main/java/ru/fraza/translate/Inference48.java
++++ b/app/src/main/java/ru/fraza/translate/Inference48.java
+@@ -516,9 +516,12 @@ final class Inference48 {
+                 translated=Arrivals415.fix(text,translated);
+                 translated=Appointments415.fix(text,translated);
+                 translated=Household416.fix(text,translated);
++                translated=Service416.fix(text,translated);
+             }
+             if ("deu_Latn".equals(sourceTag) && "eng_Latn".equals(targetTag))
+                 translated=Admission416.fix(text,translated);
++            translated=Transit416.fix(sourceTag,targetTag,text,translated);
++            translated=German416.fix(sourceTag,targetTag,text,translated);
+             translated=Venues415.fix(sourceTag,targetTag,text,translated);
+             translated=Reading499.clarify(sourceTag,targetTag,text,translated);
+             if(Meaning494.reversed(sourceTag,targetTag,text,translated)||
+diff --git a/app/src/main/java/ru/fraza/translate/Service416.java b/app/src/main/java/ru/fraza/translate/Service416.java
+new file mode 100644
+index 0000000..54f494d
+--- /dev/null
++++ b/app/src/main/java/ru/fraza/translate/Service416.java
+@@ -0,0 +1,73 @@
++package ru.fraza.translate;
++
++import java.util.Locale;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Local English-to-Russian repairs for orders, changed plans and travel. */
++final class Service416 {
++    private Service416() {}
++
++    private static final Pattern UNSAFE = Pattern.compile(
++            "[;\\r\\n\\t@/#=<>_\\[\\]{}\"“”«»‘`]|(?<!\\p{L})['’]|['’](?!\\p{L})|" +
++            "ATX46[0-9]+ZX|[.?!].*\\p{L}|(?<![0-9]):|:(?![0-9])");
++    private static final String START = "(?<![\\p{L}\\p{N}_-])";
++    private static final String END = "(?![\\p{L}\\p{N}_-])";
++
++    // Only an objectless order at the end of the clause.
++    private static final Pattern ORDER = Pattern.compile(START + "while (i|we) order[.?!]?$");
++    private static final Pattern ORDER_RU = Pattern.compile(
++            START + "([Пп]ока )((?:я заказываю)|(?:мы заказываем))(?=[.?!]?$)");
++
++    // A final "after all" can reverse an expectation. Leave explanations
++    // ("After all, ...") and translations already carrying this nuance alone.
++    private static final Pattern CHANGE = Pattern.compile(
++            START + "(?:won't|will not) need [a-z0-9' -]+,? after all[.!]?$");
++    private static final Pattern ALREADY = Pattern.compile(
++            "(?iu)" + START + "(?:вс[её](?:-таки)?|таки|же|в итоге|в конце концов|вопреки|оказывается|" +
++            "оказалось|выяснилось|теперь|уже|ведь|на самом деле|как ни странно)" + END);
++    private static final Pattern NEED = Pattern.compile(
++            START + "([Нн]е понадоб(?:ится|ятся))" + END);
++
++    private static final Pattern TRAIN = Pattern.compile(
++            START + "(?:nearly|almost) missed (?:the|a|my|your|his|her|our|their) (?:last |first |next )?train" + END +
++            "(?=[,.?!]|$| (?:to|from|for|because|when|as|after|due|yesterday|today|this|last)\\b)");
++    private static final Pattern TRAIN_RU = Pattern.compile(
++            START + "([Чч]уть|[Ее]два) не пропустил([аи]?) " +
++            "((?:(?:мой|твой|наш|ваш|свой|его|е[её]|их|первый|последний|следующий) ){0,2}поезд)" + END +
++            "(?=[,.?!]|$| (?:до|в|из|из-за|на|утром|вчера|сегодня)" + END + ")");
++
++    private static final Pattern DESK = Pattern.compile(
++            START + "leave [a-z0-9' -]+ with whoever(?:'s| is) at the front desk[.?!]?$");
++    private static final Pattern DESK_RU = Pattern.compile(
++            START + "([Оо]ставь(?:те)? [а-яёА-ЯЁ0-9 -]+ )с тем, кто на стойке(?=[.?!]?$)");
++
++    static String fix(String source, String result) {
++        if (source.length() > 200 || result.length() > 240 ||
++                UNSAFE.matcher(source).find() || UNSAFE.matcher(result).find()) return result;
++        String en = source.toLowerCase(Locale.ROOT).replace('’', '\'');
++        Matcher order = ORDER.matcher(en);
++        if (order.find()) {
++            Matcher ru = ORDER_RU.matcher(result);
++            boolean singular = order.group(1).equals("i");
++            if (ru.find() && singular == ru.group(2).startsWith("я "))
++                return ru.replaceFirst(singular ? "$1я делаю заказ" : "$1мы делаем заказ");
++        }
++        if (CHANGE.matcher(en).find() && !ALREADY.matcher(result).find()) {
++            Matcher need = NEED.matcher(result);
++            if (need.find()) {
++                int start = need.start();
++                if (need.find()) return result;
++                return result.substring(0, start) + (result.charAt(start) == 'Н' ? "Всё-таки н" : "всё-таки н")
++                        + result.substring(start + 1);
++            }
++        }
++        if (TRAIN.matcher(en).find()) {
++            Matcher train = TRAIN_RU.matcher(result);
++            if (train.find() && !train.find()) return train.replaceFirst("$1 не опоздал$2 на $3");
++        }
++        if (DESK.matcher(en).find() && !result.contains("вместе с тем"))
++            return DESK_RU.matcher(result).replaceFirst("$1тому, кто будет за стойкой регистрации");
++        return result;
++    }
++}
+diff --git a/app/src/main/java/ru/fraza/translate/Transit416.java b/app/src/main/java/ru/fraza/translate/Transit416.java
+new file mode 100644
+index 0000000..2643384
+--- /dev/null
++++ b/app/src/main/java/ru/fraza/translate/Transit416.java
+@@ -0,0 +1,65 @@
++package ru.fraza.translate;
++
++import java.util.Locale;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Align a transit action and a spoken time with the source before repairing the local phrase. */
++final class Transit416 {
++    private Transit416() {}
++
++    private static final Pattern ALIGHT = Pattern.compile(
++            "^(?:давай(?:те)? |мы |нам (?:нужно|надо|пора) |(?:я|ты|вы) (?:должен|должна|должны) )?" +
++            "(?:сойд[её]м|выйдем|выйти|сойти|выходим|сходим|выйди(?:те)?|сойди(?:те)?) " +
++            "на (следующей|первой|второй|третьей|последней|этой) (остановке|станции)(?=$|[,.?!]| и )");
++    private static final Pattern TRIP = Pattern.compile(
++            "(?i)^((?:let['’]s|we(?:['’]ll| will)?|(?:we|i|you) (?:need to|must|have to|should)) )?" +
++            "go to (the next|the first|the second|the third|the last|this) ((?:bus )?stop|station)(?=$|[,.?!]| and )");
++    private static final String[] STOPS = {"следующей","первой","второй","третьей","последней","этой"};
++    private static final String[] ORDINALS = {"the next","the first","the second","the third","the last","this"};
++
++    private static boolean matchPair(String a, String b, String[] from, String[] to) {
++        for (int i = 0; i < from.length; i++) if (a.equals(from[i])) return b.equalsIgnoreCase(to[i]);
++        return false;
++    }
++
++    private static String alight(String source, String result) {
++        Matcher ru = ALIGHT.matcher(source), en = TRIP.matcher(result);
++        if (!ru.find() || !en.find() || !matchPair(ru.group(1), en.group(2), STOPS, ORDINALS)
++                || ru.group(2).equals("станции") != en.group(3).equalsIgnoreCase("station")) return result;
++        String subject = en.group(1);
++        String prefix = subject == null ? (result.startsWith("G") ? "Get" : "get") : subject + "get";
++        return prefix + " off at " + result.substring(en.start(2));
++    }
++
++    private static final String[] HOURS = {"une","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze"};
++    private static final String[] CLOCK = {"one","two","three","four","five","six","seven","eight","nine","ten","eleven"};
++    private static final Pattern TIMETABLE = Pattern.compile(
++            "^(?:le|un|ce) (?:(?:premier|dernier|prochain) )?(bus|autobus|train|tram|tramway)" +
++            "(?: du (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))? passe (à|vers) " +
++            "(" + String.join("|", HOURS) + ") (heures?) du (soir|matin)[.!]?$");
++    private static final Pattern SCHEDULE = Pattern.compile(
++            "(?i)\\b(bus|train|tram|streetcar) (leaves|departs|passes|comes by|passes by) " +
++            "(at|around|about|approximately) (" + String.join("|", CLOCK) + ")(?: o['’]clock)?([.!]?)$");
++
++    private static String schedule(String source, String result) {
++        Matcher fr = TIMETABLE.matcher(source), en = SCHEDULE.matcher(result);
++        if (!fr.matches() || !en.find() || fr.group(3).equals("une") != fr.group(4).equals("heure")
++                || fr.group(2).equals("à") != en.group(3).equalsIgnoreCase("at")
++                || !matchPair(fr.group(3), en.group(4), HOURS, CLOCK)) return result;
++        String vehicle = fr.group(1), noun = en.group(1).toLowerCase(Locale.ROOT);
++        if (!(vehicle.equals(noun) || vehicle.equals("autobus") && noun.equals("bus")
++                || vehicle.startsWith("tram") && (noun.equals("tram") || noun.equals("streetcar")))) return result;
++        String prefix = result.substring(0, en.start(2));
++        if (prefix.contains(",") || prefix.matches("(?i).*(?:morning|evening|night|afternoon|\\d).*")) return result;
++        return prefix + "comes by " + en.group(3) + " " + en.group(4)
++                + (fr.group(5).equals("soir") ? " in the evening" : " in the morning") + en.group(5);
++    }
++
++    static String fix(String src, String dst, String text, String result) {
++        if (!"eng_Latn".equals(dst) || text.length() > 180 || result.length() > 210) return result;
++        if ("rus_Cyrl".equals(src)) return alight(text.toLowerCase(Locale.ROOT), result);
++        if ("fra_Latn".equals(src)) return schedule(text.toLowerCase(Locale.ROOT), result);
++        return result;
++    }
++}
+diff --git a/app/src/test/java/ru/fraza/translate/German416Test.java b/app/src/test/java/ru/fraza/translate/German416Test.java
+new file mode 100644
+index 0000000..ea84f7b
+--- /dev/null
++++ b/app/src/test/java/ru/fraza/translate/German416Test.java
+@@ -0,0 +1,76 @@
++package ru.fraza.translate;
++
++import org.junit.Test;
++import static org.junit.Assert.assertEquals;
++
++public class German416Test {
++    private static final String EN = "eng_Latn", DE = "deu_Latn";
++
++    private static void check(String from, String src, String raw, String expected) {
++        String to = EN.equals(from) ? DE : EN;
++        String fixed = German416.fix(from, to, src, raw);
++        assertEquals(src, expected, fixed);
++        assertEquals(src, fixed, German416.fix(from, to, src, fixed));
++        assertEquals(raw, German416.fix(from, "rus_Cyrl", src, raw));
++    }
++
++    @Test public void retainEarlierDirection() {
++        check(EN, "Can we move our appointment up by half an hour?",
++                "Können wir unseren Termin um eine halbe Stunde verschieben?",
++                "Können wir unseren Termin um eine halbe Stunde vorverlegen?");
++        check(EN, "Could you move up the meeting by 15 minutes?",
++                "Könntest du die Besprechung um 15 Minuten verschieben?",
++                "Könntest du die Besprechung um 15 Minuten vorverlegen?");
++        check(EN, "Let's move this session up two days.",
++                "Lass uns die Sitzung um zwei Tage verschieben.",
++                "Lass uns die Sitzung um zwei Tage vorverlegen.");
++    }
++
++    @Test public void keepOtherDirections() {
++        String raw = "Können wir das Treffen um eine Stunde verschieben?";
++        for (String src : new String[]{"Can we move the meeting back an hour?",
++                "Can we move the meeting by an hour?", "Can we move the meeting up to an hour?",
++                "Can we move the meeting up an hour or postpone it?", "Can we move the table up an hour?"})
++            check(EN, src, raw, raw);
++        String src = "Can we move the meeting up an hour?";
++        String early = "Können wir das Treffen um eine Stunde nach vorne verschieben?";
++        check(EN, src, early, early);
++    }
++
++    @Test public void keepMetricWeights() {
++        check(DE, "Bringst du mir vom Markt ein halbes Kilo Kirschen mit?",
++                "Can you bring me a pound of cherries from the market?",
++                "Can you bring me half a kilo of cherries from the market?");
++        check(DE, "Ein halbes Kilogramm Reis reicht.", "One pound of rice is enough.",
++                "Half a kilo of rice is enough.");
++        check(DE, "Mit einem halben Kilo Mehl backe ich Brot.", "I bake bread with a pound of flour.",
++                "I bake bread with half a kilo of flour.");
++    }
++
++    @Test public void guardAmbiguousMass() {
++        String raw = "I need a pound of rice.";
++        for (String src : new String[]{"Ich brauche ein Pfund Reis.", "Ich brauche ein Kilo Reis.",
++                "Ich brauche ein halbes Kilo Reis und ein Pfund Mehl.", "Ein halbes Kilo Reis und 500g Mehl."})
++            check(DE, src, raw, raw);
++        String src = "Ich brauche ein halbes Kilo Reis.";
++        for (String text : new String[]{"I need half a pound of rice.", "I need a pound of rice and a pound of flour.",
++                "I need half a kilo of rice.", "I need a pound."})
++            check(DE, src, text, text);
++    }
++
++    @Test public void leaveMoverUnspecified() {
++        String raw = "I've been sleeping much better since we moved.";
++        check(DE, "Seit dem Umzug schlafe ich viel besser als früher.", raw,
++                "I've been sleeping much better since the move.");
++        check(DE, "Ich lese seit dem Umzug mehr.", "Since we moved, I read more.",
++                "Since the move, I read more.");
++        for (String src : new String[]{"Seit unserem Umzug schlafe ich besser.",
++                "Seit dem Umzug schlafen wir besser.", "Seit dem Umzug wohne ich mit unserem Sohn zusammen."})
++            check(DE, src, raw, raw);
++        check(DE, "Seit dem Umzug kaufe ich ein halbes Kilo Reis pro Woche.",
++                "I buy a pound of rice a week since we moved.",
++                "I buy half a kilo of rice a week since the move.");
++        String text = "I read more since we moved in.";
++        check(DE, "Seit dem Umzug lese ich mehr.", text, text);
++    }
++}
+diff --git a/app/src/test/java/ru/fraza/translate/Service416Test.java b/app/src/test/java/ru/fraza/translate/Service416Test.java
+new file mode 100644
+index 0000000..7930207
+--- /dev/null
++++ b/app/src/test/java/ru/fraza/translate/Service416Test.java
+@@ -0,0 +1,69 @@
++package ru.fraza.translate;
++
++import org.junit.Test;
++
++import static org.junit.Assert.assertEquals;
++
++public class Service416Test {
++    private static void check(String source, String result, String expected) {
++        assertEquals(source, expected, Service416.fix(source, result));
++        assertEquals(source, expected, Service416.fix(source, expected));
++    }
++
++    private static void unchanged(String source, String result) {
++        check(source, result, result);
++    }
++
++    @Test public void ordersKeepPersonAndPunctuation() {
++        check("Watch my coat while I order.", "Присмотри за пальто, пока я заказываю.",
++                "Присмотри за пальто, пока я делаю заказ.");
++        check("Can you wait while we order?", "Подождёшь, пока мы заказываем?",
++                "Подождёшь, пока мы делаем заказ?");
++        unchanged("Wait while I order coffee.", "Подожди, пока я заказываю кофе.");
++        unchanged("Wait while I order.", "Подожди, пока мы заказываем.");
++        unchanged("Wait while we order.", "Подожди, пока мы заказываем ужин.");
++    }
++
++    @Test public void changedPlanRequiresFinalAfterAllAndNegativeNeed() {
++        check("They won’t need the tickets tomorrow after all.", "Завтра им не понадобятся билеты.",
++                "Завтра им всё-таки не понадобятся билеты.");
++        check("I will not need a car, after all!", "Не понадобится машина!",
++                "Всё-таки не понадобится машина!");
++        unchanged("After all, they won't need a map.", "Ведь им не понадобится карта.");
++        unchanged("They won't need a map after all those trips.", "Им не понадобится карта.");
++        unchanged("They won't need a map after all.", "Им понадобится карта.");
++        unchanged("They won't need a map after all.", "Им все-таки не понадобится карта.");
++        unchanged("They won't need a map after all.", "Оказалось, им не понадобится карта.");
++        unchanged("They won't need a map after all.", "Им не понадобится карта, а нам не понадобится виза.");
++    }
++
++    @Test public void trainKeepsNumberGenderAndModifiers() {
++        check("We almost missed our train to Rome.", "Мы чуть не пропустили свой поезд в Рим.",
++                "Мы чуть не опоздали на свой поезд в Рим.");
++        check("She nearly missed the last train!", "Она едва не пропустила последний поезд!",
++                "Она едва не опоздала на последний поезд!");
++        check("I nearly missed the train because of you.", "Чуть не пропустил поезд из-за тебя.",
++                "Чуть не опоздал на поезд из-за тебя.");
++        unchanged("I nearly missed the train station.", "Я чуть не пропустил поезд.");
++        unchanged("I nearly missed the train.", "Я чуть не пропустил поездку.");
++        unchanged("We missed the train.", "Мы пропустили поезд.");
++    }
++
++    @Test public void frontDeskHandover() {
++        check("Leave the parcel with whoever’s at the front desk.",
++                "Оставь посылку с тем, кто на стойке.",
++                "Оставь посылку тому, кто будет за стойкой регистрации.");
++        check("Please leave both bags with whoever is at the front desk!",
++                "Пожалуйста, оставьте обе сумки с тем, кто на стойке!",
++                "Пожалуйста, оставьте обе сумки тому, кто будет за стойкой регистрации!");
++        unchanged("Leave the bag with whoever is at the bar.", "Оставьте сумку с тем, кто на стойке.");
++        unchanged("Leave the bag with whoever is at the front desk.", "Оставьте сумку на стойке регистрации.");
++    }
++
++    @Test public void skipLiteralsAndMultipleSentences() {
++        unchanged("Come here. Wait while I order.", "Подожди, пока я заказываю.");
++        unchanged("Wait while I order.", "«Подожди, пока я заказываю».");
++        unchanged("They won't need ATX461ZX after all.", "Им не понадобится ATX461ZX.");
++        unchanged("I almost missed the train.", "Я чуть не пропустил поезд. Мы уехали.");
++    }
++}
+diff --git a/app/src/test/java/ru/fraza/translate/Transit416Test.java b/app/src/test/java/ru/fraza/translate/Transit416Test.java
+new file mode 100644
+index 0000000..319c1a6
+--- /dev/null
++++ b/app/src/test/java/ru/fraza/translate/Transit416Test.java
+@@ -0,0 +1,46 @@
++package ru.fraza.translate;
++
++import org.junit.Test;
++import static org.junit.Assert.assertEquals;
++
++public class Transit416Test {
++    private static final String RU="rus_Cyrl", FR="fra_Latn", EN="eng_Latn";
++    private static void check(String lang, String source, String raw, String expected) {
++        assertEquals(expected, Transit416.fix(lang, EN, source, raw));
++        assertEquals(expected, Transit416.fix(lang, EN, source, expected));
++        assertEquals(raw, Transit416.fix(lang, "spa_Latn", source, raw));
++    }
++    @Test public void passengersGetOffAtAStop() {
++        check(RU,"Давай сойдём на следующей остановке и пройдёмся вдоль реки.",
++                "Let's go to the next stop and walk along the river.",
++                "Let's get off at the next stop and walk along the river.");
++        check(RU,"Нам нужно выйти на первой станции.",
++                "We need to go to the first station.", "We need to get off at the first station.");
++        check(RU,"Выйдите на этой остановке!", "Go to this stop!", "Get off at this stop!");
++    }
++    @Test public void noUnjustifiedAlighting() {
++        String go = "Let's go to the next stop.";
++        for (String s : new String[]{"Давай пойдём на следующую остановку.",
++                "Давай не сойдём на следующей остановке.", "Давай выйдем на первой остановке.",
++                "Давай сойдём на следующей станции.", "Давай сойдём на следующей остановке или раньше."})
++            check(RU,s,go,go);
++    }
++    @Test public void publicTransportPassageRetainsTimeOfDay() {
++        check(FR,"Le dernier bus du dimanche passe vers neuf heures du soir.",
++                "Sunday's last bus leaves around nine o'clock.",
++                "Sunday's last bus comes by around nine in the evening.");
++        check(FR,"Le train passe à six heures du matin.",
++                "The train departs at six.", "The train comes by at six in the morning.");
++        check(FR,"Ce tramway passe vers une heure du matin.",
++                "This streetcar passes around one.", "This streetcar comes by around one in the morning.");
++    }
++    @Test public void noGuessesAboutTheClockOrDirection() {
++        String raw = "The bus leaves at six.";
++        for(String s : new String[]{"Le bus passe vers six heures du soir.", "Le bus part à six heures du soir.",
++                "Le train passe à six heures du matin.", "Le bus passe à sept heures du soir.",
++                "Le bus passe à six heures.", "Le bus ne passe pas à six heures du soir."})
++            check(FR,s,raw,raw);
++        String already = "The bus comes by at six in the evening.";
++        check(FR,"Le bus passe à six heures du soir.",already,already);
++    }
++}
+diff --git a/tests/neural48/run.sh b/tests/neural48/run.sh
+index 91f7cf8..2cdcb91 100755
+--- a/tests/neural48/run.sh
++++ b/tests/neural48/run.sh
+@@ -11,7 +11,7 @@ read -r -a offsets <<< "$positions"
+ JAVA_HOME=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
+ g++ -O3 -std=c++17 -pthread -march=native -fPIC -shared \
+     -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$jni" -o "$out/libatlasnmt.so"
+-javac --release 11 -d "$out" "$src"/{Tokenizer48,Native48,Opus48,MadTokenizer49,Quantity494,Context494,Meaning494,Reading499,Instructions410,Everyday410,Cross410,TimeMode410,Context410,Details411,Retry411,Situations411,Periods411,Transit411,Precision411,Direction411,Grammar411,Context412,Weekly412,Usage412,Aspect412,Choices412,Place412,Location413,Slavic413,French413,Retry413,Gerund413,Roles413,English413,Service413,Euro413,Views414,Retail414,Consistency414,German414,Temporal414,Places414,Weather414,Plans415,Arrivals415,PostTime415,Appointments415,Venues415,Everyday416,Household416,Admission416,Measure499,Sense499,Refine499,Inference48,Inuktitut497,Meitei497,Klingon497}.java tests/neural48/{Smoke48,LongText48,MadSmoke49,Script497}.java
++javac --release 11 -d "$out" "$src"/{Tokenizer48,Native48,Opus48,MadTokenizer49,Quantity494,Context494,Meaning494,Reading499,Instructions410,Everyday410,Cross410,TimeMode410,Context410,Details411,Retry411,Situations411,Periods411,Transit411,Precision411,Direction411,Grammar411,Context412,Weekly412,Usage412,Aspect412,Choices412,Place412,Location413,Slavic413,French413,Retry413,Gerund413,Roles413,English413,Service413,Euro413,Views414,Retail414,Consistency414,German414,Temporal414,Places414,Weather414,Plans415,Arrivals415,PostTime415,Appointments415,Venues415,Everyday416,Household416,Admission416,Service416,German416,Transit416,Measure499,Sense499,Refine499,Inference48,Inuktitut497,Meitei497,Klingon497}.java tests/neural48/{Smoke48,LongText48,MadSmoke49,Script497}.java
+ java --enable-native-access=ALL-UNNAMED -Xmx128m -Djava.library.path="$out" -cp "$out" \
+     ru.fraza.translate.Smoke48 app/src/main/assets/neural48 "$apk" "${offsets[@]}"
+ java --enable-native-access=ALL-UNNAMED -Xmx128m -Djava.library.path="$out" -cp "$out" \
+diff --git a/tests/neural48/run_blind499.sh b/tests/neural48/run_blind499.sh
+index c07ff25..1d1f90b 100644
+--- a/tests/neural48/run_blind499.sh
++++ b/tests/neural48/run_blind499.sh
+@@ -14,7 +14,7 @@ export TMPDIR="$work"
+ java_home=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
+ build=$(mktemp -d "$work/blind499.XXXXXXXX")
+ extra_sources=()
+-for name in Reading499 Instructions410 Everyday410 Cross410 TimeMode410 Context410 Details411 Retry411 Situations411 Periods411 Transit411 Precision411 Direction411 Grammar411 Context412 Weekly412 Usage412 Aspect412 Choices412 Place412 Location413 Slavic413 French413 Retry413 Gerund413 Roles413 English413 Service413 Euro413 Views414 Retail414 Consistency414 German414 Temporal414 Places414 Weather414 Plans415 Arrivals415 PostTime415 Appointments415 Venues415 Everyday416 Household416 Admission416 Measure499 Sense499 Refine499; do
++for name in Reading499 Instructions410 Everyday410 Cross410 TimeMode410 Context410 Details411 Retry411 Situations411 Periods411 Transit411 Precision411 Direction411 Grammar411 Context412 Weekly412 Usage412 Aspect412 Choices412 Place412 Location413 Slavic413 French413 Retry413 Gerund413 Roles413 English413 Service413 Euro413 Views414 Retail414 Consistency414 German414 Temporal414 Places414 Weather414 Plans415 Arrivals415 PostTime415 Appointments415 Venues415 Everyday416 Household416 Admission416 Service416 German416 Transit416 Measure499 Sense499 Refine499; do
+     file="$source_dir/java/ru/fraza/translate/$name.java"
+     if [[ -f "$file" ]]; then
+         extra_sources+=("$file")
+diff --git a/tests/verify_apk.py b/tests/verify_apk.py
+index 8088a3f..a45ef6d 100644
+--- a/tests/verify_apk.py
++++ b/tests/verify_apk.py
+@@ -64,7 +64,7 @@ with zipfile.ZipFile(apk) as z:
+     assert z.read("assets/licenses/jsoup.txt")==pathlib.Path("app/src/main/assets/licenses/jsoup.txt").read_bytes()
+     print("Atlas AI, jsoup and license present")
+     assert {"ru.atlas.one.net."+name for name in ("Analyzer","MonitorService","Packet","Relay","Pcap","Trace","Rules","Frames")} <= classes
+-    assert {"ru.fraza.translate."+x for x in ("TranslatorActivity","Cloud46","Photo46","Subtitles46","TranslateShare46","Engine46","Offline47","Neural48","Inference48","Opus48","MadTokenizer49","Native48","Tokenizer48","Bilingual495","Reading499","Refine499","Sense499","Measure499","Instructions410","Everyday410","Cross410","TimeMode410","Context410","Situations411","Periods411","Transit411","Precision411","Direction411","Grammar411","Context412","Weekly412","Usage412","Aspect412","Choices412","Place412","Location413","Slavic413","French413","Retry413","Gerund413","Roles413","English413","Service413","Euro413","Views414","Retail414","Consistency414","German414","Temporal414","Places414","Weather414","Plans415","Arrivals415","PostTime415","Appointments415","Venues415","Everyday416","Household416","Admission416","Retry411","Details411")} <= classes
++    assert {"ru.fraza.translate."+x for x in ("TranslatorActivity","Cloud46","Photo46","Subtitles46","TranslateShare46","Engine46","Offline47","Neural48","Inference48","Opus48","MadTokenizer49","Native48","Tokenizer48","Bilingual495","Reading499","Refine499","Sense499","Measure499","Instructions410","Everyday410","Cross410","TimeMode410","Context410","Situations411","Periods411","Transit411","Precision411","Direction411","Grammar411","Context412","Weekly412","Usage412","Aspect412","Choices412","Place412","Location413","Slavic413","French413","Retry413","Gerund413","Roles413","English413","Service413","Euro413","Views414","Retail414","Consistency414","German414","Temporal414","Places414","Weather414","Plans415","Arrivals415","PostTime415","Appointments415","Venues415","Everyday416","Household416","Admission416","Service416","German416","Transit416","Retry411","Details411")} <= classes
+     assert {"com.google.mlkit.nl.translate.Translation","com.google.mlkit.nl.languageid.LanguageIdentification","com.googlecode.tesseract.android.TessBaseAPI"} <= classes
+     assert "assets/tflite_langid.tflite.jpg" in z.namelist()
+     for abi in libs:

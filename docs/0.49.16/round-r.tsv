@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+R01	ru	en	Ты случайно не видел мой синий шарф в прихожей?	Have you seen my blue scarf in the hall by any chance?	потерянные вещи	Вопрос о том, видел ли собеседник синий шарф говорящего в прихожей.
+R02	ru	en	Врач попросила меня неделю не поднимать ничего тяжёлого.	The doctor asked me to avoid heavy lifting for a week.	здоровье	По просьбе врача говорящему нельзя поднимать тяжести в течение недели.
+R03	ru	en	За доставку придётся доплатить, если заказ меньше тысячи рублей.	You'll have to pay extra for delivery if your order is under a thousand rubles.	покупки	Доплата за доставку нужна при сумме заказа строго меньше тысячи рублей.
+R04	ru	en	Я думала, ты уже предупредил соседей про ремонт.	I thought you'd already told the neighbors about the renovations.	жильё	Говорившая полагала, что собеседник уже предупредил соседей о ремонте.
+R05	ru	en	Давай сойдём на следующей остановке и пройдёмся вдоль реки.	Let's get off at the next stop and walk along the river.	прогулка	Предложение вместе выйти на следующей остановке и пойти пешком вдоль реки.
+R06	ru	en	У нас осталось ровно столько муки, сколько нужно на блины.	We have just enough flour left to make pancakes.	готовка	Оставшейся муки хватит на блины без запаса.
+R07	en	ru	Could you keep an eye on my bag while I order?	Не могли бы вы присмотреть за моей сумкой, пока я делаю заказ?	кафе	Просьба присмотреть за сумкой говорящего на время оформления заказа.
+R08	en	ru	The kids won't need lunch money on Friday after all.	В пятницу детям всё-таки не понадобятся деньги на обед.	школа	Вопреки прежним ожиданиям в пятницу детям не нужны деньги на обед.
+R09	en	ru	My phone only charges if I hold the cable at an angle.	Телефон у меня заряжается, только если держать кабель под углом.	техника	Для зарядки телефона говорящего приходится держать кабель под углом.
+R10	en	ru	How long has your sister been working at the library?	Как давно твоя сестра работает в библиотеке?	работа	Вопрос о продолжительности работы сестры собеседника в библиотеке, где она по-прежнему работает.
+R11	en	ru	We nearly missed the train because the taxi driver got lost.	Мы чуть не опоздали на поезд, потому что таксист заблудился.	поездка	Таксист заблудился, но пассажиры всё же успели на поезд в последний момент.
+R12	en	ru	Please leave the spare key with whoever's at the front desk.	Пожалуйста, оставьте запасной ключ тому, кто будет на стойке регистрации.	ключи	Просьба передать запасной ключ любому дежурному на стойке регистрации.
+R13	en	de	Can we move our appointment up by half an hour?	Können wir unseren Termin um eine halbe Stunde vorverlegen?	расписание	Вопрос о переносе общей встречи на полчаса раньше.
+R14	en	de	There's a small bakery across from the old post office.	Gegenüber der alten Post gibt es eine kleine Bäckerei.	ориентиры	Маленькая пекарня находится напротив старой почты.
+R15	de	en	Seit dem Umzug schlafe ich viel besser als früher.	I've been sleeping much better since the move.	переезд	С момента переезда говорящий спит гораздо лучше, чем раньше.
+R16	de	en	Bringst du mir vom Markt ein halbes Kilo Kirschen mit?	Could you bring me half a kilo of cherries from the market?	продукты	Просьба принести говорящему с рынка полкилограмма вишни или черешни.
+R17	en	fr	I'll call you as soon as the plumber leaves.	Je t'appelle dès que le plombier sera parti.	домашние дела	Говорящий позвонит собеседнику сразу после ухода сантехника.
+R18	en	fr	Do you still have the receipt for those boots?	Tu as encore le ticket de caisse de ces bottes ?	возврат товара	Вопрос о том, сохранился ли у собеседника чек за конкретную пару сапог.
+R19	fr	en	Ça te dérange si j'ouvre un peu la fenêtre ?	Do you mind if I open the window a little?	проветривание	Говорящий хочет приоткрыть окно и спрашивает, не возражает ли собеседник.
+R20	fr	en	Le dernier bus du dimanche passe vers neuf heures du soir.	The last bus on Sundays comes by around nine in the evening.	транспорт	По воскресеньям последний автобус проходит примерно в девять вечера.
+R21	en	es	We ran out of hot water halfway through my shower.	Se nos acabó el agua caliente en plena ducha.	быт	Горячая вода закончилась у говорящего и его домашних, пока говорящий принимал душ.
+R22	en	es	Which of these two jackets would you wear to the wedding?	¿Cuál de estas dos chaquetas te pondrías para la boda?	одежда	Вопрос о том, какую из двух предложенных курток или пиджаков собеседник надел бы на свадьбу.
+R23	es	en	Se me olvidó sacar la ropa de la lavadora anoche.	I forgot to take the clothes out of the washing machine last night.	стирка	Говорящий забыл вынуть бельё из стиральной машины вчера вечером или ночью.
+R24	es	en	¿Sabes si dejan entrar con perros en este parque?	Do you know if dogs are allowed in this park?	животные	Вопрос о том, знает ли собеседник, можно ли заходить в этот парк с собаками.

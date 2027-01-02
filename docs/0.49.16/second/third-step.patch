@@ -1,0 +1,611 @@
+diff --git a/app/src/main/java/ru/fraza/translate/Bilingual495.java b/app/src/main/java/ru/fraza/translate/Bilingual495.java
+index a692b80..85340c0 100644
+--- a/app/src/main/java/ru/fraza/translate/Bilingual495.java
++++ b/app/src/main/java/ru/fraza/translate/Bilingual495.java
+@@ -341,7 +341,7 @@ final class Bilingual495 {
+         if(GENERAL.equals(mode))return checked(local,false,text,usage);
+         String original=text;
+         boolean literal=technical(text);
+-        if(!literal)text=paraphrase(clockWords(text));
++        if(!literal)text=paraphrase(clockWords(Journey416.prepare(text)));
+         boolean direct=!literal&&text.equals(original)&&!SERVICE.matcher(text).find()
+                 &&!CONTEXT.matcher(text).find()&&!CLOCK_DRIFT.matcher(text).find()
+                 &&!NONE.matcher(text).find()&&!PERFECT_NEG.matcher(text).find()&&!PAYMENT.matcher(text).find();
+diff --git a/app/src/main/java/ru/fraza/translate/Idiom416.java b/app/src/main/java/ru/fraza/translate/Idiom416.java
+new file mode 100644
+index 0000000..4679d2d
+--- /dev/null
++++ b/app/src/main/java/ru/fraza/translate/Idiom416.java
+@@ -0,0 +1,81 @@
++package ru.fraza.translate;
++
++import java.util.Locale;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Local repairs for reflexive verbs, temporal modifiers and omitted discourse markers. */
++final class Idiom416 {
++    private Idiom416() {}
++
++    private static final Pattern COMPLEX = Pattern.compile("[;:\r\n]|[.!?].|[\"«»“”`{}]");
++    private static final Pattern ELASTIC = Pattern.compile(
++            "(?i)\\b(?:shoes|boots|sneakers|trainers|gloves|jeans|pants|trousers|socks) " +
++            "(?:(?:will|can|might|should|may) )?stretch(?= |[.!?]|$)(?! (?:across|from|to|as far|along|up|down)\\b)");
++    private static final Pattern CLOTHES = Pattern.compile(
++            "\\b(?:\\p{L}*schuhe|Schuhe|Stiefel|Sneaker|Jeans|Hosen|Socken)\\b");
++    private static final Pattern EXTEND = Pattern.compile("\\berstrecken(?= *[.!?]?$)");
++
++    private static final Pattern ARRIVAL = Pattern.compile(
++            "(?iu)\\b(?:komme|kommen|kommst|kommt) erst morgen (?:früh|Morgen)(?: an)? *[.!]?$");
++    private static final Pattern LATE = Pattern.compile(
++            "(?i)\\b(?:won['’]t|will not) (?:be back|come|arrive|get there) (?:till|until) morning(?= *[.!]?$)");
++
++    // Align the same venue on each side before changing its preposition.
++    private static final String[][] PLACES = {
++            {"le cinéma", "movies|cinema|movie theat(?:er|re)"},
++            {"le théâtre", "theat(?:er|re)"}, {"la gare", "(?:train |railway )?station"},
++            {"le musée", "museum"}, {"le restaurant", "restaurant"}, {"le café", "caf[ée]"},
++            {"l['’]hôtel", "hotel"}, {"la bibliothèque", "library"}, {"le parc", "park"}
++    };
++    private static final Pattern RENDEZVOUS = Pattern.compile(
++            "(?iu)^(?:on se retrouve|nous nous retrouvons|on se rejoint) devant ");
++    private static final Pattern PROPOSAL = Pattern.compile(
++            "(?i)^(?:I(?:['’]ll| will) meet you|we(?:['’]ll| will)? meet|(?:shall|can|should) we meet|" +
++            "let['’]s meet|are we meeting) (?:at|in|by) the ");
++
++    private static String meeting(String source, String result) {
++        Matcher fr = RENDEZVOUS.matcher(source), en = PROPOSAL.matcher(result);
++        if (!fr.find() || !en.find() || !source.endsWith("?") || !result.endsWith("?")) return result;
++        String place = source.substring(fr.end()).toLowerCase(Locale.ROOT);
++        String output = result.substring(en.end());
++        for (String[] venue : PLACES) {
++            if (!place.matches(venue[0] + "(?: (?:après|avant|demain|ce|cet|à|vers|pour|lundi|samedi)(?: .+)?)? *\\?")) continue;
++            Matcher noun = Pattern.compile("(?i)^(?:" + venue[1] + ")(?= |\\?)").matcher(output);
++            if (noun.find()) {
++                String name = noun.group().equalsIgnoreCase("movies") ? "movie theater" : noun.group();
++                return "Shall we meet in front of the " + name + output.substring(noun.end());
++            }
++        }
++        return result;
++    }
++
++    private static final Pattern TRY = Pattern.compile(
++            "(?iu)^(j['’]ai|tu as|nous avons|vous avez) beau essayer *, *(je|tu|nous|vous) n(?:e |['’])");
++    private static final Pattern CANNOT = Pattern.compile(
++            "(?i)^(I|you|we) (?:still )?(?:can['’]t|cannot|can not|can never) ");
++
++    private static String concession(String source, String result) {
++        Matcher fr = TRY.matcher(source), en = CANNOT.matcher(result);
++        if (!fr.find() || !en.find() || result.contains(",")) return result;
++        String speaker = fr.group(1).toLowerCase(Locale.ROOT);
++        if (!fr.group(2).equalsIgnoreCase(speaker.startsWith("j") ? "je" : speaker.split(" ")[0])) return result;
++        String person = speaker.startsWith("j") ? "I" : speaker.startsWith("nous") ? "we" : "you";
++        if (!person.equalsIgnoreCase(en.group(1))) return result;
++        return "No matter how hard " + person + " try, " + person + result.substring(en.end(1));
++    }
++
++    static String fix(String src, String dst, String text, String result) {
++        if (text == null || result == null || text.length() > 220 || result.length() > 240
++                || COMPLEX.matcher(text).find() || COMPLEX.matcher(result).find()) return result;
++        if ("eng_Latn".equals(src) && "deu_Latn".equals(dst)
++                && ELASTIC.matcher(text).find() && CLOTHES.matcher(result).find()
++                && result.contains(" sich ") && !text.contains(",") && !result.contains(","))
++            return EXTEND.matcher(result).replaceFirst("weiten");
++        if (!"eng_Latn".equals(dst)) return result;
++        if ("deu_Latn".equals(src) && ARRIVAL.matcher(text).find())
++            return LATE.matcher(result).replaceFirst("won't arrive until tomorrow morning");
++        if ("fra_Latn".equals(src)) return meeting(text, concession(text, result));
++        return result;
++    }
++}
+diff --git a/app/src/main/java/ru/fraza/translate/Inference48.java b/app/src/main/java/ru/fraza/translate/Inference48.java
+index cc2aab1..c02ca27 100644
+--- a/app/src/main/java/ru/fraza/translate/Inference48.java
++++ b/app/src/main/java/ru/fraza/translate/Inference48.java
+@@ -512,16 +512,20 @@ final class Inference48 {
+                 translated=Plans415.fix(text,translated);
+                 translated=PostTime415.fix(text,translated);
+                 translated=Everyday416.fix(text,translated);
++                translated=Requests416.fix(text,translated);
++                translated=Journey416.fix(text,translated);
+             } else if ("eng_Latn".equals(sourceTag) && "rus_Cyrl".equals(targetTag)) {
+                 translated=Arrivals415.fix(text,translated);
+                 translated=Appointments415.fix(text,translated);
+                 translated=Household416.fix(text,translated);
+                 translated=Service416.fix(text,translated);
++                translated=Paths416.fix(text,translated);
+             }
+             if ("deu_Latn".equals(sourceTag) && "eng_Latn".equals(targetTag))
+                 translated=Admission416.fix(text,translated);
+             translated=Transit416.fix(sourceTag,targetTag,text,translated);
+             translated=German416.fix(sourceTag,targetTag,text,translated);
++            translated=Idiom416.fix(sourceTag,targetTag,text,translated);
+             translated=Venues415.fix(sourceTag,targetTag,text,translated);
+             translated=Reading499.clarify(sourceTag,targetTag,text,translated);
+             if(Meaning494.reversed(sourceTag,targetTag,text,translated)||
+diff --git a/app/src/main/java/ru/fraza/translate/Journey416.java b/app/src/main/java/ru/fraza/translate/Journey416.java
+new file mode 100644
+index 0000000..451a3dc
+--- /dev/null
++++ b/app/src/main/java/ru/fraza/translate/Journey416.java
+@@ -0,0 +1,49 @@
++package ru.fraza.translate;
++
++import java.util.Locale;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Normalize an inverted Russian duration and disambiguate transfers from moving house. */
++final class Journey416 {
++    private Journey416() {}
++    private static final String[] MINUTES = {"пять", "шесть", "семь", "восемь", "девять", "десять", "одиннадцать",
++            "двенадцать", "тринадцать", "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать",
++            "восемнадцать", "девятнадцать", "двадцать", "тридцать", "сорок", "пятьдесят"};
++    private static final Pattern DURATION = Pattern.compile(
++            "(?iu)(?<!\\S)(?:минут через|через минут) (" + String.join("|", MINUTES) + ")(?=[.!?]?$)");
++    private static final Pattern UNSAFE = Pattern.compile(
++            "[;\\r\\n\\t@/#=<>_\\[\\]{}\"“”«»‘’\\x60:]|[.?!].*\\p{L}|(?i:ATX46[0-9]+ZX)");
++    private static final Pattern CONFLICT = Pattern.compile(
++            "(?iu)(?<!\\p{L})(?:не|ровно|точно|минут\\p{L}*|час\\p{L}*|примерно|где-то|или|полчаса|плюс|минус)(?!\\p{L})|\\d");
++    private static final Pattern TRANSFER = Pattern.compile(
++            "(?<!\\p{L})(?:автобус|трамвай|поезд|метро|электричка|маршрутка|троллейбус)" +
++            " [\\p{L} -]{1,85} или (?:нам |мне )?(?:нужно|надо|прид[её]тся) (?:пересаживаться|пересесть)\\?$");
++    private static final Pattern VEHICLE = Pattern.compile(
++            "(?i)\\b(?:bus|tram|streetcar|train|subway|metro|minibus|trolleybus)\\b");
++    private static final Pattern WRONG = Pattern.compile(
++            "(?i)\\bor (?:do (?:we|you|i) (?:need|have) to |(?:should|must) (?:i|we|you) )(move in|move house|change seats|relocate)\\?$");
++
++    // Keep the numeric checks active by canonicalizing the approximate duration before routing.
++    static String prepare(String text) {
++        if (text.length() > 190 || UNSAFE.matcher(text).find()) return text;
++        Matcher duration = DURATION.matcher(text);
++        if (!duration.find() || CONFLICT.matcher(text.substring(0, duration.start())).find()) return text;
++        String word = duration.group(1).toLowerCase(Locale.ROOT);
++        for (int i = 0; i < MINUTES.length; i++) {
++            if (!MINUTES[i].equals(word)) continue;
++            int n = i <= 15 ? 5 + i : 20 + 10 * (i - 15);
++            String start = Character.isUpperCase(text.charAt(duration.start())) ? "Примерно" : "примерно";
++            return duration.replaceFirst(start + " через " + n + " минут");
++        }
++        return text;
++    }
++
++    static String fix(String text, String result) {
++        if (text.length() > 190 || result.length() > 210 ||
++                UNSAFE.matcher(text).find() || UNSAFE.matcher(result).find()) return result;
++        if (!TRANSFER.matcher(text.toLowerCase(Locale.ROOT)).find() || !VEHICLE.matcher(result).find()) return result;
++        Matcher wrong = WRONG.matcher(result);
++        return wrong.find() ? result.substring(0, wrong.start(1)) + "transfer?" : result;
++    }
++}
+diff --git a/app/src/main/java/ru/fraza/translate/Paths416.java b/app/src/main/java/ru/fraza/translate/Paths416.java
+new file mode 100644
+index 0000000..e6a0201
+--- /dev/null
++++ b/app/src/main/java/ru/fraza/translate/Paths416.java
+@@ -0,0 +1,55 @@
++package ru.fraza.translate;
++
++import java.util.Locale;
++import java.util.Objects;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Local English-to-Russian repairs for apartment locations and trail closures. */
++final class Paths416 {
++    private Paths416() {}
++
++    private static final Pattern UNSAFE = Pattern.compile(
++            "[;\\r\\n\\t@/#=<>_\\[\\]{}\"“”«»‘`]|(?<!\\p{L})['’]|['’](?!\\p{L})|" +
++            "ATX46[0-9]+ZX|[.?!].*\\p{L}|(?<![0-9]):|:(?![0-9])");
++
++    // A final location modifying the neighbor, not a direction of travel.
++    private static final Pattern NEIGHBOR = Pattern.compile(
++            "(?<![\\p{L}\\p{N}_-])(?:with|for|from|to|about|ask|asked|meet|met|know) " +
++            "(?:(?:the|my|our|your|his|her|their) )?neighbou?r(s?) across the hall[.?!]?$");
++    private static final Pattern HALL = Pattern.compile(
++            "(?<![\\p{L}\\p{N}_-])([Сс]осед(?:(и|ей|ям|ями|ях)|а|у|ом|е|ка|ке|ку|кой|ки)?) " +
++            "через коридор(?=[.?!]?$)");
++
++    // Limit the noun switch to unmodified subjects so no masculine adjective
++    // is left behind. Match the tense before changing predicate agreement.
++    private static final Pattern TRAIL = Pattern.compile(
++            "(?:^| )(?:the|a|this|that) trail (was|is|will be) closed[.?!]?$");
++    private static final Pattern TRACK = Pattern.compile(
++            "(?:^|, | (?:что|когда|если|поскольку|ведь|и|а|но|теперь|сегодня|вчера) )" +
++            "(([Сс])лед (был |будет )?закрыт)(?=[.?!]?$)");
++
++    static String fix(String source, String result) {
++        if (source.length() > 200 || result.length() > 240 ||
++                UNSAFE.matcher(source).find() || UNSAFE.matcher(result).find()) return result;
++        String en = source.toLowerCase(Locale.ROOT);
++        Matcher neighbor = NEIGHBOR.matcher(en);
++        if (neighbor.find()) {
++            Matcher hall = HALL.matcher(result);
++            if (hall.find() && neighbor.group(1).isEmpty() == (hall.group(2) == null))
++                return hall.replaceFirst("$1 напротив");
++        }
++        Matcher trail = TRAIL.matcher(en);
++        if (trail.find()) {
++            Matcher track = TRACK.matcher(result);
++            if (!track.find()) return result;
++            String tense = trail.group(1);
++            String verb = tense.equals("was") ? "был " : tense.equals("is") ? null : "будет ";
++            if (!Objects.equals(verb, track.group(3))) return result;
++            String noun = track.group(2).equals("С") ? "Тропа " : "тропа ";
++            String predicate = verb == null ? "" : tense.equals("was") ? "была " : verb;
++            return result.substring(0, track.start(1)) + noun + predicate + "закрыта" + result.substring(track.end(1));
++        }
++        return result;
++    }
++}
+diff --git a/app/src/main/java/ru/fraza/translate/Requests416.java b/app/src/main/java/ru/fraza/translate/Requests416.java
+new file mode 100644
+index 0000000..7dd4cec
+--- /dev/null
++++ b/app/src/main/java/ru/fraza/translate/Requests416.java
+@@ -0,0 +1,94 @@
++package ru.fraza.translate;
++
++import java.util.Locale;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/** Repair lost modifiers in short Russian-to-English requests and leak reports. */
++final class Requests416 {
++    private Requests416() {}
++
++    private static final Pattern UNSAFE = Pattern.compile(
++            "[;:\\r\\n\\t@/#=<>_\\[\\]{}\"“”«»‘`]|(?<!\\p{L})['’]|['’](?!\\p{L})|" +
++            "(?i:ATX46[0-9]+ZX)|[.?!].*\\p{L}");
++
++    private static final Pattern ORDER = Pattern.compile(
++            "(?<![\\p{L}\\p{N}_-])(?:можно|дайте|сделайте|принесите|закажу|хочу) +(?:мне |нам )?" +
++            "(кофе|чай|латте|капучино) +(?:с собой|навынос|на вынос) +и +ещ[её] +один +" +
++            "(пустой )?стакан(?:чик)?(?=$|[,.?!]| +пожалуйста(?![\\p{L}\\p{N}_-]))");
++    private static final Pattern ORDER_EN = Pattern.compile(
++            "(?i)\\b(coffee|tea|latte|cappuccino)( to go)?( +and +)" +
++            "(another drink|(?:another|an extra) (?:empty )?(?:cup|glass))(?=$|[,.?!]| +please\\b)");
++    private static final Pattern TAKEOUT = Pattern.compile("(?i)\\b(?:to go|take[ -]?(?:away|out)|to take)\\b");
++
++    private static String order(String source, String result) {
++        Matcher ru = ORDER.matcher(source), en = ORDER_EN.matcher(result);
++        if (!ru.find() || !en.find() || (en.group(2) == null && TAKEOUT.matcher(result).find()))
++            return result;
++        String drink;
++        switch (ru.group(1)) {
++            case "кофе": drink = "coffee"; break;
++            case "чай": drink = "tea"; break;
++            case "латте": drink = "latte"; break;
++            default: drink = "cappuccino";
++        }
++        if (!drink.equalsIgnoreCase(en.group(1))) return result;
++        String extra = en.group(4);
++        if (extra.equalsIgnoreCase("another drink"))
++            extra = ru.group(2) == null ? "an extra cup" : "an extra empty cup";
++        int start = en.end(1), end = en.end();
++        String change = (en.group(2) == null ? " to go" : en.group(2)) + en.group(3) + extra;
++        if (ru.find() || en.find()) return result;
++        return result.substring(0, start) + change + result.substring(end);
++    }
++
++    private static final String LEAK = "(?:опять|снова) +(?:по|про)текла";
++    private static final Pattern REPEATED_LEAK = Pattern.compile(
++            "(?<![\\p{L}\\p{N}_-])(?:" + LEAK + " +труба|труба +" + LEAK + "|(?:опять|снова) +начала протекать труба|" +
++            "(?:опять|снова) +(?:пот[её]к|прот[её]к|начал протекать) +кран)(?![\\p{L}\\p{N}_-])");
++    private static final Pattern OTHER_EVENT = Pattern.compile(
++            "[,?]|(?<![\\p{L}\\p{N}_-])(?:если|когда|не|другая|другой|ещ[её]|и|или|что|бы|ли|будто|чтобы)(?![\\p{L}\\p{N}_-])");
++    private static final Pattern ANOTHER = Pattern.compile(
++            "(?i)\\bthere was another (pipe|tap|faucet)(?=$|[.!]| +(?:in|on|at|under|above|near|upstairs|downstairs|yesterday)\\b)");
++    private static final Pattern ALREADY_LEAKING = Pattern.compile("(?i)\\b(?:again|leak\\w*|drip\\w*|burst)\\b");
++
++    private static String leak(String source, String result) {
++        Matcher ru = REPEATED_LEAK.matcher(source), en = ANOTHER.matcher(result);
++        if (!ru.find() || !en.find() || OTHER_EVENT.matcher(source).find() ||
++                ALREADY_LEAKING.matcher(result).find() ||
++                ru.group().contains("труба") != en.group(1).equalsIgnoreCase("pipe")) return result;
++        int start = en.start(), end = en.end();
++        String article = Character.isUpperCase(result.charAt(start)) ? "A " : "a ";
++        String noun = en.group(1);
++        if (ru.find() || en.find()) return result;
++        return result.substring(0, start) + article + noun + " started leaking again" + result.substring(end);
++    }
++
++    // Verify the destination day in both languages. The current booking may also use 'for'.
++    private static final Pattern MOVE = Pattern.compile(
++            "(?<![\\p{L}\\p{N}_-])перенести +(?:при[её]м|запись|встречу|визит) +на +" +
++            "(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)(?![\\p{L}\\p{N}_-])");
++    private static final Pattern POSTPONE = Pattern.compile(
++            "(?i)\\bpostpone +(?:the|my|our|your|his|her|their|an|a) +(?:appointment|meeting|visit) +" +
++            "(for) +((?:mon|tues|wednes|thurs|fri|satur|sun)day)(?=$|[,.?!]| +(?:at|please)\\b)");
++    private static final String[] DAYS = {"понедельник", "вторник", "среду", "четверг", "пятницу", "субботу", "воскресенье"};
++    private static final String[] EN_DAYS = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
++
++    static String fix(String source, String result) {
++        if (source.length() > 200 || result.length() > 240 ||
++                UNSAFE.matcher(source).find() || UNSAFE.matcher(result).find()) return result;
++        String ru = source.toLowerCase(Locale.ROOT);
++        if (ru.contains("стакан")) return order(ru, result);
++        if (ru.contains("труба") || ru.contains("кран")) return leak(ru, result);
++        Matcher move = MOVE.matcher(ru), destination = POSTPONE.matcher(result);
++        if (!move.find() || !destination.find()) return result;
++        for (int i = 0; i < DAYS.length; i++) {
++            if (DAYS[i].equals(move.group(1)) && EN_DAYS[i].equalsIgnoreCase(destination.group(2))) {
++                int start = destination.start(1), end = destination.end(1);
++                if (move.find() || destination.find()) return result;
++                return result.substring(0, start) + "to" + result.substring(end);
++            }
++        }
++        return result;
++    }
++}
+diff --git a/app/src/test/java/ru/fraza/translate/Idiom416Test.java b/app/src/test/java/ru/fraza/translate/Idiom416Test.java
+new file mode 100644
+index 0000000..fe77a14
+--- /dev/null
++++ b/app/src/test/java/ru/fraza/translate/Idiom416Test.java
+@@ -0,0 +1,58 @@
++package ru.fraza.translate;
++
++import org.junit.Test;
++import static org.junit.Assert.assertEquals;
++
++public class Idiom416Test {
++    private static final String EN = "eng_Latn", DE = "deu_Latn", FR = "fra_Latn";
++
++    private static void check(String src, String text, String raw, String expected) {
++        String dst = EN.equals(src) ? DE : EN;
++        String fixed = Idiom416.fix(src, dst, text, raw);
++        assertEquals(text, expected, fixed);
++        assertEquals(text, fixed, Idiom416.fix(src, dst, text, fixed));
++        assertEquals(raw, Idiom416.fix(src, "spa_Latn", text, raw));
++    }
++
++    @Test public void flexibleClothes() {
++        check(EN, "Will my boots stretch with wear?", "Werden sich meine Stiefel beim Tragen erstrecken?",
++                "Werden sich meine Stiefel beim Tragen weiten?");
++        check(EN, "These gloves might stretch.", "Diese Handschuhe könnten sich erstrecken.",
++                "Diese Handschuhe könnten sich weiten.");
++        String raw = "Die Schuhe werden sich erstrecken.";
++        check(EN, "The shoes stretch across the room.", raw, raw);
++        check(EN, "The shelves stretch along the wall.", raw, raw);
++    }
++
++    @Test public void tomorrowMorning() {
++        check(DE, "Wir kommen erst morgen früh an.", "We won't arrive until morning.",
++                "We won't arrive until tomorrow morning.");
++        String raw = "I'm delayed, and I won't be back till morning.";
++        check(DE, "Ich habe Verspätung und komme erst morgen früh.", raw,
++                "I'm delayed, and I won't arrive until tomorrow morning.");
++        check(DE, "Ich komme erst morgen früh zurück.", raw, raw);
++        check(DE, "Ich komme erst am Montagmorgen.", raw, raw);
++    }
++
++    @Test public void locationForProposals() {
++        check(FR, "On se rejoint devant la gare demain ?", "I'll meet you at the station tomorrow?",
++                "Shall we meet in front of the station tomorrow?");
++        check(FR, "On se retrouve devant le cinéma avant midi ?", "We meet at the movies before noon?",
++                "Shall we meet in front of the movie theater before noon?");
++        String raw = "Can we meet at the museum?";
++        check(FR, "On se retrouve au musée ?", raw, raw);
++        check(FR, "On se retrouve devant la gare ?", raw, raw);
++        check(FR, "On se retrouve devant le musée d'art ?", raw, raw);
++    }
++
++    @Test public void droppedConcession() {
++        check(FR, "J'ai beau essayer, je ne comprends pas.", "I can't understand.",
++                "No matter how hard I try, I can't understand.");
++        check(FR, "Nous avons beau essayer, nous n’y arrivons pas.", "We still cannot do it.",
++                "No matter how hard we try, we still cannot do it.");
++        String raw = "I cannot do it.";
++        check(FR, "Je n'y arrive pas.", raw, raw);
++        check(FR, "Tu as beau essayer, je n'y arrive pas.", raw, raw);
++        check(FR, "J’ai beau essayer de dormir, je n’y arrive pas.", raw, raw);
++    }
++}
+diff --git a/app/src/test/java/ru/fraza/translate/Journey416Test.java b/app/src/test/java/ru/fraza/translate/Journey416Test.java
+new file mode 100644
+index 0000000..e03b9f9
+--- /dev/null
++++ b/app/src/test/java/ru/fraza/translate/Journey416Test.java
+@@ -0,0 +1,33 @@
++package ru.fraza.translate;
++
++import org.junit.Test;
++import static org.junit.Assert.*;
++
++public class Journey416Test {
++    @Test public void approximateMinutesKeepMagnitudeAndPunctuation() {
++        assertEquals("Я буду у главного входа примерно через 15 минут.",
++                Journey416.prepare("Я буду у главного входа минут через пятнадцать."));
++        assertEquals("Примерно через 5 минут?", Journey416.prepare("Минут через пять?"));
++        assertEquals("Буду примерно через 20 минут!", Journey416.prepare("Буду через минут двадцать!"));
++        assertEquals("Встретимся примерно через 30 минут", Journey416.prepare("Встретимся минут через тридцать"));
++        assertEquals("Примерно через 50 минут", Journey416.prepare("Минут через пятьдесят"));
++    }
++    @Test public void skipRangesLiteralsAndConflicts() {
++        for (String s : new String[]{"Это не минут через десять.", "Минут через десять-пятнадцать.",
++                "Минут через двадцать пять.", "Ровно через пятнадцать минут.", "«Минут через пять»",
++                "Буду примерно через 10 минут.", "В 10 часов или минут через пять?"})
++            assertEquals(s, Journey416.prepare(s));
++    }
++    @Test public void transfersRequireBothTripAndQuestion() {
++        String bad = "Does this bus go to the train station or do we need to move in?";
++        String src = "Этот автобус идёт до вокзала или нужно пересаживаться?";
++        String ok = "Does this bus go to the train station or do we need to transfer?";
++        assertEquals(ok, Journey416.fix(src, bad));
++        assertEquals(ok, Journey416.fix(src, ok));
++        assertEquals(bad, Journey416.fix("Этот автобус здесь или нужно переезжать?", bad));
++        assertEquals("Is this the house or do we need to move in?",
++                Journey416.fix(src, "Is this the house or do we need to move in?"));
++        assertEquals("Is this train direct or should I transfer?",
++                Journey416.fix("Этот поезд прямой или мне надо пересесть?", "Is this train direct or should I change seats?"));
++    }
++}
+diff --git a/app/src/test/java/ru/fraza/translate/Paths416Test.java b/app/src/test/java/ru/fraza/translate/Paths416Test.java
+new file mode 100644
+index 0000000..acef97a
+--- /dev/null
++++ b/app/src/test/java/ru/fraza/translate/Paths416Test.java
+@@ -0,0 +1,48 @@
++package ru.fraza.translate;
++
++import org.junit.Test;
++import static org.junit.Assert.assertEquals;
++
++public class Paths416Test {
++    private static void check(String source, String result, String expected) {
++        assertEquals(source, expected, Paths416.fix(source, result));
++        assertEquals(source, expected, Paths416.fix(source, expected));
++    }
++
++    private static void unchanged(String source, String result) {
++        check(source, result, result);
++    }
++
++    @Test public void keepNeighborCaseAndNumber() {
++        check("Please leave the package with the neighbors across the hall.",
++                "Пожалуйста, оставьте посылку соседям через коридор.",
++                "Пожалуйста, оставьте посылку соседям напротив.");
++        check("Ask the neighbour across the hall!", "Спроси соседку через коридор!",
++                "Спроси соседку напротив!");
++        check("Have you met the neighbours across the hall?", "Вы знакомы с соседями через коридор?",
++                "Вы знакомы с соседями напротив?");
++        unchanged("Do you know the neighbors across the hall?", "Вы знаете соседа через коридор?");
++        unchanged("She led her neighbors across the hall.", "Она провела соседей через коридор.");
++        unchanged("Ask the neighbor across the hall.", "Спроси соседа из квартиры напротив.");
++    }
++
++    @Test public void agreeWithTrailAndKeepTense() {
++        check("We had to turn back because the trail was closed.",
++                "Нам пришлось вернуться, потому что след был закрыт.",
++                "Нам пришлось вернуться, потому что тропа была закрыта.");
++        check("The trail is closed!", "След закрыт!", "Тропа закрыта!");
++        check("They say the trail will be closed.", "Говорят, что след будет закрыт.",
++                "Говорят, что тропа будет закрыта.");
++        unchanged("The paper trail was closed.", "След был закрыт.");
++        unchanged("The trail was closed.", "Старый след был закрыт.");
++        unchanged("The trail was closed.", "След закрыт.");
++        unchanged("The trail was not closed.", "След был закрыт.");
++        unchanged("The trail was closed.", "Тропа была перекрыта.");
++    }
++
++    @Test public void skipQuotedProtectedAndMultipleSentences() {
++        unchanged("The trail was closed.", "«След был закрыт».");
++        unchanged("ATX461ZX says the trail was closed.", "След был закрыт.");
++        unchanged("Go back. The trail is closed.", "След закрыт.");
++    }
++}
+diff --git a/app/src/test/java/ru/fraza/translate/Requests416Test.java b/app/src/test/java/ru/fraza/translate/Requests416Test.java
+new file mode 100644
+index 0000000..c8a85d6
+--- /dev/null
++++ b/app/src/test/java/ru/fraza/translate/Requests416Test.java
+@@ -0,0 +1,68 @@
++package ru.fraza.translate;
++
++import org.junit.Test;
++import static org.junit.Assert.assertEquals;
++
++public class Requests416Test {
++    private static void check(String source, String result, String expected) {
++        String actual = Requests416.fix(source, result);
++        assertEquals(source, expected, actual);
++        assertEquals(source, actual, Requests416.fix(source, actual));
++    }
++
++    private static void keep(String source, String result) {
++        check(source, result, result);
++    }
++
++    @Test public void preserveTheOrderAndDistinguishDrinkFromContainer() {
++        check("Можно мне кофе с собой и ещё один стаканчик?",
++                "Can I have some coffee and another drink?",
++                "Can I have some coffee to go and an extra cup?");
++        check("Дайте мне чай навынос и еще один стаканчик, пожалуйста.",
++                "Give me some tea and another drink, please.",
++                "Give me some tea to go and an extra cup, please.");
++        check("Можно мне кофе с собой и ещё один пустой стакан?",
++                "Can I have some coffee and another empty glass?",
++                "Can I have some coffee to go and another empty glass?");
++        check("Можно мне латте навынос и ещё один стаканчик?",
++                "Can I get a latte to go and another drink?",
++                "Can I get a latte to go and an extra cup?");
++    }
++
++    @Test public void keepAmbiguousOrAlreadyCorrectOrders() {
++        keep("Можно кофе с собой и ещё один напиток?", "Can I have coffee and another drink?");
++        keep("Можно кофе с собой и ещё один стаканчик сока?", "Can I get coffee and another drink?");
++        keep("Взял кофе с собой и ещё один стаканчик.", "I took coffee and another drink.");
++        keep("Можно чай с собой и ещё один стаканчик?", "Can I have coffee and another drink?");
++        keep("Можно кофе с собой и ещё один стаканчик?", "Can I get a takeaway coffee and an extra cup?");
++    }
++
++    @Test public void repeatedLeakIsAnEvent() {
++        check("В квартире над нами опять потекла труба.",
++                "There was another pipe in the apartment above us.",
++                "A pipe started leaking again in the apartment above us.");
++        check("Вчера на кухне труба снова протекла!",
++                "Yesterday there was another pipe in the kitchen!",
++                "Yesterday a pipe started leaking again in the kitchen!");
++        check("Опять начал протекать кран в ванной.", "There was another faucet in the bathroom.",
++                "A faucet started leaking again in the bathroom.");
++        keep("В подвале опять потекла труба.", "The pipe in the basement leaked again.");
++        keep("В подвале потекла ещё одна труба.", "There was another pipe in the basement.");
++        keep("Если опять потекла труба, позвони.", "There was another pipe in the kitchen.");
++        keep("Снова потекла труба.", "There was another pipe fitting.");
++        keep("Труба снова не потекла.", "There was another pipe.");
++    }
++
++    @Test public void moveToADayButKeepDurationsAndExistingBookings() {
++        check("Я записан на среду, но хотел бы перенести приём на пятницу.",
++                "I'm booked for Wednesday, but I'd like to postpone the appointment for Friday.",
++                "I'm booked for Wednesday, but I'd like to postpone the appointment to Friday.");
++        check("Можно перенести встречу на вторник?", "Can we postpone our meeting for Tuesday?",
++                "Can we postpone our meeting to Tuesday?");
++        keep("Можно перенести встречу на неделю?", "Can we postpone our meeting for a week?");
++        keep("Хочу перенести пятничный приём.", "I want to postpone the appointment for Friday.");
++        keep("Перенести приём на субботу?", "Postpone the appointment for Friday?");
++        keep("Перенести приём на субботу?", "Postpone the appointment for Saturday at ATX461ZX?");
++        keep("Он сказал «перенести приём на субботу».", "He said to postpone the appointment for Saturday.");
++    }
++}
+diff --git a/tests/neural48/run.sh b/tests/neural48/run.sh
+index 2cdcb91..777da40 100755
+--- a/tests/neural48/run.sh
++++ b/tests/neural48/run.sh
+@@ -11,7 +11,7 @@ read -r -a offsets <<< "$positions"
+ JAVA_HOME=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
+ g++ -O3 -std=c++17 -pthread -march=native -fPIC -shared \
+     -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" "$jni" -o "$out/libatlasnmt.so"
+-javac --release 11 -d "$out" "$src"/{Tokenizer48,Native48,Opus48,MadTokenizer49,Quantity494,Context494,Meaning494,Reading499,Instructions410,Everyday410,Cross410,TimeMode410,Context410,Details411,Retry411,Situations411,Periods411,Transit411,Precision411,Direction411,Grammar411,Context412,Weekly412,Usage412,Aspect412,Choices412,Place412,Location413,Slavic413,French413,Retry413,Gerund413,Roles413,English413,Service413,Euro413,Views414,Retail414,Consistency414,German414,Temporal414,Places414,Weather414,Plans415,Arrivals415,PostTime415,Appointments415,Venues415,Everyday416,Household416,Admission416,Service416,German416,Transit416,Measure499,Sense499,Refine499,Inference48,Inuktitut497,Meitei497,Klingon497}.java tests/neural48/{Smoke48,LongText48,MadSmoke49,Script497}.java
++javac --release 11 -d "$out" "$src"/{Tokenizer48,Native48,Opus48,MadTokenizer49,Quantity494,Context494,Meaning494,Reading499,Instructions410,Everyday410,Cross410,TimeMode410,Context410,Details411,Retry411,Situations411,Periods411,Transit411,Precision411,Direction411,Grammar411,Context412,Weekly412,Usage412,Aspect412,Choices412,Place412,Location413,Slavic413,French413,Retry413,Gerund413,Roles413,English413,Service413,Euro413,Views414,Retail414,Consistency414,German414,Temporal414,Places414,Weather414,Plans415,Arrivals415,PostTime415,Appointments415,Venues415,Everyday416,Household416,Admission416,Service416,German416,Transit416,Journey416,Requests416,Paths416,Idiom416,Measure499,Sense499,Refine499,Inference48,Inuktitut497,Meitei497,Klingon497}.java tests/neural48/{Smoke48,LongText48,MadSmoke49,Script497}.java
+ java --enable-native-access=ALL-UNNAMED -Xmx128m -Djava.library.path="$out" -cp "$out" \
+     ru.fraza.translate.Smoke48 app/src/main/assets/neural48 "$apk" "${offsets[@]}"
+ java --enable-native-access=ALL-UNNAMED -Xmx128m -Djava.library.path="$out" -cp "$out" \
+diff --git a/tests/neural48/run_blind499.sh b/tests/neural48/run_blind499.sh
+index 1d1f90b..edc11f9 100644
+--- a/tests/neural48/run_blind499.sh
++++ b/tests/neural48/run_blind499.sh
+@@ -14,7 +14,7 @@ export TMPDIR="$work"
+ java_home=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
+ build=$(mktemp -d "$work/blind499.XXXXXXXX")
+ extra_sources=()
+-for name in Reading499 Instructions410 Everyday410 Cross410 TimeMode410 Context410 Details411 Retry411 Situations411 Periods411 Transit411 Precision411 Direction411 Grammar411 Context412 Weekly412 Usage412 Aspect412 Choices412 Place412 Location413 Slavic413 French413 Retry413 Gerund413 Roles413 English413 Service413 Euro413 Views414 Retail414 Consistency414 German414 Temporal414 Places414 Weather414 Plans415 Arrivals415 PostTime415 Appointments415 Venues415 Everyday416 Household416 Admission416 Service416 German416 Transit416 Measure499 Sense499 Refine499; do
++for name in Reading499 Instructions410 Everyday410 Cross410 TimeMode410 Context410 Details411 Retry411 Situations411 Periods411 Transit411 Precision411 Direction411 Grammar411 Context412 Weekly412 Usage412 Aspect412 Choices412 Place412 Location413 Slavic413 French413 Retry413 Gerund413 Roles413 English413 Service413 Euro413 Views414 Retail414 Consistency414 German414 Temporal414 Places414 Weather414 Plans415 Arrivals415 PostTime415 Appointments415 Venues415 Everyday416 Household416 Admission416 Service416 German416 Transit416 Journey416 Requests416 Paths416 Idiom416 Measure499 Sense499 Refine499; do
+     file="$source_dir/java/ru/fraza/translate/$name.java"
+     if [[ -f "$file" ]]; then
+         extra_sources+=("$file")
+diff --git a/tests/verify_apk.py b/tests/verify_apk.py
+index a45ef6d..ceda9de 100644
+--- a/tests/verify_apk.py
++++ b/tests/verify_apk.py
+@@ -64,7 +64,7 @@ with zipfile.ZipFile(apk) as z:
+     assert z.read("assets/licenses/jsoup.txt")==pathlib.Path("app/src/main/assets/licenses/jsoup.txt").read_bytes()
+     print("Atlas AI, jsoup and license present")
+     assert {"ru.atlas.one.net."+name for name in ("Analyzer","MonitorService","Packet","Relay","Pcap","Trace","Rules","Frames")} <= classes
+-    assert {"ru.fraza.translate."+x for x in ("TranslatorActivity","Cloud46","Photo46","Subtitles46","TranslateShare46","Engine46","Offline47","Neural48","Inference48","Opus48","MadTokenizer49","Native48","Tokenizer48","Bilingual495","Reading499","Refine499","Sense499","Measure499","Instructions410","Everyday410","Cross410","TimeMode410","Context410","Situations411","Periods411","Transit411","Precision411","Direction411","Grammar411","Context412","Weekly412","Usage412","Aspect412","Choices412","Place412","Location413","Slavic413","French413","Retry413","Gerund413","Roles413","English413","Service413","Euro413","Views414","Retail414","Consistency414","German414","Temporal414","Places414","Weather414","Plans415","Arrivals415","PostTime415","Appointments415","Venues415","Everyday416","Household416","Admission416","Service416","German416","Transit416","Retry411","Details411")} <= classes
++    assert {"ru.fraza.translate."+x for x in ("TranslatorActivity","Cloud46","Photo46","Subtitles46","TranslateShare46","Engine46","Offline47","Neural48","Inference48","Opus48","MadTokenizer49","Native48","Tokenizer48","Bilingual495","Reading499","Refine499","Sense499","Measure499","Instructions410","Everyday410","Cross410","TimeMode410","Context410","Situations411","Periods411","Transit411","Precision411","Direction411","Grammar411","Context412","Weekly412","Usage412","Aspect412","Choices412","Place412","Location413","Slavic413","French413","Retry413","Gerund413","Roles413","English413","Service413","Euro413","Views414","Retail414","Consistency414","German414","Temporal414","Places414","Weather414","Plans415","Arrivals415","PostTime415","Appointments415","Venues415","Everyday416","Household416","Admission416","Service416","German416","Transit416","Journey416","Requests416","Paths416","Idiom416","Retry411","Details411")} <= classes
+     assert {"com.google.mlkit.nl.translate.Translation","com.google.mlkit.nl.languageid.LanguageIdentification","com.googlecode.tesseract.android.TessBaseAPI"} <= classes
+     assert "assets/tflite_langid.tflite.jpg" in z.namelist()
+     for abi in libs:

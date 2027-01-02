@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+V01	ru	en	В нашей пекарне по утрам всегда пахнет корицей.	Our bakery always smells of cinnamon in the mornings.	запах,частотность	В нашей пекарне каждое утро ощущается запах корицы.
+V02	ru	en	Ты не помнишь, куда я положила запасной ключ?	Do you remember where I put the spare key?	память,место	Говорящая спрашивает, помнит ли собеседник, куда она положила запасной ключ.
+V03	ru	en	Я хотел примерить куртку, но моего размера не было.	I wanted to try on the jacket, but they didn't have my size.	покупки,противопоставление	Говорящий хотел примерить куртку, но куртки его размера не было в наличии.
+V04	ru	en	Можно перенести мой приём у врача на пятницу?	Could I reschedule my doctor's appointment for Friday?	запись,перенос	Вопрос о возможности перенести уже назначенный визит говорящего к врачу на пятницу.
+V05	ru	en	Давай встретимся у фонтана за полчаса до концерта.	Let's meet by the fountain half an hour before the concert.	встреча,время	Предложение встретиться у фонтана за полчаса до начала концерта.
+V06	ru	en	Напишешь мне, когда поезд тронется?	Will you text me when the train starts moving?	просьба,момент	Говорящий просит собеседника написать ему, когда поезд начнёт движение.
+V07	en	ru	Please put the leftovers in the fridge before you go.	Пожалуйста, убери остатки еды в холодильник перед уходом.	просьба,последовательность	Вежливая просьба к собеседнику перед уходом положить оставшуюся еду в холодильник.
+V08	en	ru	How long does it take to walk to the post office?	Сколько времени идти пешком до почты?	путь,длительность	Вопрос о том, сколько времени занимает путь пешком до почтового отделения.
+V09	en	ru	The elevator got stuck between the third and fourth floors.	Лифт застрял между третьим и четвёртым этажами.	лифт,положение	Лифт застрял в промежутке между третьим и четвёртым этажами.
+V10	en	ru	If you're cold, there's a blanket on the sofa.	Если тебе холодно, на диване есть плед.	условие,место	На случай, если собеседнику холодно, ему сообщают, что на диване есть одеяло или плед.
+V11	en	ru	My sister taught me how to ride a bike.	Моя сестра научила меня кататься на велосипеде.	обучение,родство	Сестра говорящего научила его ездить на велосипеде.
+V12	en	ru	You can borrow my umbrella as long as you bring it back tomorrow.	Можешь взять мой зонт, если завтра его вернёшь.	разрешение,условие	Говорящий разрешает собеседнику взять свой зонт при условии, что собеседник вернёт его завтра.
+V13	en	de	Could you show me how to connect to the Wi-Fi?	Könnten Sie mir zeigen, wie ich mich mit dem WLAN verbinde?	просьба,связь	Вежливая просьба показать говорящему, как подключиться к сети Wi-Fi.
+V14	en	de	Our neighbors are moving to a bigger apartment next month.	Unsere Nachbarn ziehen nächsten Monat in eine größere Wohnung.	переезд,сравнение	Наши соседи в следующем месяце переезжают в квартиру большего размера.
+V15	de	en	Beim Abwasch ist mir ein Teller runtergefallen.	I dropped a plate while I was doing the dishes.	посуда,случайность	Говорящий случайно уронил тарелку во время мытья посуды.
+V16	de	en	Hast du schon einen Tisch für heute Abend reserviert?	Have you booked a table for this evening yet?	бронь,время	Говорящий спрашивает собеседника, забронировал ли тот уже столик на сегодняшний вечер.
+V17	en	es	I left my wallet in a taxi yesterday.	Ayer me dejé la cartera en un taxi.	вещи,транспорт	Вчера говорящий оставил свой кошелёк в такси.
+V18	en	es	How often should I water this plant in winter?	¿Con qué frecuencia debo regar esta planta en invierno?	уход,частотность	Вопрос о том, как часто говорящему следует поливать это растение зимой.
+V19	es	en	¿Me ayudas a colgar este cuadro en el pasillo?	Can you help me hang this picture in the hallway?	просьба,дом	Говорящий просит собеседника помочь ему повесить эту картину в коридоре.
+V20	es	en	La farmacia de la esquina cierra al mediodía.	The pharmacy on the corner closes at noon.	аптека,расписание	Аптека на углу закрывается в полдень.
+V21	en	fr	Could I taste that cheese before I buy it?	Est-ce que je pourrais goûter ce fromage avant de l'acheter ?	разрешение,покупки	Говорящий вежливо спрашивает, можно ли ему попробовать указанный сыр до покупки.
+V22	en	fr	We had to wait in line for almost an hour.	On a dû faire la queue pendant près d'une heure.	необходимость,длительность	Нам пришлось ждать в очереди почти час.
+V23	fr	en	J'ai trouvé une vieille photo de nous en rangeant mon bureau.	I found an old photo of us while I was tidying up my desk.	находка,одновременность	Наводя порядок на своём рабочем столе или в своём кабинете, говорящий нашёл старую фотографию, на которой запечатлены мы.
+V24	fr	en	Tu sais où on peut louer des skis par ici ?	Do you know where we can rent skis around here?	прокат,место	Говорящий спрашивает собеседника, знает ли тот, где поблизости можно взять напрокат лыжи.

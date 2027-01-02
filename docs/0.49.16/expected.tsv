@@ -1,0 +1,347 @@
+id	status	engine	output
+M25	ok	OPUS-MT · офлайн	Leave me a piece of pie, I'll be back late tonight.
+M26	ok	OPUS-MT · офлайн	Anya, did you happen to see my gray scarf?
+M27	ok	OPUS-MT · офлайн	There has been no light in our stairwell since last night.
+M28	ok	OPUS-MT · офлайн	Can I pick up the order Friday after six?
+M29	ok	OPUS-MT · офлайн	My son is already asleep, so call me in the morning.
+M30	ok	OPUS-MT · офлайн	We almost missed the train because of the rain.
+M31	ok	OPUS-MT · офлайн	Я опять оставила наушники на кухонном столе.
+M32	ok	OPUS-MT · офлайн	Можешь передвинуть сумку, чтобы я мог присесть?
+M33	ok	OPUS-MT · офлайн	Кофе здесь стоит в два раза дороже, чем раньше.
+M34	ok	OPUS-MT · офлайн	Я могу гулять с собакой, пока ты готовишь ужин.
+M35	ok	OPUS-MT · офлайн	Разве вы не говорили, что стоматолог не принимает по понедельникам?
+M36	ok	OPUS-MT · офлайн	Я напишу тебе, как только автобус приедет.
+M37	ok	NLLB	Haben wir heute Abend genug Stühle für alle?
+M38	ok	NLLB	Mein Fahrrad hat einen platten Reifen, also nehme ich die Straßenbahn.
+M39	ok	NLLB	Can you help me carry the boxes?
+M40	ok	NLLB	There's half a liter of milk left in the fridge.
+M41	ok	NLLB	La chaqueta azul me queda mejor que la negra.
+M42	ok	NLLB	Pidámosle al camarero dos vasos más.
+M43	ok	NLLB	I forgot to take the laundry out of the washing machine.
+M44	ok	NLLB	What time does the second movie start on Saturday?
+M45	ok	NLLB	J'ai trouvé vos clés sous le canapé ce matin.
+M46	ok	NLLB	On peut prendre un taxi pour l'aéroport demain ?
+M47	ok	NLLB	There's rice left if you're still hungry.
+M48	ok	NLLB	The corner pharmacy closes at noon on Wednesdays.
+T01	ok	OPUS-MT · офлайн	Do you remember what time the pool opens tomorrow?
+T02	ok	OPUS-MT · офлайн	Let's buy some bread on the way home while the bakery's open.
+T03	ok	OPUS-MT · офлайн	I forgot my umbrella on the bus, and it's raining outside.
+T04	ok	OPUS-MT · офлайн	Can I move to that table by the window?
+T05	ok	OPUS-MT · офлайн	I need to get my son out of school half an hour early.
+T06	ok	OPUS-MT · офлайн	We've painted the walls, but we haven't picked the curtains yet.
+T07	ok	OPUS-MT · офлайн	Не могли бы вы полить растения на моём балконе, пока меня нет?
+T08	ok	OPUS-MT · офлайн	Моя сестра обычно ездит на велосипеде на работу летом.
+T09	ok	NLLB · офлайн	Есть ли рядом место, где я могу напечатать эти билеты?
+T10	ok	OPUS-MT · офлайн	Мы опоздали на последний поезд, поэтому поехали на такси домой.
+T11	ok	OPUS-MT · офлайн	Если у тебя завтра всё ещё будет жар, звони врачу.
+T12	ok	OPUS-MT · офлайн	Я могу одолжить тебе свой чемодан до следующей пятницы.
+T13	ok	NLLB	Wie lange dauert es, von hier zu Fuß bis zum Schloss zu gehen?
+T14	ok	NLLB	Ich bringe etwas Obst, wenn du die Sandwiches machst.
+T15	ok	NLLB	Fortunately, the elevator is back in service today.
+T16	ok	NLLB	Do you have time to help me move on Saturday?
+T17	ok	NLLB	¿Sabes quién dejó este sombrero en la mesa de la cocina?
+T18	ok	NLLB	Nos podemos encontrar fuera del cine diez minutos antes de que comience la película.
+T19	ok	NLLB	Can you save me a seat in the front row?
+T20	ok	NLLB	My neighbor taught me how to fix the bike chain.
+T21	ok	NLLB	Je peux essayer cette veste dans une taille plus petite ?
+T22	ok	NLLB	Nos voisins ont un chien qui aboie toutes les nuits.
+T23	ok	NLLB	Do you prefer that we eat here or on the terrace?
+T24	ok	NLLB	I haven't received the photo of our team yet.
+U01	ok	OPUS-MT · офлайн	On Sundays, my grandfather plays chess in the yard.
+U02	ok	OPUS-MT · офлайн	Do you think Grandma will like this kind of present?
+U03	ok	OPUS-MT · офлайн	I poured water into the kettle, but I forgot to turn it on.
+U04	ok	NLLB · офлайн	Can I pay for the delivery by card when I get my order?
+U05	ok	OPUS-MT · офлайн	Let's get the books back to the library right after lunch.
+U06	ok	OPUS-MT · офлайн	Will you hold the ladder while I change the light bulb?
+U07	ok	OPUS-MT · офлайн	Пожалуйста, оставьте свои грязные ботинки у двери.
+U08	ok	NLLB · офлайн	Сколько муки нам нужно на двенадцать блинчиков?
+U09	ok	OPUS-MT · офлайн	Я проснулся дважды прошлой ночью из-за грома.
+U10	ok	OPUS-MT · офлайн	Если полотенце все еще сырое, повесь его снаружи.
+U11	ok	OPUS-MT · офлайн	Мой брат берёт уроки фортепиано с сентября.
+U12	ok	OPUS-MT · офлайн	Я могу присматривать за твоим котом в выходные.
+U13	ok	NLLB	Könntest du die Musik ein wenig leiser machen?
+U14	ok	NLLB	Die Kinder wollen bis zum Abendessen auf dem Spielplatz bleiben.
+U15	ok	NLLB	I usually read the paper at breakfast.
+U16	ok	NLLB	Do you know if you're allowed to park your car here overnight?
+U17	ok	NLLB	Necesito cambiar las baterías en el control remoto.
+U18	ok	NLLB	¿Cuál de estos autobuses va directamente a la playa?
+U19	ok	NLLB	Do you want to go for a walk after dinner?
+U20	ok	NLLB	We ran out of milk this morning.
+U21	ok	NLLB	Pouvez-vous couper la pizza en huit tranches, s'il vous plaît ?
+U22	ok	NLLB	Mes lunettes ne cessent de s'embuer quand je porte un masque.
+U23	ok	NLLB	We had to cancel the picnic because of the wind.
+U24	ok	NLLB	Do you want me to pick you up around eight?
+V01	ok	OPUS-MT · офлайн	Our bakery always smells like cinnamon in the morning.
+V02	ok	OPUS-MT · офлайн	Do you remember where I put the spare key?
+V03	ok	OPUS-MT · офлайн	I wanted to try on the jacket, but they didn't have my size.
+V04	ok	OPUS-MT · офлайн	Can I move my doctor's appointment to Friday?
+V05	ok	OPUS-MT · офлайн	Let's meet at the fountain half an hour before the concert.
+V06	ok	OPUS-MT · офлайн	Will you text me when the train starts moving?
+V07	ok	OPUS-MT · офлайн	Пожалуйста, положи остатки в холодильник перед уходом.
+V08	ok	OPUS-MT · офлайн	Сколько времени нужно, чтобы дойти до почты?
+V09	ok	OPUS-MT · офлайн	Лифт застрял между третьим и четвертым этажами.
+V10	ok	OPUS-MT · офлайн	Если тебе холодно, на диване есть одеяло.
+V11	ok	OPUS-MT · офлайн	Моя сестра научила меня кататься на велосипеде.
+V12	ok	OPUS-MT · офлайн	Можешь взять мой зонтик, если вернёшь его завтра.
+V13	ok	NLLB	Können Sie mir zeigen, wie ich mich mit dem Wi-Fi verbinden kann?
+V14	ok	NLLB	Unsere Nachbarn ziehen nächsten Monat in eine größere Wohnung.
+V15	ok	NLLB	I dropped a plate while I was doing the dishes.
+V16	ok	NLLB	Have you booked a table yet for tonight?
+V17	ok	NLLB	Ayer dejé mi billetera en un taxi.
+V18	ok	NLLB	¿Con qué frecuencia debo regar esta planta en invierno?
+V19	ok	NLLB	Can you help me hang this painting in the hallway?
+V20	ok	NLLB	The corner pharmacy closes at noon.
+V21	ok	NLLB	Puis-je goûter ce fromage avant de l'acheter ?
+V22	ok	NLLB	Nous avons dû faire la queue pendant près d'une heure.
+V23	ok	NLLB	I found an old photo of us while I was tidying up my desk.
+V24	ok	NLLB	Do you know where we can rent skis around here?
+W01	ok	OPUS-MT · офлайн	In our garden, apples ripen in August.
+W02	ok	OPUS-MT · офлайн	Do you know how to get the coffee stain out?
+W03	ok	OPUS-MT · офлайн	I set the alarm for seven, but I woke up early.
+W04	ok	OPUS-MT · офлайн	Can I get a haircut here today without an appointment?
+W05	ok	OPUS-MT · офлайн	Let's go along the river. There are fewer cars.
+W06	ok	OPUS-MT · офлайн	Will you turn off the oven in ten minutes, please?
+W07	ok	OPUS-MT · офлайн	Пожалуйста, промойте виноград перед тем, как положить его в миску.
+W08	ok	NLLB · офлайн	Сколько вы берёте за ночь в одноместном номере?
+W09	ok	OPUS-MT · офлайн	Мы вышли из метро на одну остановку раньше, чем нужно.
+W10	ok	OPUS-MT · офлайн	Если малышка начнет плакать, попробуй спеть ей.
+W11	ok	OPUS-MT · офлайн	Моя тётя прислала мне открытку из Италии.
+W12	ok	OPUS-MT · офлайн	Я могу подвезти тебя, если ты закончишь к шести.
+W13	ok	NLLB	Können Sie mir sagen, in welche Tonne die Flaschen gehören?
+W14	ok	NLLB	Das Wasser in der Dusche braucht ewig, um sich zu erwärmen.
+W15	ok	NLLB	My son lost his first tooth yesterday.
+W16	ok	NLLB	Have you ordered the flowers for Mom yet?
+W17	ok	NLLB	La cremallera de mi mochila se rompió esta mañana.
+W18	ok	NLLB	¿Necesito un boleto para mi perro en el tren?
+W19	ok	NLLB	Can you read me what it says on this label?
+W20	ok	NLLB	There's a market in my neighborhood every Thursday.
+W21	ok	NLLB	Puis-je avoir la vinaigrette à part, s'il vous plaît ?
+W22	ok	NLLB	Nous avons dû faire un détour parce que le pont était fermé.
+W23	ok	NLLB	My arms have been hurting since swimming class.
+W24	ok	NLLB	Do you know if the museum is free for children?
+X01	ok	OPUS-MT · офлайн	We've got a window in the kitchen facing the yard.
+X02	ok	OPUS-MT · офлайн	Do you know how these two types of tea differ?
+X03	ok	OPUS-MT · офлайн	I washed the floor, but it's not dry yet.
+X04	ok	OPUS-MT · офлайн	Can I exchange these shoes if I lost the receipt?
+X05	ok	OPUS-MT · офлайн	Let's sit in the shade. It's too hot in the sun.
+X06	ok	OPUS-MT · офлайн	Can you get me a clean towel out of the bathroom, please?
+X07	ok	OPUS-MT · офлайн	Пожалуйста, закройте ворота, чтобы собака не вышла.
+X08	ok	OPUS-MT · офлайн	Как далеко отсюда находится ближайшая заправка?
+X09	ok	NLLB · офлайн	Мы по ошибке купили два дополнительных билета.
+X10	ok	OPUS-MT · офлайн	Если суп слишком густой, добавьте немного воды.
+X11	ok	OPUS-MT · офлайн	Мой дядя построил эту скамейку из старых досок.
+X12	ok	OPUS-MT · офлайн	Я могу сделать заметки, если ты пропустишь лекцию.
+X13	ok	NLLB	Können Sie mir sagen, wo ich aussteigen muss, um zum Zoo zu kommen?
+X14	ok	NLLB	Mein Sohn schläft schwer ein, wenn es draußen noch hell ist.
+X15	ok	NLLB	I baked bread for the first time this morning.
+X16	ok	NLLB	Do you still have room in your suitcase for my shoes?
+X17	ok	NLLB	Mi teléfono se quedó sin batería durante la reunión.
+X18	ok	NLLB	¿Puedo enviar este paquete sin una dirección de devolución?
+X19	ok	NLLB	Can I borrow a pen to fill out this form?
+X20	ok	NLLB	On Sundays, we usually have breakfast at my grandparents' house.
+X21	ok	NLLB	Pouvez-vous envelopper ce livre en cadeau, s'il vous plaît ?
+X22	ok	NLLB	Nous avons dû sécher nos vêtements dans le salon.
+X23	ok	NLLB	I lost an earring when I took off my sweater.
+X24	ok	NLLB	Do you know if we can swim in this lake ?
+C01	ok	OPUS-MT · офлайн	The nursery window faces the river.
+C02	ok	OPUS-MT · офлайн	Do your windows face the square or the yard?
+C03	ok	OPUS-MT · офлайн	Every morning, Grandpa goes out to the yard.
+C04	ok	OPUS-MT · офлайн	Do you need a receipt to exchange it for a different size?
+C05	ok	OPUS-MT · офлайн	The cashier put the receipt in the shopping bag.
+C06	ok	OPUS-MT · офлайн	Can I cash this check in your bank?
+C07	ok	OPUS-MT · офлайн	Put the stroller in the shade, or the baby's gonna overheat.
+C08	ok	OPUS-MT · офлайн	Even in the shade, it's hot today.
+C09	ok	OPUS-MT · офлайн	The children painted the shadows of trees in the snow.
+C10	ok	OPUS-MT · офлайн	Этот молочный коктейль слишком густой, чтобы пить через соломинку.
+C11	ok	OPUS-MT · офлайн	Если подливка слишком густая, добавьте немного бульона и перемешайте.
+C12	ok	OPUS-MT · офлайн	Эти кусочки хлеба слишком толстые для тостера.
+C13	ok	NLLB	An welcher Haltestelle soll ich aussteigen, um zum Krankenhaus zu kommen?
+C14	ok	NLLB	Können Sie uns sagen, wo wir aussteigen müssen, um zum Schloss zu kommen?
+C15	ok	NLLB	Wann hast du freitags Feierabend?
+C16	ok	NLLB	Meine Schwester hat Schwierigkeiten, in Hotels einzuschlafen.
+C17	ok	NLLB	Haben Sie Probleme, nach dem Trinken von Kaffee einzuschlafen?
+C18	ok	NLLB	Ich schlafe leicht ein, habe aber Schwierigkeiten, durchzuschlafen.
+Y01	ok	OPUS-MT · офлайн	On my way home, I usually buy bread near the subway station.
+Y02	ok	OPUS-MT · офлайн	Because of the rain, we moved the picnic to next Sunday.
+Y03	ok	OPUS-MT · офлайн	Can you please tell me where I can charge my phone around here?
+Y04	ok	OPUS-MT · офлайн	The cat fell asleep again in a basket of clean laundry.
+Y05	ok	OPUS-MT · офлайн	First fry the onions and then add the chopped tomatoes.
+Y06	ok	NLLB · офлайн	There's only twenty minutes left before the pharmacy closes.
+Y07	ok	OPUS-MT · офлайн	Сантехник позвонит за полчаса до приезда.
+Y08	ok	OPUS-MT · офлайн	Мы оставили свои зонтики у двери кафе.
+Y09	ok	OPUS-MT · офлайн	Этот автобус останавливается рядом с детской больницей?
+Y10	ok	OPUS-MT · офлайн	Мой брат работает из дома два раза в неделю.
+Y11	ok	NLLB · офлайн	Пожалуйста, оставьте квитанцию до конца месяца.
+Y12	ok	OPUS-MT · офлайн	Обычно ветер стихает после захода солнца.
+Y13	ok	NLLB	Könnten Sie mir die Fotos von der gestrigen Wanderung schicken?
+Y14	ok	NLLB	Die Bäckerei auf der anderen Straßenseite ist montags geschlossen.
+Y15	ok	NLLB	My bike is still in front of the old school.
+Y16	ok	NLLB	We must return the books by tomorrow at the latest.
+Y17	ok	NLLB	La soupe a besoin d'un peu plus de sel.
+Y18	ok	NLLB	Y a-t-il une pièce tranquille où je peux passer un appel ?
+Y19	ok	NLLB	The kids planted strawberries behind the house.
+Y20	ok	NLLB	I found your glasses under the living room couch.
+Y21	ok	NLLB	Nuestros vecinos se mudarán a la costa en septiembre.
+Y22	ok	NLLB	Por favor apague las luces cuando salga de la oficina.
+Y23	ok	NLLB	My grandmother taught me how to sew by hand.
+Y24	ok	NLLB	How much does it cost to rent a sun umbrella for an entire day?
+Z01	ok	OPUS-MT · офлайн	Let's meet at the park entrance after lunch.
+Z02	ok	OPUS-MT · офлайн	Can you send me a report before the end of the day?
+Z03	ok	NLLB · офлайн	On my way home, I'll go to the pharmacy.
+Z04	ok	OPUS-MT · офлайн	Our whole family will go to Grandma's house on Sunday.
+Z05	ok	OPUS-MT · офлайн	Do you know when the new pool will open?
+Z06	ok	NLLB · офлайн	I really liked the movie you suggested yesterday.
+Z07	ok	OPUS-MT · офлайн	Не могли бы вы помочь мне отнести эти коробки наверх?
+Z08	ok	OPUS-MT + NLLB · офлайн	Давай перенесем завтрашнюю встречу на пятницу утром.
+Z09	ok	OPUS-MT · офлайн	Нам все еще нужно купить свечи для торта.
+Z10	ok	OPUS-MT · офлайн	Мой младший брат учится ездить на велосипеде.
+Z11	ok	OPUS-MT · офлайн	Ты успеешь домой к ужину?
+Z12	ok	OPUS-MT · офлайн	В кафе через дорогу делают отличные сэндвичи.
+Z13	ok	NLLB	Möchtest du nach dem Abendessen spazieren gehen?
+Z14	ok	NLLB	Ich rufe dich an, sobald der Zug ankommt.
+Z15	ok	NLLB	Can you lend me your umbrella tomorrow?
+Z16	ok	NLLB	Our colleague is bringing cake for the whole team today.
+Z17	ok	NLLB	Nous prenons généralement le petit déjeuner sur le balcon en été.
+Z18	ok	NLLB	Pouvez-vous venir chercher les enfants à l'école aujourd'hui ?
+Z19	ok	NLLB	I'll return these books to the library tomorrow.
+Z20	ok	NLLB	Can we have a cup of coffee during the break?
+Z21	ok	NLLB	¿Quieres venir a mi fiesta de cumpleaños?
+Z22	ok	NLLB	Las llaves están en la mesa junto a tu bolso.
+Z23	ok	NLLB	My sister starts working in a store on Monday.
+Z24	ok	NLLB	Do you know if the supermarket is still open at this hour?
+D01	ok	OPUS-MT · офлайн	Let's talk about it after lunch.
+D02	ok	OPUS-MT · офлайн	We'll meet at the library after lunch.
+D03	ok	OPUS-MT · офлайн	I'll stop by to see you tomorrow after lunch.
+D04	ok	OPUS-MT · офлайн	Let's meet at the store this afternoon.
+D05	ok	OPUS-MT · офлайн	Our whole family is going to the theater on Saturday.
+D06	ok	NLLB · офлайн	Yesterday, my family and I went out of town.
+D07	ok	OPUS-MT · офлайн	Our whole family is going to the sea in July.
+D08	ok	OPUS-MT · офлайн	We'll go to Grandma's on Sunday.
+D09	ok	OPUS-MT · офлайн	Ты придешь домой к обеду?
+D10	ok	OPUS-MT · офлайн	Ты вернешься к завтраку?
+D11	ok	OPUS-MT · офлайн	Ты успеешь домой к началу фильма?
+D12	ok	OPUS-MT · офлайн	Ты будешь дома к ужину?
+D13	ok	OPUS-MT · офлайн	Пекарня через дорогу продаёт свежий хлеб.
+D14	ok	NLLB · офлайн	Аптека через дорогу открыта всю ночь.
+D15	ok	OPUS-MT · офлайн	Мои родители живут через дорогу.
+D16	ok	OPUS-MT · офлайн	Кафе напротив библиотеки сегодня закрыто.
+N01	ok	OPUS-MT · офлайн	We usually buy fresh bread on the way home.
+N02	ok	OPUS-MT · офлайн	Can you pick up my package from the post office after work?
+N03	ok	NLLB · офлайн	Yesterday, because of the heavy rain, we played cards all evening.
+N04	ok	OPUS-MT · офлайн	The second door on the left leads to the backyard.
+N05	ok	OPUS-MT · офлайн	My sister has her first driving lesson tomorrow.
+N06	ok	OPUS-MT · офлайн	How long does it take to get to the train station by bus?
+N07	ok	OPUS-MT · офлайн	Каждое лето наши соседи выращивают помидоры на балконе.
+N08	ok	NLLB · офлайн	Стоматолог может принять вас в десять в четверг.
+N09	ok	NLLB · офлайн	Я не могу найти чек на эти туфли.
+N10	ok	OPUS-MT · офлайн	Пожалуйста, убавьте музыку, пока ребенок спит.
+N11	ok	OPUS-MT · офлайн	У нас достаточно стульев для всех гостей?
+N12	ok	OPUS-MT · офлайн	Последний поезд отправляется за пять минут до полуночи.
+N13	ok	NLLB	Treffen wir uns eine halbe Stunde vor Filmbeginn vor dem Kino.
+N14	ok	NLLB	Die Suppe braucht ein wenig mehr Salz und Pfeffer.
+N15	ok	NLLB	Because of the construction site, the tram only runs to the market today.
+N16	ok	NLLB	My glasses are still on the kitchen table.
+N17	ok	NLLB	La bibliothèque reste ouverte jusqu'à huit heures le vendredi.
+N18	ok	NLLB	Pourriez-vous m'envoyer les photos de notre voyage ?
+N19	ok	NLLB	I left my umbrella at the office this morning.
+N20	ok	NLLB	We can rent bicycles near the lake.
+N21	ok	NLLB	Necesitamos comprar una batería nueva para el reloj.
+N22	ok	NLLB	¿Hay una farmacia cerca de su hotel?
+N23	ok	NLLB	My dog is scared of the vacuum cleaner noise.
+N24	ok	NLLB	The table at the back is reserved for six people.
+Q01	ok	OPUS-MT · офлайн	I left the blue umbrella in your hallway.
+Q02	ok	OPUS-MT · офлайн	How long will it take to replace the screen on my phone?
+Q03	ok	OPUS-MT · офлайн	Let's meet at the front door ten minutes before the movie starts.
+Q04	ok	OPUS-MT · офлайн	Are there any nuts or dairy in this soup?
+Q05	ok	OPUS-MT · офлайн	Our flight was delayed for two hours because of the fog.
+Q06	ok	OPUS-MT · офлайн	Could you water the flowers while I'm on vacation?
+Q07	ok	OPUS-MT · офлайн	Стиральная машина издает странный шум во время отжима.
+Q08	ok	OPUS-MT · офлайн	Мне нужен рецепт на эти глазные капли?
+Q09	ok	OPUS-MT · офлайн	Моя сестра заберет детей из школы сегодня.
+Q10	ok	OPUS-MT · офлайн	Пожалуйста, отправьте мне фотографии из вчерашнего похода.
+Q11	ok	OPUS-MT · офлайн	Есть автобус прямо отсюда до аэропорта?
+Q12	ok	OPUS-MT · офлайн	Арендная плата включает отопление, но не покрывает расходы на электричество.
+Q13	ok	NLLB	Haben Sie diese Schuhe in einer kleineren Größe?
+Q14	ok	NLLB	Ich habe morgen um neun Uhr einen Zahnarzttermin.
+Q15	ok	NLLB	The fresh towels are in the closet next to the shower.
+Q16	ok	NLLB	Museum admission is free for children on weekends.
+Q17	ok	NLLB	J'aimerais une table dehors pour deux, s'il vous plaît.
+Q18	ok	NLLB	Vous savez où je peux louer un vélo à proximité ?
+Q19	ok	NLLB	My computer goes off on its own after a few minutes.
+Q20	ok	NLLB	We still have enough bread for tomorrow morning.
+Q21	ok	NLLB	Deje el paquete en la recepción de abajo.
+Q22	ok	NLLB	¿Este tren se detiene en todas las estaciones?
+Q23	ok	NLLB	The dog hides under the bed when it thunders.
+Q24	ok	NLLB	What time does your swimming class end today?
+R01	ok	OPUS-MT · офлайн	Did you happen to see my blue scarf in the hallway?
+R02	ok	OPUS-MT · офлайн	The doctor asked me not to lift anything heavy for a week.
+R03	ok	OPUS-MT · офлайн	You're gonna have to pay more for the delivery if the order is less than a thousand rubles.
+R04	ok	OPUS-MT · офлайн	I thought you already told the neighbors about the repairs.
+R05	ok	OPUS-MT · офлайн	Let's get off at the next stop and walk along the river.
+R06	ok	OPUS-MT · офлайн	We've got as much flour left as we need for pancakes.
+R07	ok	OPUS-MT · офлайн	Не могли бы вы присмотреть за моей сумкой, пока я делаю заказ?
+R08	ok	OPUS-MT · офлайн	Детям всё-таки не понадобятся деньги на обед в пятницу.
+R09	ok	NLLB · офлайн	Мой телефон заряжается только в том случае, если я держу кабель под углом.
+R10	ok	OPUS-MT · офлайн	Как долго твоя сестра работает в библиотеке?
+R11	ok	NLLB · офлайн	Мы чуть не опоздали на поезд, потому что таксист заблудился.
+R12	ok	OPUS-MT · офлайн	Пожалуйста, оставьте запасной ключ тому, кто будет за стойкой регистрации.
+R13	ok	NLLB	Können wir unseren Termin um eine halbe Stunde vorverlegen?
+R14	ok	NLLB	Es gibt eine kleine Bäckerei gegenüber der alten Post.
+R15	ok	NLLB	I've been sleeping much better since the move.
+R16	ok	NLLB	Can you bring me half a kilo of cherries from the market?
+R17	ok	NLLB	Je t'appelle dès que le plombier part.
+R18	ok	NLLB	Vous avez toujours le reçu de ces bottes ?
+R19	ok	NLLB	Do you mind if I open the window a little bit?
+R20	ok	NLLB	Sunday's last bus comes by around nine in the evening.
+R21	ok	NLLB	Nos quedamos sin agua caliente a mitad de mi ducha.
+R22	ok	NLLB	¿Cuál de estas dos chaquetas usaría para la boda?
+R23	ok	NLLB	I forgot to take the laundry out of the washing machine last night.
+R24	ok	NLLB	Do you know if they let dogs in this park?
+S01	ok	NLLB · офлайн	I'll be at the main entrance in about 15 minutes.
+S02	ok	OPUS-MT · офлайн	Can I have some coffee to go and an extra cup?
+S03	ok	OPUS-MT · офлайн	A pipe started leaking again in the apartment above us.
+S04	ok	OPUS-MT · офлайн	Do you remember where I put the keys?
+S05	ok	OPUS-MT · офлайн	I'm booked for Wednesday, but I'd like to postpone the appointment to Friday.
+S06	ok	OPUS-MT · офлайн	Does this bus go to the train station or do we need to transfer?
+S07	ok	OPUS-MT · офлайн	Молоко закончилось. Можешь захватить немного по дороге домой?
+S08	ok	OPUS-MT · офлайн	А поблизости есть место, где я могу починить очки?
+S09	ok	OPUS-MT · офлайн	У моей дочери температура с прошлой ночи.
+S10	ok	OPUS-MT · офлайн	Пожалуйста, оставьте посылку соседям напротив.
+S11	ok	OPUS-MT · офлайн	Не могли бы вы прислать мне обновленный график перед обедом?
+S12	ok	OPUS-MT · офлайн	Нам пришлось вернуться, потому что тропа была закрыта.
+S13	ok	NLLB	Werden sich diese Schuhe im Laufe der Zeit ein wenig weiten?
+S14	ok	NLLB	Können wir die Rechnung gleichmäßig zwischen uns dreien aufteilen?
+S15	ok	NLLB	I missed the last train, and I won't arrive until tomorrow morning.
+S16	ok	NLLB	Do you know if the pharmacy is still open today?
+S17	ok	NLLB	Ça vous dérange si j'ouvre un peu la fenêtre ?
+S18	ok	NLLB	La chambre était belle, mais la douche n'avait pas d'eau chaude.
+S19	ok	NLLB	Shall we meet in front of the movie theater after work?
+S20	ok	NLLB	No matter how hard I try, I can't open the attachment.
+S21	ok	NLLB	¿La sopa viene con pan, o es extra?
+S22	ok	NLLB	¿Puedo pedir prestado tu cargador por unos minutos?
+S23	ok	NLLB	My son is afraid to sleep with the light off.
+S24	ok	NLLB	Will you save me a place in the shade while I buy the tickets?
+F01	ok	OPUS-MT · офлайн	Lena and I are stuck in traffic by the bridge.
+F02	ok	OPUS-MT · офлайн	Do you remember where I put my spare keys?
+F03	ok	OPUS-MT · офлайн	The coffee shop around the corner now lets dogs in.
+F04	ok	OPUS-MT · офлайн	Can you pick up my dry cleaning jacket on the way home?
+F05	ok	NLLB · офлайн	There's a faucet in the kitchen again, although it was repaired yesterday.
+F06	ok	OPUS-MT · офлайн	Let's move the call to Friday, I got a voice today.
+F07	ok	OPUS-MT · офлайн	Не могли бы вы присмотреть за моей сумкой на минутку?
+F08	ok	NLLB · офлайн	Я возьму свежий хлеб, если пекарня все еще открыта.
+F09	ok	OPUS-MT · офлайн	Соседи внизу уезжают в конце мая.
+F10	ok	OPUS-MT · офлайн	Ты когда-нибудь слышал от парня, продавшего велосипед?
+F11	ok	OPUS-MT · офлайн	Я оставил твой суп в холодильнике, прямо за молоком.
+F12	ok	NLLB · офлайн	Мы дошли до последнего сбора бумажных полотенцев.
+F13	ok	NLLB	Könnten Sie die Musik nach zehn ein wenig leiser machen?
+F14	ok	NLLB	Ich habe die letzten zwei Tickets für die Show am Samstag.
+F15	ok	NLLB	I dropped a glove out of my pocket on the bus yesterday.
+F16	ok	NLLB	Do you know if the pharmacy is open on Sundays?
+F17	ok	NLLB	Ma sœur va chercher les enfants à l'école aujourd'hui.
+F18	ok	NLLB	Tu veux que je te laisse une place devant ?
+F19	ok	NLLB	I forgot to take out the trash last night.
+F20	ok	NLLB	Do you want to go for a walk after dinner?
+F21	ok	NLLB	El paquete llegó esta mañana, pero la caja estaba vacía.
+F22	ok	NLLB	¿Podemos dividir la cuenta en tres partes?
+F23	ok	NLLB	My rice burned while I was on the phone.
+F24	ok	NLLB	Do you mind if I see you at six in the plaza?

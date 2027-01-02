@@ -1,0 +1,275 @@
+id	from	to	input	reference	tags	invariants
+M25	ru	en	Оставь мне кусочек пирога, я сегодня поздно вернусь.	-	-	-
+M26	ru	en	Аня, ты случайно не видела мой серый шарф?	-	-	-
+M27	ru	en	В нашем подъезде со вчерашнего вечера не горит свет.	-	-	-
+M28	ru	en	Можно я заберу заказ в пятницу после шести?	-	-	-
+M29	ru	en	Сын уже спит, так что позвони мне утром.	-	-	-
+M30	ru	en	Мы чуть не опоздали на поезд из-за дождя.	-	-	-
+M31	en	ru	I left my headphones on the kitchen table again.	-	-	-
+M32	en	ru	Could you move your bag so I can sit down?	-	-	-
+M33	en	ru	The coffee here costs twice as much as it used to.	-	-	-
+M34	en	ru	I can walk the dog while you make dinner.	-	-	-
+M35	en	ru	Didn't you say the dentist was closed on Mondays?	-	-	-
+M36	en	ru	I'll text you as soon as the bus gets here.	-	-	-
+M37	en	de	Do we have enough chairs for everyone tonight?	-	-	-
+M38	en	de	My bike has a flat tire, so I'm taking the tram.	-	-	-
+M39	de	en	Kannst du mir beim Tragen der Kisten helfen?	-	-	-
+M40	de	en	Im Kühlschrank ist noch ein halber Liter Milch.	-	-	-
+M41	en	es	The blue jacket fits me better than the black one.	-	-	-
+M42	en	es	Let's ask the waiter for two more glasses.	-	-	-
+M43	es	en	Se me olvidó sacar la ropa de la lavadora.	-	-	-
+M44	es	en	¿A qué hora empieza la segunda película el sábado?	-	-	-
+M45	en	fr	I found your keys under the sofa this morning.	-	-	-
+M46	en	fr	Can we share a taxi to the airport tomorrow?	-	-	-
+M47	fr	en	Il reste du riz si tu as encore faim.	-	-	-
+M48	fr	en	La pharmacie du coin ferme à midi le mercredi.	-	-	-
+T01	ru	en	Ты не помнишь, во сколько завтра открывается бассейн?	-	-	-
+T02	ru	en	Давай купим хлеб по дороге домой, пока пекарня открыта.	-	-	-
+T03	ru	en	Я забыл зонт в автобусе, а на улице идёт дождь.	-	-	-
+T04	ru	en	Можно пересесть за тот столик у окна?	-	-	-
+T05	ru	en	Мне нужно забрать сына из школы на полчаса раньше.	-	-	-
+T06	ru	en	Мы уже покрасили стены, но ещё не выбрали шторы.	-	-	-
+T07	en	ru	Could you water the plants on my balcony while I'm away?	-	-	-
+T08	en	ru	My sister usually rides her bike to work in summer.	-	-	-
+T09	en	ru	Is there a place nearby where I can print these tickets?	-	-	-
+T10	en	ru	We missed the last train, so we took a taxi home.	-	-	-
+T11	en	ru	If you still have a fever tomorrow, call the doctor.	-	-	-
+T12	en	ru	I can lend you my suitcase until next Friday.	-	-	-
+T13	en	de	How long does it take to walk to the castle from here?	-	-	-
+T14	en	de	I'll bring some fruit if you make the sandwiches.	-	-	-
+T15	de	en	Zum Glück ist der Aufzug heute wieder in Betrieb.	-	-	-
+T16	de	en	Hast du Zeit, mir am Samstag beim Umzug zu helfen?	-	-	-
+T17	en	es	Do you know who left this hat on the kitchen table?	-	-	-
+T18	en	es	We can meet outside the cinema ten minutes before the film starts.	-	-	-
+T19	es	en	¿Me guardas un sitio en la primera fila?	-	-	-
+T20	es	en	Mi vecino me enseñó a arreglar la cadena de la bici.	-	-	-
+T21	en	fr	Can I try this jacket on in a smaller size?	-	-	-
+T22	en	fr	Our neighbours have a dog that barks every night.	-	-	-
+T23	fr	en	Tu préfères qu'on mange ici ou sur la terrasse ?	-	-	-
+T24	fr	en	Je n'ai pas encore reçu la photo de notre équipe.	-	-	-
+U01	ru	en	По воскресеньям мой дедушка играет в шахматы во дворе.	-	-	-
+U02	ru	en	Как думаешь, бабушке понравится такой подарок?	-	-	-
+U03	ru	en	Я налил воду в чайник, но забыл его включить.	-	-	-
+U04	ru	en	Можно оплатить доставку картой при получении заказа?	-	-	-
+U05	ru	en	Давай вернём книги в библиотеку сразу после обеда.	-	-	-
+U06	ru	en	Подержишь лестницу, пока я меняю лампочку?	-	-	-
+U07	en	ru	Please leave your muddy boots by the door.	-	-	-
+U08	en	ru	How much flour do we need for twelve pancakes?	-	-	-
+U09	en	ru	I woke up twice last night because of the thunder.	-	-	-
+U10	en	ru	If the towel is still damp, hang it outside.	-	-	-
+U11	en	ru	My brother has been taking piano lessons since September.	-	-	-
+U12	en	ru	I can look after your cat over the weekend.	-	-	-
+U13	en	de	Would you mind turning the music down a little?	-	-	-
+U14	en	de	The kids want to stay at the playground until dinner.	-	-	-
+U15	de	en	Beim Frühstück lese ich meistens die Zeitung.	-	-	-
+U16	de	en	Weißt du, ob man hier sein Auto über Nacht stehen lassen darf?	-	-	-
+U17	en	es	I need to change the batteries in the remote control.	-	-	-
+U18	en	es	Which of these buses goes straight to the beach?	-	-	-
+U19	es	en	¿Te apetece dar un paseo después de cenar?	-	-	-
+U20	es	en	Se nos acabó la leche esta mañana.	-	-	-
+U21	en	fr	Could you cut the pizza into eight slices, please?	-	-	-
+U22	en	fr	My glasses keep fogging up when I wear a mask.	-	-	-
+U23	fr	en	On a dû annuler le pique-nique à cause du vent.	-	-	-
+U24	fr	en	Tu veux que je passe te chercher vers huit heures ?	-	-	-
+V01	ru	en	В нашей пекарне по утрам всегда пахнет корицей.	-	-	-
+V02	ru	en	Ты не помнишь, куда я положила запасной ключ?	-	-	-
+V03	ru	en	Я хотел примерить куртку, но моего размера не было.	-	-	-
+V04	ru	en	Можно перенести мой приём у врача на пятницу?	-	-	-
+V05	ru	en	Давай встретимся у фонтана за полчаса до концерта.	-	-	-
+V06	ru	en	Напишешь мне, когда поезд тронется?	-	-	-
+V07	en	ru	Please put the leftovers in the fridge before you go.	-	-	-
+V08	en	ru	How long does it take to walk to the post office?	-	-	-
+V09	en	ru	The elevator got stuck between the third and fourth floors.	-	-	-
+V10	en	ru	If you're cold, there's a blanket on the sofa.	-	-	-
+V11	en	ru	My sister taught me how to ride a bike.	-	-	-
+V12	en	ru	You can borrow my umbrella as long as you bring it back tomorrow.	-	-	-
+V13	en	de	Could you show me how to connect to the Wi-Fi?	-	-	-
+V14	en	de	Our neighbors are moving to a bigger apartment next month.	-	-	-
+V15	de	en	Beim Abwasch ist mir ein Teller runtergefallen.	-	-	-
+V16	de	en	Hast du schon einen Tisch für heute Abend reserviert?	-	-	-
+V17	en	es	I left my wallet in a taxi yesterday.	-	-	-
+V18	en	es	How often should I water this plant in winter?	-	-	-
+V19	es	en	¿Me ayudas a colgar este cuadro en el pasillo?	-	-	-
+V20	es	en	La farmacia de la esquina cierra al mediodía.	-	-	-
+V21	en	fr	Could I taste that cheese before I buy it?	-	-	-
+V22	en	fr	We had to wait in line for almost an hour.	-	-	-
+V23	fr	en	J'ai trouvé une vieille photo de nous en rangeant mon bureau.	-	-	-
+V24	fr	en	Tu sais où on peut louer des skis par ici ?	-	-	-
+W01	ru	en	В нашем саду яблоки созревают в августе.	-	-	-
+W02	ru	en	Ты знаешь, как вывести пятно от кофе?	-	-	-
+W03	ru	en	Я поставила будильник на семь, но проснулась раньше.	-	-	-
+W04	ru	en	Можно у вас сегодня подстричься без записи?	-	-	-
+W05	ru	en	Давай поедем вдоль реки, там меньше машин.	-	-	-
+W06	ru	en	Выключишь духовку через десять минут, пожалуйста?	-	-	-
+W07	en	ru	Please rinse the grapes before you put them in the bowl.	-	-	-
+W08	en	ru	How much do you charge for a single room per night?	-	-	-
+W09	en	ru	We got off the subway one stop too early.	-	-	-
+W10	en	ru	If the baby starts crying, try singing to her.	-	-	-
+W11	en	ru	My aunt sent me a postcard from Italy.	-	-	-
+W12	en	ru	I can give you a ride if you finish by six.	-	-	-
+W13	en	de	Could you tell me which bin the bottles go in?	-	-	-
+W14	en	de	The water in the shower takes forever to get warm.	-	-	-
+W15	de	en	Mein Sohn hat gestern seinen ersten Zahn verloren.	-	-	-
+W16	de	en	Hast du die Blumen für Mama schon bestellt?	-	-	-
+W17	en	es	The zipper on my backpack broke this morning.	-	-	-
+W18	en	es	Do I need a ticket for my dog on the train?	-	-	-
+W19	es	en	¿Puedes leerme lo que pone en esta etiqueta?	-	-	-
+W20	es	en	En mi barrio hay mercado todos los jueves.	-	-	-
+W21	en	fr	Could I have the salad dressing on the side, please?	-	-	-
+W22	en	fr	We had to take a detour because the bridge was closed.	-	-	-
+W23	fr	en	J'ai mal aux bras depuis le cours de natation.	-	-	-
+W24	fr	en	Tu sais si le musée est gratuit pour les enfants ?	-	-	-
+X01	ru	en	У нас на кухне окно выходит во двор.	-	-	-
+X02	ru	en	Ты знаешь, чем отличаются эти два сорта чая?	-	-	-
+X03	ru	en	Я помыла пол, но он ещё не высох.	-	-	-
+X04	ru	en	Можно обменять эти туфли, если я потеряла чек?	-	-	-
+X05	ru	en	Давай сядем в тени, на солнце слишком жарко.	-	-	-
+X06	ru	en	Принесёшь мне из ванной чистое полотенце, пожалуйста?	-	-	-
+X07	en	ru	Please close the gate so the dog doesn't get out.	-	-	-
+X08	en	ru	How far is the nearest gas station from here?	-	-	-
+X09	en	ru	We bought two extra tickets by mistake.	-	-	-
+X10	en	ru	If the soup is too thick, add a little water.	-	-	-
+X11	en	ru	My uncle built this bench out of old boards.	-	-	-
+X12	en	ru	I can take notes for you if you miss the lecture.	-	-	-
+X13	en	de	Could you tell me where to get off for the zoo?	-	-	-
+X14	en	de	My son has trouble falling asleep when it's still light outside.	-	-	-
+X15	de	en	Ich habe heute Morgen zum ersten Mal Brot gebacken.	-	-	-
+X16	de	en	Hast du noch Platz in deinem Koffer für meine Schuhe?	-	-	-
+X17	en	es	My phone ran out of battery during the meeting.	-	-	-
+X18	en	es	Can I send this package without a return address?	-	-	-
+X19	es	en	¿Me prestas un bolígrafo para rellenar este formulario?	-	-	-
+X20	es	en	Los domingos solemos desayunar en casa de mis abuelos.	-	-	-
+X21	en	fr	Could you wrap this book as a gift, please?	-	-	-
+X22	en	fr	We had to dry our clothes in the living room.	-	-	-
+X23	fr	en	J'ai perdu une boucle d'oreille en enlevant mon pull.	-	-	-
+X24	fr	en	Tu sais si on peut se baigner dans ce lac ?	-	-	-
+C01	ru	en	Окно детской выходит на реку.	-	-	-
+C02	ru	en	У вас окна выходят на площадь или во двор?	-	-	-
+C03	ru	en	Каждое утро дедушка выходит во двор.	-	-	-
+C04	ru	en	Нужен ли чек для обмена на другой размер?	-	-	-
+C05	ru	en	Кассир положил чек в пакет с покупками.	-	-	-
+C06	ru	en	Можно обналичить этот чек в вашем банке?	-	-	-
+C07	ru	en	Поставь коляску в тени, а то малыш перегреется.	-	-	-
+C08	ru	en	Даже в тени сегодня жарко.	-	-	-
+C09	ru	en	Дети рисовали тени деревьев на снегу.	-	-	-
+C10	en	ru	This milkshake is too thick to drink through a straw.	-	-	-
+C11	en	ru	If the gravy gets too thick, stir in some broth.	-	-	-
+C12	en	ru	These slices of bread are too thick for the toaster.	-	-	-
+C13	en	de	Which stop should I get off at for the hospital?	-	-	-
+C14	en	de	Could you tell us where to get off for the castle?	-	-	-
+C15	en	de	What time do you get off work on Fridays?	-	-	-
+C16	en	de	My sister has trouble falling asleep in hotels.	-	-	-
+C17	en	de	Do you have trouble falling asleep after drinking coffee?	-	-	-
+C18	en	de	I fall asleep easily but have trouble staying asleep.	-	-	-
+Y01	ru	en	По дороге домой я обычно покупаю хлеб у метро.	-	-	-
+Y02	ru	en	Из-за дождя мы перенесли пикник на следующее воскресенье.	-	-	-
+Y03	ru	en	Подскажите, пожалуйста, где здесь можно зарядить телефон?	-	-	-
+Y04	ru	en	Кошка опять уснула в корзине с чистым бельём.	-	-	-
+Y05	ru	en	Сначала обжарьте лук, а потом добавьте нарезанные помидоры.	-	-	-
+Y06	ru	en	До закрытия аптеки осталось всего двадцать минут.	-	-	-
+Y07	en	ru	The plumber will call half an hour before he arrives.	-	-	-
+Y08	en	ru	We left our umbrellas by the door at the café.	-	-	-
+Y09	en	ru	Does this bus stop near the children's hospital?	-	-	-
+Y10	en	ru	My brother works from home twice a week.	-	-	-
+Y11	en	ru	Please keep the receipt until the end of the month.	-	-	-
+Y12	en	ru	The wind usually dies down after sunset.	-	-	-
+Y13	en	de	Could you send me the photos from yesterday's hike?	-	-	-
+Y14	en	de	The bakery across the street is closed on Mondays.	-	-	-
+Y15	de	en	Mein Fahrrad steht noch vor der alten Schule.	-	-	-
+Y16	de	en	Wir müssen die Bücher spätestens morgen zurückgeben.	-	-	-
+Y17	en	fr	The soup needs a little more salt.	-	-	-
+Y18	en	fr	Is there a quiet room where I can make a call?	-	-	-
+Y19	fr	en	Les enfants ont planté des fraises derrière la maison.	-	-	-
+Y20	fr	en	J'ai trouvé tes lunettes sous le canapé du salon.	-	-	-
+Y21	en	es	Our neighbors are moving to the coast in September.	-	-	-
+Y22	en	es	Please turn off the lights when you leave the office.	-	-	-
+Y23	es	en	Mi abuela me enseñó a coser a mano.	-	-	-
+Y24	es	en	¿Cuánto cuesta alquilar una sombrilla para todo el día?	-	-	-
+Z01	ru	en	Давай встретимся у входа в парк после обеда.	-	-	-
+Z02	ru	en	Можешь прислать мне отчёт до конца дня?	-	-	-
+Z03	ru	en	По дороге домой я зайду в аптеку.	-	-	-
+Z04	ru	en	В воскресенье мы всей семьёй поедем к бабушке.	-	-	-
+Z05	ru	en	Ты не знаешь, когда откроется новый бассейн?	-	-	-
+Z06	ru	en	Мне очень понравился фильм, который ты вчера посоветовал.	-	-	-
+Z07	en	ru	Could you help me carry these boxes upstairs?	-	-	-
+Z08	en	ru	Let's move tomorrow's meeting to Friday morning.	-	-	-
+Z09	en	ru	We still need to buy candles for the cake.	-	-	-
+Z10	en	ru	My little brother is learning to ride a bike.	-	-	-
+Z11	en	ru	Will you be home in time for dinner?	-	-	-
+Z12	en	ru	That café across the street makes great sandwiches.	-	-	-
+Z13	en	de	Do you feel like going for a walk after dinner?	-	-	-
+Z14	en	de	I'll call you as soon as the train arrives.	-	-	-
+Z15	de	en	Kannst du mir morgen deinen Regenschirm leihen?	-	-	-
+Z16	de	en	Unsere Kollegin bringt heute Kuchen fürs ganze Team mit.	-	-	-
+Z17	en	fr	We usually have breakfast on the balcony in summer.	-	-	-
+Z18	en	fr	Could you pick up the children from school today?	-	-	-
+Z19	fr	en	Je vais rendre ces livres à la bibliothèque demain.	-	-	-
+Z20	fr	en	On peut prendre un café pendant la pause ?	-	-	-
+Z21	en	es	Do you want to come to my birthday party?	-	-	-
+Z22	en	es	The keys are on the table next to your bag.	-	-	-
+Z23	es	en	Mi hermana empieza a trabajar en una tienda el lunes.	-	-	-
+Z24	es	en	¿Sabes si el supermercado sigue abierto a esta hora?	-	-	-
+D01	ru	en	Давай поговорим об этом после обеда.	-	-	-
+D02	ru	en	Мы встретимся в библиотеке после обеда.	-	-	-
+D03	ru	en	Я зайду к тебе завтра после обеда.	-	-	-
+D04	ru	en	Давай увидимся сегодня днём у магазина.	-	-	-
+D05	ru	en	В субботу мы всей семьёй пойдём в театр.	-	-	-
+D06	ru	en	Вчера мы всей семьей ездили за город.	-	-	-
+D07	ru	en	Мы всей семьёй поедем к морю в июле.	-	-	-
+D08	ru	en	В воскресенье мы поедем к бабушке.	-	-	-
+D09	en	ru	Will you be home in time for lunch?	-	-	-
+D10	en	ru	Will you be back in time for breakfast?	-	-	-
+D11	en	ru	Will you be home in time for the movie?	-	-	-
+D12	en	ru	Will you be home for dinner?	-	-	-
+D13	en	ru	The bakery across the street sells fresh bread.	-	-	-
+D14	en	ru	The pharmacy across the road is open all night.	-	-	-
+D15	en	ru	My parents live across the street.	-	-	-
+D16	en	ru	The café opposite the library is closed today.	-	-	-
+N01	ru	en	Мы обычно покупаем свежий хлеб по дороге домой.	-	-	-
+N02	ru	en	Ты можешь забрать мою посылку с почты после работы?	-	-	-
+N03	ru	en	Вчера из-за сильного дождя мы весь вечер играли в карты.	-	-	-
+N04	ru	en	Вторая дверь слева ведёт на задний двор.	-	-	-
+N05	ru	en	У моей сестры завтра первый урок вождения.	-	-	-
+N06	ru	en	Сколько времени занимает поездка на автобусе до вокзала?	-	-	-
+N07	en	ru	Our neighbors grow tomatoes on their balcony every summer.	-	-	-
+N08	en	ru	The dentist can see you at ten on Thursday.	-	-	-
+N09	en	ru	I can't find the receipt for these shoes.	-	-	-
+N10	en	ru	Please turn down the music while the baby is sleeping.	-	-	-
+N11	en	ru	Do we have enough chairs for all the guests?	-	-	-
+N12	en	ru	The last train leaves five minutes before midnight.	-	-	-
+N13	en	de	Let's meet outside the cinema half an hour before the film starts.	-	-	-
+N14	en	de	The soup needs a little more salt and pepper.	-	-	-
+N15	de	en	Wegen der Baustelle fährt die Straßenbahn heute nur bis zum Markt.	-	-	-
+N16	de	en	Meine Brille liegt noch auf dem Küchentisch.	-	-	-
+N17	en	fr	The library stays open until eight on Fridays.	-	-	-
+N18	en	fr	Could you send me the photos from our trip?	-	-	-
+N19	fr	en	J’ai laissé mon parapluie au bureau ce matin.	-	-	-
+N20	fr	en	On peut louer des vélos près du lac.	-	-	-
+N21	en	es	We need to buy a new battery for the clock.	-	-	-
+N22	en	es	Is there a pharmacy near your hotel?	-	-	-
+N23	es	en	A mi perro le da miedo el ruido de la aspiradora.	-	-	-
+N24	es	en	La mesa del fondo está reservada para seis personas.	-	-	-
+Q01	ru	en	Я оставила синий зонт у вас в прихожей.	-	-	-
+Q02	ru	en	Сколько времени займёт замена экрана на моём телефоне?	-	-	-
+Q03	ru	en	Давайте встретимся у главного входа за десять минут до начала фильма.	-	-	-
+Q04	ru	en	В этом супе есть орехи или молочные продукты?	-	-	-
+Q05	ru	en	Наш рейс задержали на два часа из-за тумана.	-	-	-
+Q06	ru	en	Ты не мог бы полить цветы, пока я в отпуске?	-	-	-
+Q07	en	ru	The washing machine makes a strange noise during the spin cycle.	-	-	-
+Q08	en	ru	Do I need a prescription for these eye drops?	-	-	-
+Q09	en	ru	My sister will pick the kids up from school today.	-	-	-
+Q10	en	ru	Please send me the photos from yesterday's hike.	-	-	-
+Q11	en	ru	Is there a direct bus from here to the airport?	-	-	-
+Q12	en	ru	The rent includes heating but doesn't cover electricity.	-	-	-
+Q13	en	de	Do you have these shoes in a smaller size?	-	-	-
+Q14	en	de	I have a dentist appointment at nine tomorrow morning.	-	-	-
+Q15	de	en	Die frischen Handtücher liegen im Schrank neben der Dusche.	-	-	-
+Q16	de	en	Am Wochenende ist der Eintritt ins Museum für Kinder kostenlos.	-	-	-
+Q17	en	fr	I'd like a table outside for two, please.	-	-	-
+Q18	en	fr	Do you know where I can rent a bike nearby?	-	-	-
+Q19	fr	en	Mon ordinateur s'éteint tout seul au bout de quelques minutes.	-	-	-
+Q20	fr	en	Nous avons encore assez de pain pour demain matin.	-	-	-
+Q21	en	es	Please leave the package at the front desk downstairs.	-	-	-
+Q22	en	es	Does this train stop at every station?	-	-	-
+Q23	es	en	El perro se esconde debajo de la cama cuando truena.	-	-	-
+Q24	es	en	¿A qué hora termina tu clase de natación hoy?	-	-	-

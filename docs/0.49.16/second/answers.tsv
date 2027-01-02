@@ -1,0 +1,25 @@
+id	output	status	engine
+S01		Unreliable	OPUS-MT / NLLB · офлайн
+S02	Can I have some coffee and another drink?	ok	OPUS-MT · офлайн
+S03	There was another pipe in the apartment above us.	ok	OPUS-MT · офлайн
+S04	Do you remember where I put the keys?	ok	OPUS-MT · офлайн
+S05	I'm booked for Wednesday, but I'd like to postpone the appointment for Friday.	ok	OPUS-MT · офлайн
+S06	Does this bus go to the train station or do we need to move in?	ok	OPUS-MT · офлайн
+S07	Молоко закончилось. Можешь захватить немного по дороге домой?	ok	OPUS-MT · офлайн
+S08	А поблизости есть место, где я могу починить очки?	ok	OPUS-MT · офлайн
+S09	У моей дочери температура с прошлой ночи.	ok	OPUS-MT · офлайн
+S10	Пожалуйста, оставьте посылку соседям через коридор.	ok	OPUS-MT · офлайн
+S11	Не могли бы вы прислать мне обновленный график перед обедом?	ok	OPUS-MT · офлайн
+S12	Нам пришлось вернуться, потому что след был закрыт.	ok	OPUS-MT · офлайн
+S13	Werden sich diese Schuhe im Laufe der Zeit ein wenig erstrecken?	ok	NLLB
+S14	Können wir die Rechnung gleichmäßig zwischen uns dreien aufteilen?	ok	NLLB
+S15	I missed the last train, and I won't be back till morning.	ok	NLLB
+S16	Do you know if the pharmacy is still open today?	ok	NLLB
+S17	Ça vous dérange si j'ouvre un peu la fenêtre ?	ok	NLLB
+S18	La chambre était belle, mais la douche n'avait pas d'eau chaude.	ok	NLLB
+S19	I'll meet you at the movies after work?	ok	NLLB
+S20	I can't open the attachment.	ok	NLLB
+S21	¿La sopa viene con pan, o es extra?	ok	NLLB
+S22	¿Puedo pedir prestado tu cargador por unos minutos?	ok	NLLB
+S23	My son is afraid to sleep with the light off.	ok	NLLB
+S24	Will you save me a place in the shade while I buy the tickets?	ok	NLLB

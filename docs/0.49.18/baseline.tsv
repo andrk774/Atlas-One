@@ -1,0 +1,56 @@
+id	from	to	input	0.49.17	0.49.18	grade_0.49.18	changed
+J02	ru	en	Если будешь проходить мимо аптеки, купи мне пластырь.	If you're gonna walk past the pharmacy, buy me a patch.	If you walk past the pharmacy, buy me an adhesive bandage.	OK	да
+J03	ru	en	У нас на кухне опять капает из крана.	We have another tap dripping in the kitchen.	Our tap in the kitchen is dripping again.	OK	да
+J05	ru	en	Давай выйдем пораньше, а то опять опоздаем на электричку.	Let's get out early, or we'll be late for power again.	Let's leave a little earlier, or we'll miss the commuter train again.	OK	да
+J06	ru	en	Мне больше понравился тот свитер, который ты примеряла первым.	I liked the sweater you tried on first.	I preferred the sweater you tried on first.	OK	да
+J11	en	ru	My sister finally found a place close to work.	Моя сестра наконец-то нашла близкое место для работы.	Моя сестра наконец-то нашла жильё рядом с работой.	OK	да
+J12	en	ru	Do I need to print the tickets or is my phone enough?	Мне нужно напечатать билеты или мой телефон достаточно?	Мне нужно распечатать билеты или достаточно моего телефона?	OK	да
+J16	de	en	Ich hätte gern noch ein Glas Wasser ohne Kohlensäure.	I'd like another glass of water without carbonic acid.	I'd like another glass of still water.	OK	да
+K01	ru	en	Ты не помнишь, на какой остановке нам выходить?	Don't you remember which stop we're going to?	Do you remember which stop we should get off at?	OK	да
+K02	ru	en	Давай перенесём встречу на пятницу, если тебе удобно.	Let's move the meeting to Friday, if you're comfortable.	Let's move the meeting to Friday, if that works for you.	OK	да
+K03	ru	en	Я оставил ключи у соседки с третьего этажа.	I left the keys at the neighbor's third floor.	I left the keys with the neighbor on the third floor.	OK	да
+K04	ru	en	Мне в этот раз чёлку покороче, пожалуйста.	I'm gonna need a shorter check this time, please.	I'd like my bangs a bit shorter this time, please.	OK	да
+K05	ru	en	У нас ещё остался рис со вчерашнего ужина?	Do we still have the rice from last night's dinner?	Do we still have the rice from last night's dinner?	OK	нет
+K06	ru	en	Я бы с вами пошла, но мне рано вставать.	I'd go with you, but I have to get up early.	I'd go with you, but I have to get up early.	OK	нет
+K07	en	ru	Could you keep an eye on my bag for a minute?	Не могли бы вы присмотреть за моей сумкой на минутку?	Не могли бы вы присмотреть за моей сумкой на минутку?	OK	нет
+K08	en	ru	I can barely hear you over the music.	Я едва слышу тебя из-за музыки.	Я едва слышу тебя из-за музыки.	OK	нет
+K09	en	ru	The plumber's coming sometime between ten and noon.	Сантехник приедет где-то с десяти до полудня.	Сантехник приедет где-то с десяти до полудня.	OK	нет
+K10	en	ru	Do you want me to pick up anything on my way home?	Хочешь, чтобы я забрала что-нибудь по дороге домой?	Хочешь, чтобы я забрала что-нибудь по дороге домой?	OK	нет
+K11	en	ru	That blue jacket really brings out the color of your eyes.	Этот синий пиджак действительно показывает цвет твоих глаз.	Этот синий пиджак действительно подчёркивает цвет твоих глаз.	OK	да
+K12	en	ru	Let's take the stairs while the elevator's out of order.	Давайте поднимемся по лестнице, пока лифт не вышел из строя.	Давайте воспользуемся лестницей, пока лифт не работает.	OK	да
+K13	en	de	Is this seat taken, or can I sit here?	Ist dieser Platz besetzt, oder kann ich hier sitzen?	Ist dieser Platz besetzt, oder kann ich hier sitzen?	OK	нет
+K14	en	de	I'll give you a call as soon as I land.	Ich rufe dich an, sobald ich anlande.	Ich rufe dich an, sobald ich lande.	OK	да
+K15	de	en	Kannst du mir am Samstag beim Umzug helfen?	Can you help me move on Saturday?	Can you help me move on Saturday?	OK	нет
+K16	de	en	Ich hab den Bus verpasst und komme zehn Minuten später.	I missed the bus and I'll be back ten minutes later.	I missed the bus and I'll be there ten minutes later.	OK	да
+K17	en	fr	Could you save me a slice of that pear tart?	Pouvez-vous m'épargner une tranche de cette torte de poire ?	Pouvez-vous me garder une part de cette tarte aux poires ?	OK	да
+K18	en	fr	We should book a table before it gets too busy.	Nous devrions réserver une table avant qu'elle ne soit trop occupée.	Nous devrions réserver une table avant qu'il n'y ait trop de monde.	OK	да
+K19	fr	en	Tu sais où je peux faire réparer mon vélo ?	Do you know where I can get my bike fixed?	Do you know where I can get my bike fixed?	OK	нет
+K20	fr	en	On se retrouve devant le cinéma vers huit heures ?	Shall we meet in front of the movie theater around eight?	Shall we meet in front of the movie theater around eight?	OK	нет
+K21	en	es	I think you left your phone in my car.	Creo que dejaste tu teléfono en mi auto.	Creo que dejaste tu teléfono en mi auto.	OK	нет
+K22	en	es	Could we get the dressing on the side, please?	¿Podríamos poner el vendaje al costado, por favor?	¿Podríamos pedir el aderezo aparte, por favor?	OK	да
+K23	es	en	¿Te viene bien que pase a buscarte después de comer?	Do you mind if I come pick you up after dinner?	Do you mind if I come pick you up after dinner?	OK	нет
+K24	es	en	¿Quién dejó las botas llenas de barro en el pasillo?	Who left the mud boots in the hallway?	Who left the muddy boots in the hallway?	OK	да
+L01	ru	en	У тебя осталась фотография, где мы все на крыльце?	Do you have a picture of us all on the porch?	Do you have a picture of us all on the porch?	ERROR	нет
+L02	ru	en	Я пока поставлю чайник, а ты выбирай фильм.	I'm gonna put the kettle on, and you pick the movie.	I'm gonna put the kettle on, and you pick the movie.	OK	нет
+L03	ru	en	В субботу у Вани первая тренировка по плаванию.	On Saturday, Wani's first swim practice.	On Saturday, Wani's first swim practice.	ERROR	нет
+L04	ru	en	Не бери сегодня машину, у нас во дворе кладут асфальт.	Don't take the car today, we have asphalt in the yard.	Don't take the car today, we have asphalt in the yard.	ERROR	нет
+L05	ru	en	Кажется, я оставила у вас в прихожей серую шапку.	I think I left a gray hat in your hallway.	I think I left a gray hat in your hallway.	OK	нет
+L06	ru	en	Подскажите, пожалуйста, где здесь можно распечатать пару страниц?	Can you please tell me where you can print out a couple of pages here?	Can you please tell me where you can print out a couple of pages here?	OK	нет
+L07	en	ru	Do we have enough eggs for pancakes tomorrow morning?	У нас достаточно яиц на блинчики завтра утром?	У нас достаточно яиц на блинчики завтра утром?	OK	нет
+L08	en	ru	I'll send you the address once I get off the bus.	Я пришлю тебе адрес, как только выйду из автобуса.	Я пришлю тебе адрес, как только выйду из автобуса.	OK	нет
+L09	en	ru	The new neighbors invited us over for dinner on Friday.	Новые соседи пригласили нас на ужин в пятницу.	Новые соседи пригласили нас на ужин в пятницу.	ERROR	нет
+L10	en	ru	Can you turn the music down a little while I'm on the phone?	Можешь немного убавить музыку, пока я буду говорить по телефону?	Можешь немного убавить музыку, пока я буду говорить по телефону?	OK	нет
+L11	en	ru	My back feels much better after a short walk.	Моя спина чувствует себя намного лучше после короткой прогулки.	Моя спина чувствует себя намного лучше после короткой прогулки.	PARTIAL	нет
+L12	en	ru	There's a small tear in the sleeve of this jacket.	В рукаве этого пиджака маленькая слеза.	В рукаве этого пиджака маленькая слеза.	ERROR	нет
+L13	en	de	Let's meet by the fountain in front of the station.	Treffen wir uns am Brunnen vor dem Bahnhof.	Treffen wir uns am Brunnen vor dem Bahnhof.	OK	нет
+L14	en	de	Can you check if the blue suitcase fits in the trunk?	Kannst du überprüfen, ob der blaue Koffer in den Kofferraum passt?	Kannst du überprüfen, ob der blaue Koffer in den Kofferraum passt?	OK	нет
+L15	de	en	Der Bäcker an der Ecke hat montags immer zu.	The baker on the corner is always open on Mondays.	The baker on the corner is always open on Mondays.	ERROR	нет
+L16	de	en	Meine Schwester holt die Kinder heute direkt von der Schule ab.	My sister's picking up the kids right from school today.	My sister's picking up the kids right from school today.	OK	нет
+L17	en	fr	I can't find the receipt for those shoes anywhere.	Je ne trouve nulle part le reçu de ces chaussures.	Je ne trouve nulle part le reçu de ces chaussures.	OK	нет
+L18	en	fr	Should we bring our own towels to the pool?	On devrait apporter nos propres serviettes à la piscine ?	On devrait apporter nos propres serviettes à la piscine ?	OK	нет
+L19	fr	en	Tu veux que je passe te prendre après le boulot ?	You want me to pick you up after work?	You want me to pick you up after work?	OK	нет
+L20	fr	en	Il reste un peu de soupe au frigo si tu as faim.	There's some soup left in the fridge if you're hungry.	There's some soup left in the fridge if you're hungry.	OK	нет
+L21	en	es	How long does it take to walk to the beach from here?	¿Cuánto tiempo lleva caminar hasta la playa desde aquí?	¿Cuánto tiempo lleva caminar hasta la playa desde aquí?	OK	нет
+L22	en	es	We had to cancel the picnic because of the rain.	Tuvimos que cancelar el picnic debido a la lluvia.	Tuvimos que cancelar el picnic debido a la lluvia.	OK	нет
+L23	es	en	¿Me guardas un sitio al lado de la ventana?	Can you save me a seat by the window?	Can you save me a seat by the window?	OK	нет
+L24	es	en	El perro se quedó dormido debajo de la mesa.	The dog fell asleep under the table.	The dog fell asleep under the table.	OK	нет

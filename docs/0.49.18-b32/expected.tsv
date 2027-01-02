@@ -1,0 +1,89 @@
+id	status	engine	output
+B31-01	ok	OPUS-MT · офлайн	After firing, my mug turned blue, even though I was expecting it to be green.
+B31-02	ok	OPUS-MT · офлайн	I'll be half an hour late, start dinner without me.
+B31-03	ok	OPUS-MT · офлайн	It's the first time the lemon tree has bloomed on our balcony in three years.
+B31-04	ok	OPUS-MT · офлайн	Let's show the client the sketch first, and we'll send the estimate tomorrow.
+B31-05	ok	OPUS-MT · офлайн	Grandma now finds it much easier to read on a tablet than on paper.
+B31-06	ok	NLLB · офлайн	At the flea market, I bought a whole box of records for two hundred rubles.
+B31-07	ok	OPUS-MT · офлайн	Последний паром все еще ходит по воскресеньям октября?
+B31-08	ok	OPUS-MT · офлайн	В моём левом наушнике каждый раз пропадает звук, когда я поворачиваю голову.
+B31-09	ok	OPUS-MT · офлайн	Мы собирались ночевать в палатке, но дети проголосовали за домик.
+B31-10	ok	OPUS-MT · офлайн	Я предпочитаю держать камеру отключенной во время звонка, если можно.
+B31-11	ok	NLLB · офлайн	Даже со скидкой эти ботинки стоят почти недельную зарплату.
+B31-12	ok	OPUS-MT · офлайн	Попробуй добавить щепотку соли перед тем, как взбивать яичные белки.
+B31-13	ok	NLLB	Könnten Sie heute Abend die Katze füttern und das Licht im Flur anlassen?
+B31-14	ok	NLLB	Schließlich schaffte ich es, zwei Bahnen zu schwimmen, ohne eine Pause zu machen.
+B31-15	ok	NLLB	Fortunately, the pharmacy at the station is open until ten today.
+B31-16	ok	NLLB	We're still looking for someone to play the piano for the choir.
+B31-17	ok	NLLB	Le plombier a dit qu'il viendrait entre deux et quatre heures.
+B31-18	ok	NLLB	On loue des vélos au lieu de prendre le bus pour le retour ?
+B31-19	ok	NLLB	The barber cut my fringe way too short this time.
+B31-20	ok	NLLB	My sister missed her train by five minutes.
+B31-21	ok	NLLB	Pensé que las entradas para el concierto salían a la venta el próximo viernes.
+B31-22	ok	NLLB	Por favor, guarda el recibo en caso de que la chaqueta no le quede bien a papá.
+B31-23	ok	NLLB	I forgot to set the alarm and I was late for class.
+B31-24	ok	NLLB	Since when do you have to book to play tennis here?
+C32-01	ok	OPUS-MT · офлайн	The neighbor's balcony is dripping on our flowers again.
+C32-02	ok	OPUS-MT · офлайн	Why did you stop going to evening swim practice?
+C32-03	ok	OPUS-MT · офлайн	I left the key to the closet in the pocket of the blue jacket.
+C32-04	ok	OPUS-MT · офлайн	Tell Lena we'll discuss the cost estimate after lunch.
+C32-05	ok	OPUS-MT · офлайн	On my way home, I picked up your boots from the repair shop.
+C32-06	ok	OPUS-MT · офлайн	On the way back, let's get off one stop early.
+C32-07	ok	OPUS-MT · офлайн	Твой дядя все еще строит модели лодок в своем гараже?
+C32-08	ok	OPUS-MT · офлайн	Мы собрали почти шесть килограммов крыжовника до того, как начался дождь.
+C32-09	ok	OPUS-MT · офлайн	Я могу отработать твою смену в субботу, если ты возьмешь мою в понедельник.
+C32-10	ok	OPUS-MT · офлайн	Вратарь нашей команды повредила запястье на разминке перед матчем.
+C32-11	ok	OPUS-MT · офлайн	Что случилось с тем маленьким кинотеатром за библиотекой?
+C32-12	ok	OPUS-MT · офлайн	Пожалуйста, держите собаку внутри, пока я крашу ворота.
+C32-13	ok	NLLB	Ich dachte, die letzte Fähre fährt um acht Uhr ab.
+C32-14	ok	NLLB	Mein Fuß rutschte wieder von dem winzigen gelben Tritt ab.
+C32-15	ok	NLLB	My daughter wanted a pair of binoculars for her birthday.
+C32-16	ok	NLLB	It's the third time the power has gone out in the office today.
+C32-17	ok	NLLB	Avez-vous déjà essayé de cultiver des fraises sur le rebord de votre fenêtre ?
+C32-18	ok	NLLB	Qui est censé sonner la cloche en coulisses pendant la scène du mariage ?
+C32-19	ok	NLLB	There's enough soup left for two, if you want.
+C32-20	ok	NLLB	I ran into your brother on the way to get the paper.
+C32-21	ok	NLLB	Esas nutrias abrieron los mejillones a golpes con pequeñas piedras.
+C32-22	ok	NLLB	Estoy ahorrando para una guitarra eléctrica de segunda mano.
+C32-23	ok	NLLB	The boots you loaned me are too big for me.
+C32-24	ok	NLLB	Notify the children when it starts snowing.
+D32-01	ok	OPUS-MT · офлайн	My neighbor loaned me a drill while we're being fixed.
+D32-02	ok	OPUS-MT + NLLB · офлайн	Let's practice tonight, we have an hour before dinner.
+D32-03	ok	NLLB · офлайн	Has anyone ever taught an intern how to file returns?
+D32-04	ok	OPUS-MT · офлайн	After lunch, I usually paint in the park by the pond.
+D32-05	ok	OPUS-MT · офлайн	Mom, where are we putting Grandpa's folding chair?
+D32-06	ok	OPUS-MT · офлайн	Can I leave my backpack here until the evening train?
+D32-07	ok	OPUS-MT · офлайн	Персики дешевле, если купить целую коробку.
+D32-08	ok	OPUS-MT · офлайн	Как насчет того, чтобы убрать книжный шкаф от радиатора?
+D32-09	ok	OPUS-MT · офлайн	В эту субботу группа моей сестры играет в библиотеке.
+D32-10	ok	OPUS-MT · офлайн	Толпа собралась, когда уличный музыкант начал играть аккордеон.
+D32-11	ok	OPUS-MT · офлайн	Сантехник сказал, когда вода вернется?
+D32-12	ok	OPUS-MT · офлайн	Эти коньки до сих пор щипают мои пальцы даже тонкими носками.
+D32-13	ok	NLLB	Kommen diese Stiefel in einer breiteren Passform?
+D32-14	ok	NLLB	Wir nehmen immer die Fähre zurück nach unserer Fahrradfahrt.
+D32-15	ok	NLLB	All we need for the soup is some fresh parsley.
+D32-16	ok	NLLB	I'd like to listen to the choir before I join.
+D32-17	ok	NLLB	Le vent a renversé les deux pots sur le balcon.
+D32-18	ok	NLLB	Quel chemin recommanderiez- vous à une famille avec de jeunes enfants?
+D32-19	ok	NLLB	It snowed so much last night, you can't see the steps.
+D32-20	ok	NLLB	My brother will pick up the empty cartons tomorrow morning.
+D32-21	ok	NLLB	Prefiero ver el partido en casa con amigos.
+D32-22	ok	NLLB	¿Podrías imprimir dos copias más del horario?
+D32-23	ok	NLLB	There's a little cake left if you want to repeat.
+D32-24	ok	NLLB	My daughter loves taking bird pictures.
+G1	ok	OPUS-MT · офлайн	After firing, this vase became white, even though I was expecting it to be blue.
+G2	ok	OPUS-MT · офлайн	On our balcony, for the first time in five years, the lemon tree bloomed.
+G3	ok	OPUS-MT · офлайн	Dad now finds it much easier to read on a phone than on paper.
+G4	ok	NLLB · офлайн	Yesterday we bought a whole box of records at the flea market.
+G5	ok	OPUS-MT + NLLB · офлайн	At the flea market, we bought a box of old plates.
+G6	ok	OPUS-MT · офлайн	В моём правом наушнике каждый раз пропадает звук, когда я киваю.
+G7	ok	NLLB · офлайн	Мы собирались ночевать в палатке, но мои друзья проголосовали за отель.
+G8	ok	NLLB · офлайн	Даже со скидкой, пальто стоит почти месячный заработок.
+G9	ok	OPUS-MT · офлайн	Добавь щепотку перца, прежде чем взбить яйца.
+G10	ok	NLLB	L'électricien passera demain entre trois et cinq heures.
+G11	ok	NLLB	Pourrions-nous marcher au lieu de prendre le train pour le retour ?
+G12	ok	NLLB	My father missed his train by ten minutes.
+G13	ok	NLLB	Könntest du heute Abend den Hund füttern und das Licht im Flur anlassen?
+G14	ok	NLLB	We're still looking for someone to play guitar for the band.
+G15	ok	NLLB	Pensé que las entradas salían a la venta el próximo lunes.
+G16	ok	NLLB	Quédate con el recibo por si el abrigo no le queda bien a mamá.

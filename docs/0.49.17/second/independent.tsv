@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+H01	ru	en	Я заеду за тобой минут через двадцать, ладно?	I'll pick you up in about twenty minutes, okay?	поездка	Говорящий заедет за собеседником примерно через двадцать минут и спрашивает, удобно ли это.
+H02	ru	en	У нас ещё есть молоко или взять по дороге?	Do we still have milk, or should I pick some up on the way?	покупки	Осталось ли молоко и нужно ли говорящему купить его по пути.
+H03	ru	en	Что-то я никак не могу найти второй наушник.	I just can't seem to find my other earbud.	потеря	Говорящему никак не удаётся найти второй наушник из пары.
+H04	ru	en	Не давай коту больше еды, он уже поел.	Don't give the cat any more food. He's already eaten.	питомцы	Кота просят больше не кормить, так как он уже поел.
+H05	ru	en	Давай лучше сядем у окна, там потише.	Let's sit by the window instead. It's a bit quieter there.	кафе	Предложение выбрать место у окна, где немного тише.
+H06	ru	en	Ты не помнишь, во сколько завтра открывается почта?	Do you happen to remember what time the post office opens tomorrow?	часы работы	Помнит ли собеседник время открытия почты завтра.
+H07	en	ru	Could you turn the music down a bit?	Можешь сделать музыку чуть потише?	дома	Просьба немного уменьшить громкость музыки.
+H08	en	ru	I'm running late, so go ahead and order without me.	Я опаздываю, так что заказывайте без меня.	ресторан	Говорящий опаздывает и предлагает сделать заказ, не дожидаясь его.
+H09	en	ru	Does this bus stop anywhere near the library?	Этот автобус останавливается где-нибудь рядом с библиотекой?	транспорт	Есть ли у этого автобуса остановка недалеко от библиотеки.
+H10	en	ru	I thought we were meeting on Thursday, not Tuesday.	Мне казалось, мы встречаемся в четверг, а не во вторник.	встреча	Говорящий ожидал встречу в четверг, а не во вторник.
+H11	en	ru	Do you mind if I borrow your charger for a minute?	Ты не против, если я на минутку возьму твою зарядку?	телефон	Просьба разрешить ненадолго взять зарядное устройство собеседника.
+H12	en	ru	We might as well walk since it's stopped raining.	Раз дождь закончился, можно и пешком пройтись.	погода	Предлагается пойти пешком, поскольку дождь прекратился.
+H13	en	de	Can you let me know when you get home?	Kannst du mir Bescheid sagen, wenn du zu Hause bist?	связь	Просьба сообщить говорящему, когда собеседник доберётся домой.
+H14	en	de	I'd like to return this sweater, but I lost the receipt.	Ich würde diesen Pullover gern zurückgeben, aber ich habe den Kassenbon verloren.	возврат	Говорящий хочет вернуть этот свитер, но потерял чек.
+H15	de	en	Schaffst du es heute noch zur Apotheke?	Will you be able to make it to the pharmacy today?	поручения	Успеет ли собеседник попасть в аптеку ещё сегодня.
+H16	de	en	Ich habe den Schlüssel unter die Fußmatte gelegt.	I left the key under the doormat.	ключи	Говорящий положил ключ под придверный коврик.
+H17	en	fr	Are you still free for lunch on Friday?	Tu es toujours libre pour déjeuner vendredi ?	планы	Свободен ли по-прежнему собеседник для обеда в пятницу.
+H18	en	fr	Could we get another bottle of water, please?	On pourrait avoir une autre bouteille d'eau, s'il vous plaît ?	ресторан	Вежливая просьба принести ещё одну бутылку воды для группы.
+H19	fr	en	Tu peux passer prendre du pain en rentrant ?	Can you pick up some bread on your way home?	покупки	Просьба купить хлеб по дороге домой.
+H20	fr	en	Ça fait une heure que j'attends le plombier.	I've been waiting for the plumber for an hour.	ремонт	Говорящий ждёт сантехника уже час и всё ещё ждёт.
+H21	en	es	I'll call you back as soon as I get off work.	Te devuelvo la llamada en cuanto salga del trabajo.	звонок	Говорящий перезвонит собеседнику сразу после работы.
+H22	en	es	Is there somewhere we can leave our bags until six?	¿Hay algún sitio donde podamos dejar las maletas hasta las seis?	багаж	Есть ли место, где можно оставить багаж группы до шести.
+H23	es	en	¿Me guardas un sitio mientras voy por las entradas?	Can you save me a spot while I go get the tickets?	билеты	Просьба занять для говорящего место, пока он сходит за билетами.
+H24	es	en	¿Te viene mejor por la mañana o por la tarde?	Would the morning or the afternoon work better for you?	расписание	Что удобнее собеседнику, утро или вторая половина дня.

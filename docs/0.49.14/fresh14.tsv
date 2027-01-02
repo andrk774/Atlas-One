@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+Y01	ru	en	По дороге домой я обычно покупаю хлеб у метро.	I usually buy bread near the subway station on my way home.	покупки	Говорящий обычно покупает хлеб рядом со станцией метро по пути домой.
+Y02	ru	en	Из-за дождя мы перенесли пикник на следующее воскресенье.	We postponed the picnic until next Sunday because of the rain.	отдых	Из-за дождя говорящий и его спутники перенесли пикник на следующее воскресенье.
+Y03	ru	en	Подскажите, пожалуйста, где здесь можно зарядить телефон?	Could you tell me where I can charge my phone around here?	связь	Вежливый вопрос о том, где поблизости можно зарядить телефон.
+Y04	ru	en	Кошка опять уснула в корзине с чистым бельём.	The cat fell asleep in the basket of clean laundry again.	питомцы	Кошка снова заснула в корзине с чистым бельём.
+Y05	ru	en	Сначала обжарьте лук, а потом добавьте нарезанные помидоры.	Fry the onions first, then add the chopped tomatoes.	кулинария	Инструкция обжарить лук и только затем добавить уже нарезанные помидоры.
+Y06	ru	en	До закрытия аптеки осталось всего двадцать минут.	The pharmacy closes in just twenty minutes.	аптека	До закрытия аптеки остаётся всего двадцать минут.
+Y07	en	ru	The plumber will call half an hour before he arrives.	Сантехник позвонит за полчаса до приезда.	ремонт	Сантехник сам позвонит за тридцать минут до своего приезда.
+Y08	en	ru	We left our umbrellas by the door at the café.	Мы оставили зонты у двери в кафе.	кафе	Говорящий и его спутники оставили свои зонты у двери в кафе.
+Y09	en	ru	Does this bus stop near the children's hospital?	Этот автобус останавливается рядом с детской больницей?	транспорт	Вопрос о том, есть ли у этого автобуса остановка вблизи детской больницы.
+Y10	en	ru	My brother works from home twice a week.	Мой брат два раза в неделю работает из дома.	работа	Брат говорящего работает из дома дважды в неделю.
+Y11	en	ru	Please keep the receipt until the end of the month.	Пожалуйста, сохраните чек до конца месяца.	покупки	Вежливая просьба сохранить чек до конца месяца.
+Y12	en	ru	The wind usually dies down after sunset.	После захода солнца ветер обычно стихает.	погода	Обычно ветер ослабевает после заката.
+Y13	en	de	Could you send me the photos from yesterday's hike?	Könntest du mir die Fotos von der gestrigen Wanderung schicken?	поход	Вежливая просьба прислать говорящему фотографии со вчерашнего похода.
+Y14	en	de	The bakery across the street is closed on Mondays.	Die Bäckerei auf der anderen Straßenseite hat montags geschlossen.	часы работы	Пекарня на противоположной стороне улицы закрыта по понедельникам.
+Y15	de	en	Mein Fahrrad steht noch vor der alten Schule.	My bike is still in front of the old school.	велосипед	Велосипед говорящего всё ещё стоит перед старой школой.
+Y16	de	en	Wir müssen die Bücher spätestens morgen zurückgeben.	We have to return the books by tomorrow at the latest.	библиотека	Мы обязаны вернуть книги не позднее завтрашнего дня.
+Y17	en	fr	The soup needs a little more salt.	Il manque un peu de sel dans la soupe.	кулинария	В суп нужно добавить совсем немного соли.
+Y18	en	fr	Is there a quiet room where I can make a call?	Y a-t-il une pièce calme où je peux passer un appel ?	связь	Говорящий спрашивает, есть ли тихая комната, из которой можно позвонить.
+Y19	fr	en	Les enfants ont planté des fraises derrière la maison.	The children planted strawberries behind the house.	сад	Дети посадили клубнику позади дома.
+Y20	fr	en	J'ai trouvé tes lunettes sous le canapé du salon.	I found your glasses under the living room sofa.	дом	Говорящий нашёл очки собеседника под диваном в гостиной.
+Y21	en	es	Our neighbors are moving to the coast in September.	Nuestros vecinos se mudan a la costa en septiembre.	переезд	Наши соседи переезжают на побережье в сентябре.
+Y22	en	es	Please turn off the lights when you leave the office.	Por favor, apaga las luces al salir de la oficina.	офис	Вежливая просьба выключить свет при уходе из офиса.
+Y23	es	en	Mi abuela me enseñó a coser a mano.	My grandmother taught me how to sew by hand.	рукоделие	Бабушка говорящего научила его шить вручную.
+Y24	es	en	¿Cuánto cuesta alquilar una sombrilla para todo el día?	How much does it cost to rent a sun umbrella for the whole day?	прокат	Вопрос о стоимости аренды зонта от солнца на весь день.

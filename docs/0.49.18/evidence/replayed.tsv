@@ -1,0 +1,56 @@
+id	status	engine	output
+J02	ok	NLLB · офлайн	If you walk past the pharmacy, buy me an adhesive bandage.
+J03	ok	OPUS-MT · офлайн	Our tap in the kitchen is dripping again.
+J05	ok	OPUS-MT · офлайн	Let's leave a little earlier, or we'll miss the commuter train again.
+J06	ok	OPUS-MT · офлайн	I preferred the sweater you tried on first.
+J11	ok	OPUS-MT · офлайн	Моя сестра наконец-то нашла жильё рядом с работой.
+J12	ok	NLLB · офлайн	Мне нужно распечатать билеты или достаточно моего телефона?
+J16	ok	NLLB	I'd like another glass of still water.
+K01	ok	OPUS-MT · офлайн	Do you remember which stop we should get off at?
+K02	ok	OPUS-MT · офлайн	Let's move the meeting to Friday, if that works for you.
+K03	ok	OPUS-MT · офлайн	I left the keys with the neighbor on the third floor.
+K04	ok	OPUS-MT · офлайн	I'd like my bangs a bit shorter this time, please.
+K05	ok	OPUS-MT · офлайн	Do we still have the rice from last night's dinner?
+K06	ok	OPUS-MT · офлайн	I'd go with you, but I have to get up early.
+K07	ok	OPUS-MT · офлайн	Не могли бы вы присмотреть за моей сумкой на минутку?
+K08	ok	OPUS-MT · офлайн	Я едва слышу тебя из-за музыки.
+K09	ok	OPUS-MT · офлайн	Сантехник приедет где-то с десяти до полудня.
+K10	ok	OPUS-MT · офлайн	Хочешь, чтобы я забрала что-нибудь по дороге домой?
+K11	ok	OPUS-MT · офлайн	Этот синий пиджак действительно подчёркивает цвет твоих глаз.
+K12	ok	OPUS-MT · офлайн	Давайте воспользуемся лестницей, пока лифт не работает.
+K13	ok	NLLB	Ist dieser Platz besetzt, oder kann ich hier sitzen?
+K14	ok	NLLB	Ich rufe dich an, sobald ich lande.
+K15	ok	NLLB	Can you help me move on Saturday?
+K16	ok	NLLB	I missed the bus and I'll be there ten minutes later.
+K17	ok	NLLB	Pouvez-vous me garder une part de cette tarte aux poires ?
+K18	ok	NLLB	Nous devrions réserver une table avant qu'il n'y ait trop de monde.
+K19	ok	NLLB	Do you know where I can get my bike fixed?
+K20	ok	NLLB	Shall we meet in front of the movie theater around eight?
+K21	ok	NLLB	Creo que dejaste tu teléfono en mi auto.
+K22	ok	NLLB	¿Podríamos pedir el aderezo aparte, por favor?
+K23	ok	NLLB	Do you mind if I come pick you up after dinner?
+K24	ok	NLLB	Who left the muddy boots in the hallway?
+L01	ok	OPUS-MT · офлайн	Do you have a picture of us all on the porch?
+L02	ok	OPUS-MT · офлайн	I'm gonna put the kettle on, and you pick the movie.
+L03	ok	OPUS-MT · офлайн	On Saturday, Wani's first swim practice.
+L04	ok	OPUS-MT · офлайн	Don't take the car today, we have asphalt in the yard.
+L05	ok	OPUS-MT · офлайн	I think I left a gray hat in your hallway.
+L06	ok	OPUS-MT · офлайн	Can you please tell me where you can print out a couple of pages here?
+L07	ok	OPUS-MT · офлайн	У нас достаточно яиц на блинчики завтра утром?
+L08	ok	OPUS-MT · офлайн	Я пришлю тебе адрес, как только выйду из автобуса.
+L09	ok	OPUS-MT · офлайн	Новые соседи пригласили нас на ужин в пятницу.
+L10	ok	OPUS-MT · офлайн	Можешь немного убавить музыку, пока я буду говорить по телефону?
+L11	ok	OPUS-MT · офлайн	Моя спина чувствует себя намного лучше после короткой прогулки.
+L12	ok	OPUS-MT · офлайн	В рукаве этого пиджака маленькая слеза.
+L13	ok	NLLB	Treffen wir uns am Brunnen vor dem Bahnhof.
+L14	ok	NLLB	Kannst du überprüfen, ob der blaue Koffer in den Kofferraum passt?
+L15	ok	NLLB	The baker on the corner is always open on Mondays.
+L16	ok	NLLB	My sister's picking up the kids right from school today.
+L17	ok	NLLB	Je ne trouve nulle part le reçu de ces chaussures.
+L18	ok	NLLB	On devrait apporter nos propres serviettes à la piscine ?
+L19	ok	NLLB	You want me to pick you up after work?
+L20	ok	NLLB	There's some soup left in the fridge if you're hungry.
+L21	ok	NLLB	¿Cuánto tiempo lleva caminar hasta la playa desde aquí?
+L22	ok	NLLB	Tuvimos que cancelar el picnic debido a la lluvia.
+L23	ok	NLLB	Can you save me a seat by the window?
+L24	ok	NLLB	The dog fell asleep under the table.

@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+Z01	ru	en	Давай встретимся у входа в парк после обеда.	Let's meet at the park entrance after lunch.	plans	Предложение встретиться у входа в парк после обеда.
+Z02	ru	en	Можешь прислать мне отчёт до конца дня?	Can you send me the report by the end of the day?	work	Просьба прислать говорящему отчёт до конца дня.
+Z03	ru	en	По дороге домой я зайду в аптеку.	I'll stop by the pharmacy on my way home.	errands	Говорящий зайдёт в аптеку по пути домой.
+Z04	ru	en	В воскресенье мы всей семьёй поедем к бабушке.	The whole family is going to visit Grandma on Sunday.	family	В воскресенье вся семья поедет к бабушке.
+Z05	ru	en	Ты не знаешь, когда откроется новый бассейн?	Do you know when the new pool will open?	conversation	Вопрос о том, когда откроется новый бассейн.
+Z06	ru	en	Мне очень понравился фильм, который ты вчера посоветовал.	I really liked the movie you recommended yesterday.	conversation	Говорящему очень понравился фильм, который собеседник посоветовал вчера.
+Z07	en	ru	Could you help me carry these boxes upstairs?	Ты можешь помочь мне отнести эти коробки наверх?	home	Просьба помочь говорящему отнести эти коробки наверх.
+Z08	en	ru	Let's move tomorrow's meeting to Friday morning.	Давай перенесём завтрашнюю встречу на утро пятницы.	work	Предложение перенести завтрашнюю встречу на утро пятницы.
+Z09	en	ru	We still need to buy candles for the cake.	Нам ещё нужно купить свечи для торта.	errands	Осталось купить свечи для торта.
+Z10	en	ru	My little brother is learning to ride a bike.	Мой младший брат учится кататься на велосипеде.	family	Младший брат говорящего учится ездить на велосипеде.
+Z11	en	ru	Will you be home in time for dinner?	Ты успеешь вернуться домой к ужину?	plans	Вопрос о том, успеет ли собеседник домой к ужину.
+Z12	en	ru	That café across the street makes great sandwiches.	В кафе через дорогу делают отличные сэндвичи.	food	В кафе через дорогу готовят отличные сэндвичи.
+Z13	en	de	Do you feel like going for a walk after dinner?	Hast du Lust, nach dem Abendessen spazieren zu gehen?	plans	Вопрос о желании собеседника прогуляться после ужина.
+Z14	en	de	I'll call you as soon as the train arrives.	Ich rufe dich an, sobald der Zug ankommt.	travel	Говорящий позвонит собеседнику сразу по прибытии поезда.
+Z15	de	en	Kannst du mir morgen deinen Regenschirm leihen?	Can you lend me your umbrella tomorrow?	conversation	Просьба одолжить говорящему свой зонт завтра.
+Z16	de	en	Unsere Kollegin bringt heute Kuchen fürs ganze Team mit.	Our colleague is bringing cake for the whole team today.	work	Сегодня коллега принесёт пирог для всей команды.
+Z17	en	fr	We usually have breakfast on the balcony in summer.	En été, on prend généralement le petit déjeuner sur le balcon.	home	Летом мы обычно завтракаем на балконе.
+Z18	en	fr	Could you pick up the children from school today?	Tu pourrais aller chercher les enfants à l’école aujourd’hui ?	family	Просьба забрать детей из школы сегодня.
+Z19	fr	en	Je vais rendre ces livres à la bibliothèque demain.	I'm going to return these books to the library tomorrow.	errands	Завтра говорящий вернёт эти книги в библиотеку.
+Z20	fr	en	On peut prendre un café pendant la pause ?	Can we grab a coffee during the break?	work	Вопрос о возможности вместе выпить кофе во время перерыва.
+Z21	en	es	Do you want to come to my birthday party?	¿Quieres venir a mi fiesta de cumpleaños?	plans	Приглашение на празднование дня рождения говорящего.
+Z22	en	es	The keys are on the table next to your bag.	Las llaves están en la mesa, al lado de tu bolso.	home	Ключи на столе рядом с сумкой собеседника.
+Z23	es	en	Mi hermana empieza a trabajar en una tienda el lunes.	My sister starts working at a store on Monday.	family	Сестра говорящего в понедельник начинает работать в магазине.
+Z24	es	en	¿Sabes si el supermercado sigue abierto a esta hora?	Do you know if the supermarket is still open at this hour?	errands	Вопрос о том, открыт ли ещё супермаркет в этот час.

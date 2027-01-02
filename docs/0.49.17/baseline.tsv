@@ -1,0 +1,80 @@
+id	from	to	input	0.49.16	0.49.17	changed	grade_0.49.17
+F02	ru	en	Ты не помнишь, куда я положила запасные ключи от дачи?	Do you remember where I put my spare keys?	Do you remember where I put my spare keys to the cottage?	True	OK
+F04	ru	en	Можешь по дороге домой забрать мой пиджак из химчистки?	Can you pick up my dry cleaning jacket on the way home?	Can you pick up my jacket from the dry cleaner's on the way home?	True	OK
+F05	ru	en	На кухне опять капает кран, хотя вчера его починили.	There's a faucet in the kitchen again, although it was repaired yesterday.	The faucet is dripping in the kitchen again, although it was repaired yesterday.	True	OK
+F06	ru	en	Давай перенесём созвон на пятницу, у меня сегодня сел голос.	Let's move the call to Friday, I got a voice today.	Let's move the call to Friday because I lost my voice today.	True	OK
+F09	en	ru	The downstairs neighbors are moving out at the end of May.	Соседи внизу уезжают в конце мая.	Соседи снизу съезжают в конце мая.	True	OK
+F10	en	ru	Did you ever hear back from the guy selling the bike?	Ты когда-нибудь слышал от парня, продавшего велосипед?	Ты в итоге получил ответ от парня, продающего велосипед?	True	OK
+F12	en	ru	We’re down to our last roll of paper towels.	Мы дошли до последнего сбора бумажных полотенцев.	У нас остался последний рулон бумажных полотенец.	True	OK
+G01	ru	en	Я оставила тебе ужин на средней полке холодильника.	I left you dinner on the middle shelf of the fridge.	I left you dinner on the middle shelf of the fridge.	False	OK
+G02	ru	en	Давай встретимся у выхода из метро, там потише.	Let's meet at the subway exit, keep it down.	Let's meet at the subway exit because it's quieter there.	True	OK
+G03	ru	en	Ты случайно не помнишь, кому я одолжил дрель?	Do you remember who I loaned the drill to?	Do you remember who I loaned the drill to?	False	OK
+G04	ru	en	Машину починят только к пятнице, так что поедем на автобусе.	The car's only gonna be fixed by Friday, so we're gonna take the bus.	The car won't be fixed until Friday, so we're gonna take the bus.	True	OK
+G05	ru	en	Можно мне кофе с собой и ещё одну такую булочку?	Can I have a coffee with me and one more of these?	Can I have a coffee to go and one more of these buns?	True	OK
+G06	ru	en	Я бы с удовольствием остался, но мне ещё детей забирать.	I'd love to stay, but I'm gonna have to pick up some more kids.	I'd love to stay, but I still have to pick up the kids.	True	OK
+G07	en	ru	Can you turn the music down a bit while I'm on the phone?	Можешь выключить музыку немного, пока я говорю по телефону?	Можешь немного убавить музыку, пока я говорю по телефону?	True	OK
+G08	en	ru	We're out of milk, but there's still some cream left.	Молоко закончилось, но осталось еще немного сливок.	Молоко закончилось, но осталось еще немного сливок.	False	OK
+G09	en	ru	I'll drop off your jacket on my way to work tomorrow.	Я привезу твою куртку по пути на работу завтра.	Я завтра завезу твою куртку по пути на работу.	True	OK
+G10	en	ru	Did you manage to get a table for six?	Тебе удалось достать столик на шесть?	Тебе удалось найти столик на шестерых?	True	OK
+G11	en	ru	I thought the tickets were cheaper if you booked online.	Я думал, билеты дешевле, если забронировать онлайн.	Я думал, билеты дешевле, если забронировать онлайн.	False	OK
+G12	en	ru	Let's wait until the rain lets up before we head out.	Давай подождем, пока дождь не поднимется, прежде чем мы выйдем.	Давай подождём, пока дождь не утихнет, и тогда выйдем.	True	OK
+G13	en	de	Would you mind watering my plants while I'm away?	Würden Sie meine Pflanzen gießen, während ich weg bin?	Würden Sie meine Pflanzen gießen, während ich weg bin?	False	OK
+G14	en	de	The pharmacy across the street is closed on Wednesdays.	Die Apotheke auf der anderen Straßenseite ist mittwochs geschlossen.	Die Apotheke auf der anderen Straßenseite ist mittwochs geschlossen.	False	OK
+G15	de	en	Ich komme heute etwas später, fangt ruhig schon ohne mich an.	I'll be a little late today, start without me.	I'll be a little late today, start without me.	False	OK
+G16	de	en	Hast du den Kassenzettel noch oder soll ich einen neuen ausdrucken?	Do you still have the receipt, or should I print a new one?	Do you still have the receipt, or should I print a new one?	False	OK
+G17	en	fr	I can't find the keys to the back door anywhere.	Je ne trouve pas les clés de la porte arrière.	Je ne trouve pas les clés de la porte arrière.	False	OK
+G18	en	fr	We could go for a walk after dinner if you're up for it.	On pourrait faire une promenade après le dîner si tu veux.	On pourrait faire une promenade après le dîner si tu veux.	False	OK
+G19	fr	en	Tu peux me garder une place près de la fenêtre ?	Can you save me a seat by the window?	Can you save me a seat by the window?	False	OK
+G20	fr	en	J'ai failli rater mon train à cause des embouteillages.	I almost missed my train because of traffic jams.	I almost missed my train because of traffic jams.	False	OK
+G21	en	es	Could you let me know when the package arrives?	¿Podrías avisarme cuando llegue el paquete?	¿Podrías avisarme cuando llegue el paquete?	False	OK
+G22	en	es	My sister's been looking for a flat since January.	Mi hermana ha estado buscando un apartamento desde enero.	Mi hermana ha estado buscando un apartamento desde enero.	False	OK
+G23	es	en	¿Te importa si abro un poco la ventana?	Do you mind if I open the window a little bit?	Do you mind if I open the window a little bit?	False	OK
+G24	es	en	Se me olvidó poner el despertador y me quedé dormido.	I forgot to put the alarm and fell asleep.	I forgot to set the alarm and overslept.	True	OK
+H01	ru	en	Я заеду за тобой минут через двадцать, ладно?		I'll pick you up in about 20 minutes, okay?	True	OK
+H02	ru	en	У нас ещё есть молоко или взять по дороге?	Do we have any more milk or on the way?	Do we have any more milk, or should I pick some up on the way?	True	OK
+H03	ru	en	Что-то я никак не могу найти второй наушник.	There's no way I can find a second headphone.	I can't seem to find the other earbud.	True	OK
+H04	ru	en	Не давай коту больше еды, он уже поел.	Don't give the cat more food, he's already eaten.	Don't give the cat more food, he's already eaten.	False	OK
+H05	ru	en	Давай лучше сядем у окна, там потише.	Let's sit by the window, keep it down.	Let's sit by the window because it's quieter there.	True	OK
+H06	ru	en	Ты не помнишь, во сколько завтра открывается почта?	Do you remember what time the mail opens tomorrow?	Do you remember what time the post office opens tomorrow?	True	OK
+H07	en	ru	Could you turn the music down a bit?	Можешь выключить музыку немного?	Можешь немного убавить музыку?	True	OK
+H08	en	ru	I'm running late, so go ahead and order without me.	Я опаздываю, так что заказывай без меня.	Я опаздываю, так что заказывай без меня.	False	OK
+H09	en	ru	Does this bus stop anywhere near the library?	Этот автобус останавливается рядом с библиотекой?	Этот автобус останавливается рядом с библиотекой?	False	OK
+H10	en	ru	I thought we were meeting on Thursday, not Tuesday.	Я думал, мы встречаемся в четверг, а не во вторник.	Я думал, мы встречаемся в четверг, а не во вторник.	False	OK
+H11	en	ru	Do you mind if I borrow your charger for a minute?	Не возражаешь, если я одолжу твою зарядку на минутку?	Не возражаешь, если я одолжу твою зарядку на минутку?	False	OK
+H12	en	ru	We might as well walk since it's stopped raining.	Мы могли бы пойти, раз дождь перестал.	Мы могли бы пойти пешком, раз дождь прекратился.	True	OK
+H13	en	de	Can you let me know when you get home?	Kannst du mich wissen lassen, wenn du nach Hause kommst?	Kannst du mir Bescheid sagen, wenn du nach Hause kommst?	True	OK
+H14	en	de	I'd like to return this sweater, but I lost the receipt.	Ich würde diesen Pullover gerne zurückgeben, aber ich habe die Quittung verloren.	Ich würde diesen Pullover gerne zurückgeben, aber ich habe die Quittung verloren.	False	OK
+H15	de	en	Schaffst du es heute noch zur Apotheke?	Can you make it to the pharmacy today?	Can you make it to the pharmacy today?	False	OK
+H16	de	en	Ich habe den Schlüssel unter die Fußmatte gelegt.	I put the key under the mat.	I put the key under the mat.	False	OK
+H17	en	fr	Are you still free for lunch on Friday?	Tu es encore libre pour le déjeuner vendredi ?	Tu es encore libre pour le déjeuner vendredi ?	False	OK
+H18	en	fr	Could we get another bottle of water, please?	Pourrions-nous avoir une autre bouteille d'eau, s'il vous plaît ?	Pourrions-nous avoir une autre bouteille d'eau, s'il vous plaît ?	False	OK
+H19	fr	en	Tu peux passer prendre du pain en rentrant ?	Can you come by and get some bread on the way home?	Can you pick up some bread on the way home?	True	OK
+H20	fr	en	Ça fait une heure que j'attends le plombier.	I've been waiting for the plumber for an hour.	I've been waiting for the plumber for an hour.	False	OK
+H21	en	es	I'll call you back as soon as I get off work.	Te llamaré cuando termine de trabajar.	Te devolveré la llamada en cuanto termine de trabajar.	True	OK
+H22	en	es	Is there somewhere we can leave our bags until six?	¿Hay algún lugar donde podamos dejar nuestras maletas hasta las seis?	¿Hay algún lugar donde podamos dejar nuestras maletas hasta las seis?	False	OK
+H23	es	en	¿Me guardas un sitio mientras voy por las entradas?	Will you save me a seat while I go for the tickets?	Will you save me a seat while I go for the tickets?	False	OK
+H24	es	en	¿Te viene mejor por la mañana o por la tarde?	Do you feel better in the morning or in the afternoon?	Would the morning or the afternoon work better for you?	True	OK
+J01	ru	en	Я забыла спросить, во сколько завтра открывается бассейн.	I forgot to ask you what time the pool opens tomorrow.	I forgot to ask you what time the pool opens tomorrow.	False	OK
+J02	ru	en	Если будешь проходить мимо аптеки, купи мне пластырь.	If you're gonna walk past the pharmacy, buy me a patch.	If you're gonna walk past the pharmacy, buy me a patch.	False	ERROR
+J03	ru	en	У нас на кухне опять капает из крана.	We have another tap dripping in the kitchen.	We have another tap dripping in the kitchen.	False	ERROR
+J04	ru	en	Ты случайно не видел мои очки на подоконнике?	Did you happen to see my glasses on the windowsill?	Did you happen to see my glasses on the windowsill?	False	OK
+J05	ru	en	Давай выйдем пораньше, а то опять опоздаем на электричку.	Let's get out early, or we'll be late for power again.	Let's get out early, or we'll be late for power again.	False	ERROR
+J06	ru	en	Мне больше понравился тот свитер, который ты примеряла первым.	I liked the sweater you tried on first.	I liked the sweater you tried on first.	False	ERROR
+J07	en	ru	Can we move our meeting to Friday afternoon?	Мы можем перенести нашу встречу на пятницу после обеда?	Мы можем перенести нашу встречу на пятницу после обеда?	False	OK
+J08	en	ru	There's still a bit of soup left in the fridge.	В холодильнике ещё осталось немного супа.	В холодильнике ещё осталось немного супа.	False	OK
+J09	en	ru	How long have you two known each other?	Как давно вы знакомы?	Как давно вы знакомы?	False	OK
+J10	en	ru	Please turn the music down while I'm on the phone.	Пожалуйста, убавьте музыку, пока я говорю по телефону.	Пожалуйста, убавьте музыку, пока я говорю по телефону.	False	OK
+J11	en	ru	My sister finally found a place close to work.	Моя сестра наконец-то нашла близкое место для работы.	Моя сестра наконец-то нашла близкое место для работы.	False	ERROR
+J12	en	ru	Do I need to print the tickets or is my phone enough?	Мне нужно напечатать билеты или мой телефон достаточно?	Мне нужно напечатать билеты или мой телефон достаточно?	False	PARTIAL
+J13	en	de	I'll call you as soon as the kids are asleep.	Ich rufe dich an, sobald die Kinder schlafen.	Ich rufe dich an, sobald die Kinder schlafen.	False	OK
+J14	en	de	Do you mind if I leave my bike here overnight?	Darf ich mein Fahrrad hier über Nacht lassen?	Darf ich mein Fahrrad hier über Nacht lassen?	False	OK
+J15	de	en	Der Bus hält jetzt direkt vor dem neuen Kino.	The bus now stops right outside the new cinema.	The bus now stops right outside the new cinema.	False	OK
+J16	de	en	Ich hätte gern noch ein Glas Wasser ohne Kohlensäure.	I'd like another glass of water without carbonic acid.	I'd like another glass of water without carbonic acid.	False	PARTIAL
+J17	en	fr	We should probably bring an umbrella just in case.	Nous devrions probablement apporter un parapluie au cas où.	Nous devrions probablement apporter un parapluie au cas où.	False	OK
+J18	en	fr	Could you show me how to use this coffee machine?	Pouvez-vous me montrer comment utiliser cette machine à café ?	Pouvez-vous me montrer comment utiliser cette machine à café ?	False	OK
+J19	fr	en	Je n'ai pas encore eu le temps de lire ton message.	I haven't had time to read your message yet.	I haven't had time to read your message yet.	False	OK
+J20	fr	en	Ça te dit de faire un tour après le dîner ?	Do you want to go for a walk after dinner?	Do you want to go for a walk after dinner?	False	OK
+J21	en	es	The neighbors are looking after our cat this weekend.	Los vecinos están cuidando a nuestro gato este fin de semana.	Los vecinos están cuidando a nuestro gato este fin de semana.	False	OK
+J22	en	es	I thought the bakery was closed on Mondays.	Pensé que la panadería estaba cerrada los lunes.	Pensé que la panadería estaba cerrada los lunes.	False	OK
+J23	es	en	¿Me avisas cuando estés a punto de salir de casa?	Will you let me know when you're about to leave the house?	Will you let me know when you're about to leave the house?	False	OK
+J24	es	en	¿Te importa si abro un poco la ventana del salón?	Do you mind if I open the living room window a little bit?	Do you mind if I open the living room window a little bit?	False	OK

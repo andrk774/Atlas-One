@@ -1,4 +1,4 @@
-Встроенный нейроперевод • Атлас One 0.49.12
+Встроенный нейроперевод • Атлас One 0.49.18
 
 NLLB-200 distilled 600M, Meta AI, NLLB Team, 2022.
 https://huggingface.co/facebook/nllb-200-distilled-600M

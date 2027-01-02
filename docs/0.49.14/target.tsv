@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+X01	ru	en	У нас на кухне окно выходит во двор.	Our kitchen window faces the courtyard.	дом,расположение	Окно кухни у говорящего дома обращено во двор.
+X04	ru	en	Можно обменять эти туфли, если я потеряла чек?	Can I exchange these shoes if I've lost the receipt?	покупки,вопрос,условие	Говорящая спрашивает о возможности обменять эти туфли при утере ею чека.
+X05	ru	en	Давай сядем в тени, на солнце слишком жарко.	Let's sit in the shade. It's too hot in the sun.	предложение,причина	Предложение вместе сесть в тени из-за того, что на солнце слишком жарко.
+X10	en	ru	If the soup is too thick, add a little water.	Если суп слишком густой, добавь немного воды.	готовка,условие,количество	Указание добавить немного воды в суп, если он слишком густой.
+X13	en	de	Could you tell me where to get off for the zoo?	Könnten Sie mir sagen, wo ich aussteigen muss, um zum Zoo zu kommen?	транспорт,вопрос,цель	Вежливая просьба подсказать, где говорящему выйти из транспорта, чтобы попасть в зоопарк.
+X14	en	de	My son has trouble falling asleep when it's still light outside.	Mein Sohn kann nur schwer einschlafen, wenn es draußen noch hell ist.	семья,сон,время	Сыну говорящего трудно заснуть, когда на улице ещё светло.
+C01	ru	en	Окно детской выходит на реку.	The window in the children's room overlooks the river.	X01,variant	Из окна детской видна река. Речь о направлении окна.
+C02	ru	en	У вас окна выходят на площадь или во двор?	Do your windows face the square or the courtyard?	X01,variant	Спрашивают, куда обращены окна собеседника. Сохранить выбор между площадью и двором.
+C03	ru	en	Каждое утро дедушка выходит во двор.	Grandpa goes out into the yard every morning.	X01,contrast	Дедушка каждое утро сам выходит во двор. Передать движение и его направление.
+C04	ru	en	Нужен ли чек для обмена на другой размер?	Do I need a receipt to exchange this for a different size?	X04,variant	Спрашивают, нужно ли подтверждение покупки для обмена вещи на другой размер.
+C05	ru	en	Кассир положил чек в пакет с покупками.	The cashier put the receipt in the shopping bag.	X04,variant	Кассир положил подтверждение покупки в пакет с купленными товарами.
+C06	ru	en	Можно обналичить этот чек в вашем банке?	Can I cash this check at your bank?	X04,contrast	Спрашивают о возможности получить наличные по банковскому чеку в банке собеседника.
+C07	ru	en	Поставь коляску в тени, а то малыш перегреется.	Put the stroller in the shade so the baby doesn't get too hot.	X05,variant	Просят поставить коляску в защищённое от солнца место, чтобы ребёнок не перегрелся.
+C08	ru	en	Даже в тени сегодня жарко.	It's hot even in the shade today.	X05,variant	Сегодня жарко даже там, куда не попадают прямые солнечные лучи.
+C09	ru	en	Дети рисовали тени деревьев на снегу.	The children drew the shadows of the trees on the snow.	X05,contrast	Дети изображали на снегу тени, отбрасываемые деревьями. Важны очертания теней.
+C10	en	ru	This milkshake is too thick to drink through a straw.	Этот молочный коктейль слишком густой, чтобы пить его через трубочку.	X10,variant	Из-за чрезмерной густоты молочный коктейль нельзя пить через трубочку.
+C11	en	ru	If the gravy gets too thick, stir in some broth.	Если подливка станет слишком густой, добавьте немного бульона и перемешайте.	X10,variant	Если подливка чрезмерно загустеет, в неё нужно вмешать немного бульона.
+C12	en	ru	These slices of bread are too thick for the toaster.	Эти ломтики хлеба слишком толстые для тостера.	X10,contrast	Ломтики хлеба не подходят для тостера из-за своей толщины.
+C13	en	de	Which stop should I get off at for the hospital?	An welcher Haltestelle muss ich aussteigen, um zum Krankenhaus zu kommen?	X13,variant	Спрашивают, на какой остановке говорящему выйти из транспорта, чтобы попасть в больницу.
+C14	en	de	Could you tell us where to get off for the castle?	Könnten Sie uns sagen, wo wir aussteigen müssen, um zum Schloss zu kommen?	X13,variant	Несколько человек вежливо просят подсказать, где им выйти из транспорта, чтобы попасть в замок.
+C15	en	de	What time do you get off work on Fridays?	Wann hast du freitags Feierabend?	X13,contrast	Спрашивают, во сколько у собеседника обычно заканчивается работа по пятницам.
+C16	en	de	My sister has trouble falling asleep in hotels.	Meine Schwester kann in Hotels nur schwer einschlafen.	X14,variant	В гостиницах сестре говорящего трудно именно заснуть.
+C17	en	de	Do you have trouble falling asleep after drinking coffee?	Fällt es dir schwer, nach dem Kaffeetrinken einzuschlafen?	X14,variant	Спрашивают, трудно ли собеседнику заснуть после того, как он выпьет кофе.
+C18	en	de	I fall asleep easily but have trouble staying asleep.	Ich schlafe leicht ein, habe aber Schwierigkeiten durchzuschlafen.	X14,contrast	Говорящий легко засыпает, но ему трудно спать без пробуждений.

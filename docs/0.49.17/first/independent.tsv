@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+G01	ru	en	Я оставила тебе ужин на средней полке холодильника.	I left your dinner on the middle shelf of the fridge.	ужин	Ужин оставлен для собеседника на средней полке холодильника.
+G02	ru	en	Давай встретимся у выхода из метро, там потише.	Let's meet by the subway exit. It's quieter there.	встреча	Предложение встретиться у выхода из метро, где тише.
+G03	ru	en	Ты случайно не помнишь, кому я одолжил дрель?	Do you happen to remember who I lent my drill to?	инструменты	Мягкий вопрос о том, кому говорящий дал дрель на время.
+G04	ru	en	Машину починят только к пятнице, так что поедем на автобусе.	The car won't be fixed until Friday, so we'll take the bus.	транспорт	Машину починят лишь к пятнице, поэтому выбрали автобус.
+G05	ru	en	Можно мне кофе с собой и ещё одну такую булочку?	Could I get a coffee to go and another one of those buns?	кафе	Заказ кофе навынос и ещё одной такой же булочки.
+G06	ru	en	Я бы с удовольствием остался, но мне ещё детей забирать.	I'd love to stay, but I still have to pick up the kids.	семья	Говорящий хотел бы остаться, но ему нужно забрать детей.
+G07	en	ru	Can you turn the music down a bit while I'm on the phone?	Можешь сделать музыку чуть потише, пока я говорю по телефону?	музыка	Просьба немного убавить музыку на время телефонного разговора.
+G08	en	ru	We're out of milk, but there's still some cream left.	У нас закончилось молоко, но ещё осталось немного сливок.	продукты	Молока больше нет, немного сливок осталось.
+G09	en	ru	I'll drop off your jacket on my way to work tomorrow.	Завтра по дороге на работу завезу тебе куртку.	одежда	Говорящий завтра доставит собеседнику его куртку по пути на работу.
+G10	en	ru	Did you manage to get a table for six?	Удалось забронировать столик на шестерых?	ресторан	Вопрос об успехе попытки получить столик для шести человек.
+G11	en	ru	I thought the tickets were cheaper if you booked online.	Мне казалось, что при бронировании через интернет билеты дешевле.	билеты	Говорящий считал, что при онлайн-бронировании билеты стоят меньше.
+G12	en	ru	Let's wait until the rain lets up before we head out.	Давай подождём, пока дождь утихнет, и тогда выйдем.	погода	Предложение отложить выход до ослабления дождя.
+G13	en	de	Would you mind watering my plants while I'm away?	Könntest du meine Pflanzen gießen, solange ich weg bin?	растения	Вежливая просьба поливать растения говорящего в его отсутствие.
+G14	en	de	The pharmacy across the street is closed on Wednesdays.	Die Apotheke auf der anderen Straßenseite hat mittwochs geschlossen.	аптека	Аптека на другой стороне улицы закрыта по средам.
+G15	de	en	Ich komme heute etwas später, fangt ruhig schon ohne mich an.	I'm running a little late today, so go ahead and start without me.	опоздание	Сегодня говорящий придёт чуть позже и предлагает начать без него.
+G16	de	en	Hast du den Kassenzettel noch oder soll ich einen neuen ausdrucken?	Do you still have the receipt, or should I print another one?	покупки	Вопрос, сохранился ли чек у собеседника или нужно распечатать новый.
+G17	en	fr	I can't find the keys to the back door anywhere.	Je n'arrive pas à remettre la main sur les clés de la porte de derrière.	ключи	Говорящий нигде не может найти ключи от задней двери.
+G18	en	fr	We could go for a walk after dinner if you're up for it.	On pourrait aller se promener après le dîner si ça te dit.	прогулка	Предложение прогуляться после ужина, если собеседник хочет.
+G19	fr	en	Tu peux me garder une place près de la fenêtre ?	Can you save me a seat by the window?	место	Просьба занять для говорящего место у окна.
+G20	fr	en	J'ai failli rater mon train à cause des embouteillages.	I almost missed my train because of the traffic.	поезд	Из-за пробок говорящий едва не опоздал на свой поезд.
+G21	en	es	Could you let me know when the package arrives?	¿Me puedes avisar cuando llegue el paquete?	доставка	Просьба сообщить говорящему о прибытии посылки.
+G22	en	es	My sister's been looking for a flat since January.	Mi hermana lleva desde enero buscando piso.	жильё	Сестра говорящего ищет квартиру с января и всё ещё продолжает поиск.
+G23	es	en	¿Te importa si abro un poco la ventana?	Do you mind if I open the window a little?	проветривание	Говорящий спрашивает разрешения приоткрыть окно.
+G24	es	en	Se me olvidó poner el despertador y me quedé dormido.	I forgot to set my alarm and overslept.	сон	Говорящий забыл завести будильник и проспал.

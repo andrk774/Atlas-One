@@ -302,12 +302,20 @@ final class Inference48 {
             start=i;
         }
     }
+    private static final Pattern WORD_DASH=Pattern.compile(
+            "(?<=[\\p{L}\\p{M}])(\\p{Zs}++)[–—](?=\\p{Zs}++[\\p{L}\\p{M}])");
+    static String normalizeWordDashes(String s) {
+        return WORD_DASH.matcher(s).replaceAll("$1-");
+    }
     static int[] nllbPieces(Tokenizer48 tokenizer,String text){
         int[] ids=tokenizer.encode(text);
-        if(text.indexOf('’')<0&&text.indexOf('‘')<0)return ids;
+        if(text.indexOf('’')<0&&text.indexOf('‘')<0&&text.indexOf('—')<0&&text.indexOf('–')<0)return ids;
         for(int id:ids)if(id==3){
-            // Retry only unknown curly apostrophes inside words. Never change the user's source.
+            // Retry typographic variants only in prose, keeping the source for validation.
             String normalized=text.replaceAll("(?<=[\\p{L}\\p{M}])[’‘](?=[\\p{L}\\p{M}])","'");
+            // Unicode dashes are absent from this vocabulary. Only change
+            // a standalone separator between words, never a sign or range.
+            normalized=normalizeWordDashes(normalized);
             return normalized.equals(text)?ids:tokenizer.encode(normalized);
         }
         return ids;
@@ -491,6 +499,60 @@ final class Inference48 {
             translated=Aspect412.correct(sourceTag,targetTag,text,translated);
             translated=Choices412.correct(sourceTag,targetTag,text,translated);
             translated=Place412.correct(sourceTag,targetTag,text,translated);
+            translated=Location413.correct(sourceTag,targetTag,text,translated);
+            translated=Slavic413.correct(sourceTag,targetTag,text,translated);
+            translated=French413.correct(sourceTag,targetTag,text,translated);
+            translated=Gerund413.correct(sourceTag,targetTag,text,translated);
+            translated=Roles413.correct(sourceTag,targetTag,text,translated);
+            translated=English413.correct(sourceTag,targetTag,text,translated);
+            translated=Service413.correct(sourceTag,targetTag,text,translated);
+            translated=Euro413.correct(sourceTag,targetTag,text,translated);
+            translated=Views414.correct(sourceTag,targetTag,text,translated);
+            translated=Retail414.correct(sourceTag,targetTag,text,translated);
+            translated=Consistency414.correct(sourceTag,targetTag,text,translated);
+            translated=German414.correct(sourceTag,targetTag,text,translated);
+            if ("rus_Cyrl".equals(sourceTag) && "eng_Latn".equals(targetTag))
+                translated=Places414.fix(text,translated);
+            if ("eng_Latn".equals(sourceTag) && "deu_Latn".equals(targetTag))
+                translated=Temporal414.fix(text,translated);
+            translated=Weather414.fix(sourceTag,targetTag,text,translated);
+            if ("rus_Cyrl".equals(sourceTag) && "eng_Latn".equals(targetTag)) {
+                translated=Plans415.fix(text,translated);
+                translated=PostTime415.fix(text,translated);
+                translated=Everyday416.fix(text,translated);
+                translated=Requests416.fix(text,translated);
+                translated=Journey416.fix(text,translated);
+                translated=Details417.fix(text,translated);
+                translated=Errands417.fix(text,translated);
+                translated=Plans417.fix(text,translated);
+                translated=Context418.fix(text,translated);
+                translated=Russian418.fix(text,translated);
+            } else if ("eng_Latn".equals(sourceTag) && "rus_Cyrl".equals(targetTag)) {
+                translated=Arrivals415.fix(text,translated);
+                translated=Appointments415.fix(text,translated);
+                translated=Household416.fix(text,translated);
+                translated=Service416.fix(text,translated);
+                translated=Paths416.fix(text,translated);
+                translated=Everyday417.fix(text,translated);
+                translated=Requests417.fix(text,translated);
+                translated=Transit417.fix(text,translated);
+            }
+            if ("deu_Latn".equals(sourceTag) && "eng_Latn".equals(targetTag))
+                translated=Admission416.fix(text,translated);
+            translated=Transit416.fix(sourceTag,targetTag,text,translated);
+            translated=German416.fix(sourceTag,targetTag,text,translated);
+            translated=Idiom416.fix(sourceTag,targetTag,text,translated);
+            translated=Idioms417.fix(sourceTag,targetTag,text,translated);
+            translated=Usage418.fix(sourceTag,targetTag,text,translated);
+            translated=Nuance418.fix(sourceTag,targetTag,text,translated);
+            translated=Idiom418.fix(sourceTag,targetTag,text,translated);
+            translated=DomesticSense.fix(sourceTag,targetTag,text,translated);
+            translated=EverydayUsage.fix(sourceTag,targetTag,text,translated);
+            translated=EuropeanSense.fix(sourceTag,targetTag,text,translated);
+            translated=VisitWindow.reconcile(sourceTag,targetTag,text,translated);
+            if ("spa_Latn".equals(sourceTag) && "eng_Latn".equals(targetTag))
+                translated=Alarm417.fix(text,translated);
+            translated=Venues415.fix(sourceTag,targetTag,text,translated);
             translated=Reading499.clarify(sourceTag,targetTag,text,translated);
             if(Meaning494.reversed(sourceTag,targetTag,text,translated)||
                     Sense499.reversed(sourceTag,targetTag,text,translated))throw new Unreliable();

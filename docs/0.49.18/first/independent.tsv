@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+K01	ru	en	Ты не помнишь, на какой остановке нам выходить?	Do you remember which stop we get off at?	транспорт	Вопрос о том, на какой остановке им нужно выйти.
+K02	ru	en	Давай перенесём встречу на пятницу, если тебе удобно.	Let's move the meeting to Friday if that works for you.	планы	Предложение перенести встречу на пятницу, если собеседнику удобно.
+K03	ru	en	Я оставил ключи у соседки с третьего этажа.	I left the keys with my neighbor on the third floor.	ключи	Говорящий оставил ключи у соседки, которая живёт на третьем этаже.
+K04	ru	en	Мне в этот раз чёлку покороче, пожалуйста.	Could you cut my bangs a little shorter this time, please?	стрижка	Просьба в этот раз подстричь чёлку короче.
+K05	ru	en	У нас ещё остался рис со вчерашнего ужина?	Do we have any rice left from dinner last night?	еда	Вопрос об оставшемся со вчерашнего ужина рисе.
+K06	ru	en	Я бы с вами пошла, но мне рано вставать.	I'd come with you, but I have to get up early.	приглашение	Говорящая хотела бы пойти с собеседником или компанией, но ей нужно рано встать.
+K07	en	ru	Could you keep an eye on my bag for a minute?	Присмотришь за моей сумкой минутку?	вещи	Просьба ненадолго присмотреть за сумкой говорящего.
+K08	en	ru	I can barely hear you over the music.	Из-за музыки я тебя еле слышу.	разговор	Музыка мешает говорящему слышать собеседника, слышно очень плохо.
+K09	en	ru	The plumber's coming sometime between ten and noon.	Сантехник придёт где-то между десятью и полуднем.	ремонт	Сантехник придёт в промежутке с десяти утра до полудня.
+K10	en	ru	Do you want me to pick up anything on my way home?	Тебе что-нибудь купить по дороге домой?	покупки	Говорящий предлагает что-нибудь купить или забрать для собеседника по пути домой.
+K11	en	ru	That blue jacket really brings out the color of your eyes.	Эта синяя куртка здорово подчёркивает цвет твоих глаз.	одежда	Комплимент о том, что синяя или голубая куртка либо пиджак подчёркивает цвет глаз собеседника.
+K12	en	ru	Let's take the stairs while the elevator's out of order.	Давай пойдём по лестнице, пока лифт не работает.	лифт	Предложение воспользоваться лестницей, пока лифт неисправен.
+K13	en	de	Is this seat taken, or can I sit here?	Ist der Platz besetzt oder kann ich mich hier hinsetzen?	место	Вопрос о том, занято ли место и можно ли здесь сесть.
+K14	en	de	I'll give you a call as soon as I land.	Ich rufe dich an, sobald ich gelandet bin.	перелёт	Говорящий позвонит собеседнику сразу после приземления.
+K15	de	en	Kannst du mir am Samstag beim Umzug helfen?	Can you help me move on Saturday?	переезд	Говорящий просит помочь ему с переездом в субботу.
+K16	de	en	Ich hab den Bus verpasst und komme zehn Minuten später.	I missed the bus, so I'll be ten minutes late.	опоздание	Говорящий не успел на автобус и придёт на десять минут позже.
+K17	en	fr	Could you save me a slice of that pear tart?	Tu peux me garder une part de cette tarte aux poires ?	десерт	Говорящий просит оставить ему кусочек грушевого пирога.
+K18	en	fr	We should book a table before it gets too busy.	On devrait réserver une table avant qu'il y ait trop de monde.	ресторан	Предложение забронировать столик, пока не стало слишком людно.
+K19	fr	en	Tu sais où je peux faire réparer mon vélo ?	Do you know where I can get my bike fixed?	велосипед	Говорящий спрашивает, знает ли собеседник, где можно отдать велосипед в ремонт.
+K20	fr	en	On se retrouve devant le cinéma vers huit heures ?	Shall we meet in front of the movie theater around eight?	кино	Предложение встретиться перед кинотеатром примерно в восемь.
+K21	en	es	I think you left your phone in my car.	Creo que te dejaste el móvil en mi coche.	телефон	Говорящий предполагает, что собеседник оставил свой телефон в машине говорящего.
+K22	en	es	Could we get the dressing on the side, please?	¿Nos puede traer el aderezo aparte, por favor?	заказ еды	Вежливая просьба подать им заправку отдельно.
+K23	es	en	¿Te viene bien que pase a buscarte después de comer?	Would it work for you if I picked you up after lunch?	поездка	Говорящий спрашивает, удобно ли собеседнику, если за ним заедут или зайдут после еды.
+K24	es	en	¿Quién dejó las botas llenas de barro en el pasillo?	Who left those muddy boots in the hallway?	порядок в доме	Вопрос о том, кто оставил в коридоре сапоги или ботинки, испачканные в грязи.

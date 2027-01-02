@@ -1,0 +1,25 @@
+id	status	engine	output
+R01	ok	OPUS-MT · офлайн	Did you happen to see my blue scarf in the hallway?
+R02	ok	OPUS-MT · офлайн	The doctor asked me not to lift anything heavy for a week.
+R03	ok	OPUS-MT · офлайн	You're gonna have to pay more for the delivery if the order is less than a thousand rubles.
+R04	ok	OPUS-MT · офлайн	I thought you already told the neighbors about the repairs.
+R05	ok	OPUS-MT · офлайн	Let's go to the next stop and walk along the river.
+R06	ok	OPUS-MT · офлайн	We've got as much flour left as we need for pancakes.
+R07	ok	OPUS-MT · офлайн	Не могли бы вы присмотреть за моей сумкой, пока я заказываю?
+R08	ok	OPUS-MT · офлайн	Детям не понадобятся деньги на обед в пятницу.
+R09	ok	NLLB · офлайн	Мой телефон заряжается только в том случае, если я держу кабель под углом.
+R10	ok	OPUS-MT · офлайн	Как долго твоя сестра работает в библиотеке?
+R11	ok	NLLB · офлайн	Мы чуть не пропустили поезд, потому что таксист заблудился.
+R12	ok	OPUS-MT · офлайн	Пожалуйста, оставьте запасной ключ с тем, кто на стойке.
+R13	ok	NLLB	Können wir unseren Termin um eine halbe Stunde verschieben?
+R14	ok	NLLB	Es gibt eine kleine Bäckerei gegenüber der alten Post.
+R15	ok	NLLB	I've been sleeping much better since we moved.
+R16	ok	NLLB	Can you bring me a pound of cherries from the market?
+R17	ok	NLLB	Je t'appelle dès que le plombier part.
+R18	ok	NLLB	Vous avez toujours le reçu de ces bottes ?
+R19	ok	NLLB	Do you mind if I open the window a little bit?
+R20	ok	NLLB	Sunday's last bus leaves around nine o'clock.
+R21	ok	NLLB	Nos quedamos sin agua caliente a mitad de mi ducha.
+R22	ok	NLLB	¿Cuál de estas dos chaquetas usaría para la boda?
+R23	ok	NLLB	I forgot to take the laundry out of the washing machine last night.
+R24	ok	NLLB	Do you know if they let dogs in this park?

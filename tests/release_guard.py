@@ -75,7 +75,9 @@ def copies(z):
             for g in by.values() if len(g)>1]
 def bom(z,variant):
     deps=[]
-    gradle=(BASE/'app/build.gradle').read_text()
+    gradle=(BASE/'app/build.gradle').read_text(encoding='utf-8')
+    versions=re.findall(r"""^\s*versionName\s+['"]([^'"]+)['"]\s*$""",gradle,re.M)
+    if len(versions)!=1:raise ValueError('Ожидается одна версия в app/build.gradle')
     for group,name,version in sorted(set(re.findall(r"""(?:implementation|runtimeOnly)[( ]+['"]([^:'"]+):([^:'"]+):([^:'"]+)['"]""",gradle))):
         for arch in (['arm64'] if variant=='arm64' else ['arm','arm64','x86','x86_64']) if '$' in name else ['']:
             key=name.replace('$'+'{arch}',arch)
@@ -85,7 +87,7 @@ def bom(z,variant):
         with z.open(n) as f:digest=filehash(f)
         deps.append({'type':'file','name':n,'hashes':[{'alg':'SHA-256','content':digest}]})
     return {'bomFormat':'CycloneDX','specVersion':'1.5','version':1,
-            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':'0.49.12-preview'},
+            'metadata':{'component':{'type':'application','name':'Atlas One '+variant,'version':versions[0]},
              'properties':[{'name':'atlas.scope','value':'Declared direct dependencies, native binaries, translation models and bundled license files'}]},'components':deps}
 def main():
     parser=argparse.ArgumentParser()

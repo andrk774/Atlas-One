@@ -25,6 +25,10 @@ class Release(unittest.TestCase):
         with ZipFile(io.BytesIO(),'w') as z:
             for name in ['a','b']:z.writestr(name,b'z'*1048576)
             self.assertEqual(g.copies(z),[dict(paths=['a','b'],possible_saved_bytes=1048576)])
+    def test_bom_version(self):
+        with ZipFile(io.BytesIO(),'w') as z:
+            component=g.bom(z,'universal')['metadata']['component']
+        self.assertEqual(component['version'],'0.49.18-b32-preview')
     def test_components(self):
         expected=g.external(g.ET.parse(g.BASE/'app/src/main/AndroidManifest.xml').getroot())
         with self.assertRaisesRegex(ValueError,'UnknownService'):g.compare_components(dict(expected,UnknownService={}),expected)

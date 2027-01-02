@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export the side-by-side test source profile without modifying the checkout.
 
-Run from a clean Git checkout of 0.49.12. Only tracked source files are copied.
+Run from a clean Git checkout of 0.49.18-b32-preview. Only tracked source files are copied.
 Generated weights, signing secrets and installed application data are not part
 of the source distribution.
 """
@@ -12,8 +12,8 @@ import subprocess
 import zipfile
 
 BASE = "ru.atlas.one"
-TEST = BASE + ".review411"
-PREFIX = "Atlas-One-04912-test/"
+TEST = BASE + ".b32"
+PREFIX = "Atlas-One-04918-B32-test/"
 MAIN = "app/src/main/"
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,8 +32,8 @@ def main():
     gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
     if (len(providers) != 7 or xml.count(permission) != 2 or TEST in xml or
             "applicationId 'ru.atlas.one'" not in gradle or
-            'versionName "0.49.12-preview"' not in gradle):
-        cli.error("Expected the main 0.49.12-preview project")
+            'versionName "0.49.18-b32-preview"' not in gradle):
+        cli.error("Expected the main 0.49.18-b32-preview project")
     with zipfile.ZipFile(args.archive, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=2) as archive:
         for name in filter(None, names):
             file = ROOT / name
@@ -43,7 +43,7 @@ def main():
                 for old, new in aliases.items():
                     value = value.replace(old, new)
                 if name == manifest:
-                    value = value.replace('android:label="Атлас One"', 'android:label="Атлас One · Тест"')
+                    value = value.replace('android:label="Атлас One"', 'android:label="Атлас One · B32"')
                 else:
                     value = value.replace('.setClassName("ru.atlas.one",', '.setClassName("' + TEST + '",')
                 archive.writestr(dest, value)

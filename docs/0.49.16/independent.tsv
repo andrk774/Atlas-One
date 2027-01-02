@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+F01	ru	en	Мы с Леной застряли в пробке у самого моста.	Lena and I are stuck in traffic right by the bridge.	Дорожная пробка	Говорящий и Лена застряли в пробке совсем рядом с мостом.
+F02	ru	en	Ты не помнишь, куда я положила запасные ключи от дачи?	Do you remember where I put the spare keys to the cottage?	Поиск ключей	Говорящая спрашивает, помнит ли собеседник, куда она положила запасные ключи от дачи.
+F03	ru	en	В кофейне за углом теперь пускают с собаками.	The café around the corner now lets you bring your dog in.	Кафе и питомцы	В кофейню за углом теперь можно заходить с собаками.
+F04	ru	en	Можешь по дороге домой забрать мой пиджак из химчистки?	Could you pick up my jacket from the dry cleaner’s on your way home?	Бытовые поручения	Просьба забрать пиджак говорящего из химчистки по пути домой.
+F05	ru	en	На кухне опять капает кран, хотя вчера его починили.	The kitchen faucet is dripping again even though it was fixed yesterday.	Сантехника	Кухонный кран снова капает, несмотря на вчерашний ремонт.
+F06	ru	en	Давай перенесём созвон на пятницу, у меня сегодня сел голос.	Let’s move our call to Friday. I’ve lost my voice today.	Перенос звонка	Предложение перенести звонок на пятницу из-за того, что сегодня сел голос.
+F07	en	ru	Would you mind keeping an eye on my bag for a minute?	Не могли бы вы минутку присмотреть за моей сумкой?	Присмотр за вещами	Вежливая просьба ненадолго присмотреть за сумкой говорящего.
+F08	en	ru	I’ll grab some fresh bread if the bakery’s still open.	Куплю свежего хлеба, если пекарня ещё открыта.	Покупка хлеба	Говорящий купит свежий хлеб, если пекарня ещё работает.
+F09	en	ru	The downstairs neighbors are moving out at the end of May.	Соседи снизу съезжают в конце мая.	Переезд	Соседи снизу покидают квартиру в конце мая.
+F10	en	ru	Did you ever hear back from the guy selling the bike?	Тебе в итоге ответил тот парень, который продаёт велосипед?	Покупка велосипеда	Вопрос о том, дождался ли собеседник ответа от парня, продающего велосипед.
+F11	en	ru	I left your soup in the fridge, right behind the milk.	Я оставила твой суп в холодильнике, прямо за молоком.	Хранение еды	Говорящий оставил суп собеседника в холодильнике непосредственно за молоком.
+F12	en	ru	We’re down to our last roll of paper towels.	У нас остался последний рулон бумажных полотенец.	Домашние запасы	Остался всего один рулон бумажных полотенец.
+F13	en	de	Could you turn the music down a bit after ten?	Könntest du die Musik nach zehn etwas leiser stellen?	Громкость музыки	Просьба немного убавить громкость музыки после десяти.
+F14	en	de	I got the last two tickets for Saturday’s show.	Ich habe die letzten beiden Karten für die Vorstellung am Samstag ergattert.	Билеты на представление	Говорящему удалось достать два последних билета на субботнее представление.
+F15	de	en	Im Bus ist mir gestern ein Handschuh aus der Tasche gefallen.	A glove fell out of my pocket on the bus yesterday.	Потерянные вещи	Вчера в автобусе у говорящего выпала одна перчатка из кармана или сумки.
+F16	de	en	Weißt du, ob die Apotheke sonntags aufhat?	Do you know if the pharmacy is open on Sundays?	Часы работы аптеки	Вопрос о том, знает ли собеседник, работает ли аптека по воскресеньям.
+F17	en	fr	My sister’s picking up the kids from school today.	Aujourd’hui, c’est ma sœur qui va chercher les enfants à l’école.	Семейные дела	Сегодня детей из школы забирает сестра говорящего.
+F18	en	fr	Do you want me to save you a seat up front?	Tu veux que je te garde une place devant ?	Выбор места	Говорящий предлагает занять для собеседника место впереди.
+F19	fr	en	J’ai oublié de sortir les poubelles hier soir.	I forgot to take out the trash last night.	Домашние обязанности	Говорящий вчера вечером забыл вынести мусор.
+F20	fr	en	Ça te dit d’aller faire un tour après le dîner ?	Do you feel like going for a walk after dinner?	Совместная прогулка	Предложение пойти прогуляться после ужина.
+F21	en	es	The package arrived this morning, but the box was empty.	El paquete llegó esta mañana, pero la caja estaba vacía.	Доставка посылки	Посылка пришла сегодня утром, но коробка была пустой.
+F22	en	es	Can we split the bill three ways?	¿Podemos dividir la cuenta en tres partes iguales?	Оплата счёта	Вопрос о возможности разделить счёт поровну на троих.
+F23	es	en	Se me quemó el arroz mientras hablaba por teléfono.	I burned the rice while I was on the phone.	Приготовление еды	У говорящего случайно подгорел рис во время телефонного разговора.
+F24	es	en	¿Te queda bien si nos vemos a las seis en la plaza?	Would it work for you to meet in the square at six?	Договорённость о встрече	Вопрос о том, удобно ли собеседнику встретиться в шесть на площади.

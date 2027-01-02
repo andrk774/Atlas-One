@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+Q01	ru	en	Я оставила синий зонт у вас в прихожей.	I left my blue umbrella in your hallway.	забытые вещи	Говорящая оставила синий зонт в прихожей у собеседника.
+Q02	ru	en	Сколько времени займёт замена экрана на моём телефоне?	How long will it take to replace my phone screen?	ремонт	Вопрос о сроке замены экрана на телефоне говорящего.
+Q03	ru	en	Давайте встретимся у главного входа за десять минут до начала фильма.	Let's meet at the main entrance ten minutes before the movie starts.	кино	Предложение встретиться у главного входа за десять минут до начала фильма.
+Q04	ru	en	В этом супе есть орехи или молочные продукты?	Does this soup contain nuts or dairy products?	состав блюда	Вопрос о наличии в этом супе орехов или молочных продуктов.
+Q05	ru	en	Наш рейс задержали на два часа из-за тумана.	Our flight has been delayed by two hours because of fog.	авиаперелёт	Из-за тумана рейс говорящего задержали на два часа.
+Q06	ru	en	Ты не мог бы полить цветы, пока я в отпуске?	Could you water the flowers while I'm on vacation?	уход за растениями	Просьба полить цветы во время отпуска говорящего.
+Q07	en	ru	The washing machine makes a strange noise during the spin cycle.	Во время отжима стиральная машина издаёт странный звук.	бытовая техника	Стиральная машина издаёт странный звук при отжиме.
+Q08	en	ru	Do I need a prescription for these eye drops?	Нужен ли рецепт на эти глазные капли?	аптека	Вопрос о том, нужен ли рецепт на эти глазные капли.
+Q09	en	ru	My sister will pick the kids up from school today.	Сегодня моя сестра заберёт детей из школы.	семья	Сегодня детей из школы заберёт сестра говорящего.
+Q10	en	ru	Please send me the photos from yesterday's hike.	Пришли мне, пожалуйста, фотографии из вчерашнего похода.	фотографии	Просьба прислать говорящему фотографии из вчерашнего похода.
+Q11	en	ru	Is there a direct bus from here to the airport?	Отсюда ходит прямой автобус до аэропорта?	автобус	Вопрос о прямом автобусе отсюда до аэропорта.
+Q12	en	ru	The rent includes heating but doesn't cover electricity.	Отопление входит в арендную плату, а электричество оплачивается отдельно.	аренда жилья	Отопление включено в арендную плату, электричество в неё не входит.
+Q13	en	de	Do you have these shoes in a smaller size?	Haben Sie diese Schuhe auch in einer kleineren Größe?	покупки	Вопрос о наличии этой модели обуви меньшего размера.
+Q14	en	de	I have a dentist appointment at nine tomorrow morning.	Ich habe morgen früh um neun einen Zahnarzttermin.	стоматология	Говорящий записан к стоматологу на завтра на девять утра.
+Q15	de	en	Die frischen Handtücher liegen im Schrank neben der Dusche.	The clean towels are in the cabinet next to the shower.	ванная комната	Чистые полотенца лежат в шкафчике рядом с душем.
+Q16	de	en	Am Wochenende ist der Eintritt ins Museum für Kinder kostenlos.	On weekends, children get into the museum for free.	музей	По выходным дети могут посещать музей бесплатно.
+Q17	en	fr	I'd like a table outside for two, please.	Je voudrais une table en terrasse pour deux, s'il vous plaît.	ресторан	Вежливая просьба о столике на двоих на открытом воздухе.
+Q18	en	fr	Do you know where I can rent a bike nearby?	Savez-vous où je peux louer un vélo dans le coin ?	велопрокат	Говорящий спрашивает, знает ли собеседник, где поблизости можно взять напрокат велосипед.
+Q19	fr	en	Mon ordinateur s'éteint tout seul au bout de quelques minutes.	My computer shuts down on its own after a few minutes.	компьютер	Компьютер говорящего сам выключается через несколько минут.
+Q20	fr	en	Nous avons encore assez de pain pour demain matin.	We still have enough bread for tomorrow morning.	продукты	У нас ещё достаточно хлеба на завтрашнее утро.
+Q21	en	es	Please leave the package at the front desk downstairs.	Por favor, deje el paquete en la recepción de abajo.	доставка	Просьба оставить посылку внизу на стойке регистрации.
+Q22	en	es	Does this train stop at every station?	¿Este tren para en todas las estaciones?	поезд	Вопрос о том, останавливается ли этот поезд на каждой станции.
+Q23	es	en	El perro se esconde debajo de la cama cuando truena.	The dog hides under the bed when it thunders.	домашние животные	Когда гремит гром, собака прячется под кроватью.
+Q24	es	en	¿A qué hora termina tu clase de natación hoy?	What time does your swimming lesson end today?	плавание	Вопрос о том, во сколько сегодня заканчивается занятие собеседника по плаванию.

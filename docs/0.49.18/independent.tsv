@@ -1,0 +1,25 @@
+id	from	to	input	reference	tags	invariants
+L01	ru	en	У тебя осталась фотография, где мы все на крыльце?	Do you still have the photo of all of us on the porch?	фото	Вопрос, сохранилось ли у собеседника фото всей компании на крыльце.
+L02	ru	en	Я пока поставлю чайник, а ты выбирай фильм.	I'll put the kettle on while you pick a movie.	досуг	Говорящий поставит чайник, а собеседник в это время выберет фильм.
+L03	ru	en	В субботу у Вани первая тренировка по плаванию.	Vanya has his first swimming practice on Saturday.	спорт	Первая тренировка Вани по плаванию состоится в субботу.
+L04	ru	en	Не бери сегодня машину, у нас во дворе кладут асфальт.	Don't take the car today, they're paving our courtyard.	дороги	Просьба сегодня не брать машину из-за укладки асфальта во дворе.
+L05	ru	en	Кажется, я оставила у вас в прихожей серую шапку.	I think I left my gray hat in the entryway at your place.	вещи	Говорящая предполагает, что оставила серую шапку в прихожей у адресата.
+L06	ru	en	Подскажите, пожалуйста, где здесь можно распечатать пару страниц?	Could you please tell me where I can print a couple of pages around here?	услуги	Вежливый вопрос о том, где поблизости можно распечатать пару страниц.
+L07	en	ru	Do we have enough eggs for pancakes tomorrow morning?	У нас хватит яиц на блины завтра утром?	завтрак	Вопрос, хватит ли имеющихся яиц на блины к завтрашнему утру.
+L08	en	ru	I'll send you the address once I get off the bus.	Я пришлю тебе адрес, как только выйду из автобуса.	дорога	Говорящий отправит адрес собеседнику сразу после выхода из автобуса.
+L09	en	ru	The new neighbors invited us over for dinner on Friday.	Новые соседи пригласили нас к себе на ужин в пятницу.	гости	Новые соседи пригласили говорящего и его компанию к себе на пятничный ужин.
+L10	en	ru	Can you turn the music down a little while I'm on the phone?	Можешь сделать музыку чуть потише, пока я говорю по телефону?	дом	Просьба немного убавить громкость музыки на время телефонного разговора.
+L11	en	ru	My back feels much better after a short walk.	После короткой прогулки спина у меня болит гораздо меньше.	здоровье	После непродолжительной прогулки состояние спины говорящего заметно улучшается.
+L12	en	ru	There's a small tear in the sleeve of this jacket.	На рукаве этой куртки небольшой разрыв.	одежда	Рукав именно этой куртки немного порван.
+L13	en	de	Let's meet by the fountain in front of the station.	Treffen wir uns am Brunnen vor dem Bahnhof.	встреча	Предлагается встретиться у фонтана перед вокзалом.
+L14	en	de	Can you check if the blue suitcase fits in the trunk?	Kannst du nachsehen, ob der blaue Koffer in den Kofferraum passt?	багаж	Просьба проверить, поместится ли синий чемодан в багажник машины.
+L15	de	en	Der Bäcker an der Ecke hat montags immer zu.	The bakery on the corner is always closed on Mondays.	магазины	Пекарня на углу всегда закрыта по понедельникам.
+L16	de	en	Meine Schwester holt die Kinder heute direkt von der Schule ab.	My sister is picking the kids up straight from school today.	семья	Сегодня сестра говорящего заберёт детей прямо из школы.
+L17	en	fr	I can't find the receipt for those shoes anywhere.	Je ne trouve nulle part le ticket de caisse de ces chaussures.	покупки	Говорящий нигде не может найти чек на ту пару обуви.
+L18	en	fr	Should we bring our own towels to the pool?	On doit apporter nos propres serviettes à la piscine ?	бассейн	Вопрос, нужно ли брать с собой в бассейн свои полотенца.
+L19	fr	en	Tu veux que je passe te prendre après le boulot ?	Do you want me to pick you up after work?	поездка	Говорящий предлагает заехать за собеседником после работы.
+L20	fr	en	Il reste un peu de soupe au frigo si tu as faim.	There's a little soup left in the fridge if you're hungry.	еда	Если собеседник голоден, в холодильнике осталось немного супа.
+L21	en	es	How long does it take to walk to the beach from here?	¿Cuánto se tarda en llegar andando a la playa desde aquí?	прогулка	Вопрос о времени пути пешком отсюда до пляжа.
+L22	en	es	We had to cancel the picnic because of the rain.	Tuvimos que cancelar el pícnic por la lluvia.	погода	Из-за дождя говорящему и его компании пришлось отменить пикник.
+L23	es	en	¿Me guardas un sitio al lado de la ventana?	Can you save me a seat by the window?	место	Просьба придержать для говорящего место у окна.
+L24	es	en	El perro se quedó dormido debajo de la mesa.	The dog fell asleep under the table.	животные	Собака заснула под столом.
