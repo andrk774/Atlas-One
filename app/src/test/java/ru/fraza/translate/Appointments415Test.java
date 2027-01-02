@@ -31,6 +31,23 @@ public class Appointments415Test {
                 "Мой дантист сможет принять тебя в понедельник в шесть часов вечера.");
     }
 
+    @Test public void appointmentTimesMustBeValidInBothLanguages() {
+        String en = "The doctor can see you at ";
+        String ru = "Врач может увидеть вас в ";
+        String fixed = "Врач может принять вас в ";
+        for (String time : new String[]{"0:00", "09:05", "14:30", "23:59"}) {
+            check(en + time, ru + time, fixed + time);
+        }
+        check(en + "12:30 pm", ru + "12:30 дня", fixed + "12:30 дня");
+        check(en + "9 am", ru + "9 утра", fixed + "9 утра");
+        for (String time : new String[]{"99:99", "24:00", "12:60", "24", "1:99"}) {
+            unchanged(en + time, ru + "14:30");
+            unchanged(en + "14:30", ru + time);
+        }
+        unchanged(en + "13 pm", ru + "13");
+        unchanged(en + "00:20 am", ru + "0:20");
+    }
+
     @Test public void literalVisionAndUnrelatedSchedules() {
         unchanged("The doctor can see you.", "Врач может увидеть вас.");
         unchanged("The doctor can see you in the mirror.", "Врач может увидеть вас в зеркале.");
