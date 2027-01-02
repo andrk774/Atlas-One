@@ -15,8 +15,11 @@ final class Appointments415 {
     private static final String CLINICIAN = "(?:(?:a|the|my|your|our|his|her|their) )?" +
             "(?:dentist|doctor|physician|orthodontist|pa?ediatrician|surgeon|cardiologist|dermatologist|therapist)";
     private static final String CAN = "(?:can(?:not|'t| not)?|could(?:n't| not)?)";
-    private static final String CLOCK = "(?:[0-9]{1,2}(?::[0-9]{2})?|one|two|three|four|five|six|seven|" +
-            "eight|nine|ten|eleven|twelve|noon|midnight)(?: (?:am|pm|o'clock))?";
+    private static final String MINUTES = "(?::[0-5][0-9])?";
+    private static final String CLOCK_24 = "(?:[01]?[0-9]|2[0-3])" + MINUTES;
+    private static final String CLOCK_12 = "(?:0?[1-9]|1[0-2])" + MINUTES;
+    private static final String CLOCK = "(?:" + CLOCK_24 + "|noon|midnight|(?:" + CLOCK_12 +
+            "|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?: (?:am|pm|o'clock))?)";
     private static final String TIME = "(?:at " + CLOCK + "|(?:on |next |this )?" +
             "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|today|tomorrow|next week|" +
             "(?:this )?(?:morning|afternoon|evening))";
@@ -28,7 +31,7 @@ final class Appointments415 {
             "(?:стоматолог|дантист|зубной врач|врач|доктор|ортодонт|педиатр|хирург|кардиолог|дерматолог|терапевт)";
     private static final String PATIENT = "(?:меня|вас|тебя|нас|его|е[её]|их)";
     private static final String WHEN = "(?:сегодня|завтра|утром|вечером|дн[её]м|на следующей неделе|" +
-            "в(?:о)? (?:[0-9]{1,2}(?::[0-9]{2})?|час|два|три|четыре|пять|шесть|семь|восемь|" +
+            "в(?:о)? (?:" + CLOCK_24 + "|час|два|три|четыре|пять|шесть|семь|восемь|" +
             "девять|десять|одиннадцать|двенадцать|полдень|полночь|понедельник|вторник|среду|" +
             "четверг|пятницу|субботу|воскресенье)(?: час(?:а|ов)?)?(?: утра| дня| вечера)?)";
     private static final Pattern SEE = Pattern.compile(
